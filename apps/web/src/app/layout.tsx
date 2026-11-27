@@ -1,24 +1,8 @@
-import { Literata, Manrope } from 'next/font/google';
 import type { Metadata, Viewport } from 'next';
 import type { ReactNode } from 'react';
 import { buildRootMetadata } from '@/lib/seo/metadata';
 import { getSiteUrl } from '@/lib/seo/site-url';
 import './globals.css';
-
-const sans = Manrope({
-  subsets: ['latin', 'cyrillic'],
-  display: 'swap',
-  weight: ['400', '500', '600', '700', '800'],
-  variable: '--font-body',
-});
-
-/** Serif display for hero and section titles — matches storefront mockup. */
-const display = Literata({
-  subsets: ['latin', 'cyrillic'],
-  display: 'swap',
-  weight: ['400', '500', '600', '700'],
-  variable: '--font-display-face',
-});
 
 export const metadata: Metadata = buildRootMetadata();
 
@@ -29,11 +13,16 @@ export const viewport: Viewport = {
   themeColor: '#173026',
 };
 
+/**
+ * Fonts are self-hosted under /fonts (see globals.css @font-face).
+ * Avoid next/font/google — Next 16 Turbopack builds flake when Google returns
+ * extensionless /l/font?kit=… URLs (vercel/next.js#99114).
+ */
 export default function RootLayout({ children }: { children: ReactNode }) {
   const siteUrl = getSiteUrl();
 
   return (
-    <html lang="ru" className={`${sans.variable} ${display.variable}`}>
+    <html lang="ru">
       <body className="font-sans antialiased">
         <a
           href="#main-content"
