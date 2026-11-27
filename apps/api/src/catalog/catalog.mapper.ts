@@ -15,7 +15,6 @@ import {
   type BestsellerGroupPublicDto,
   type BudgetRangeDto,
   type BudgetRangePublicDto,
-  type ColorAdminDto,
   type PriceRangeDto,
   productCardSubtitle,
   type ProductAdminDto,
@@ -59,7 +58,6 @@ export const PRODUCT_INCLUDE = {
           flowerForm: { select: { id: true, slug: true, name: true } },
           flowerVariety: { select: { id: true, slug: true, name: true } },
           flowerOrigin: { select: { id: true, slug: true, name: true } },
-          color: { select: { id: true, slug: true, name: true, swatch: true } },
         },
       },
     },
@@ -70,7 +68,6 @@ export const PRODUCT_INCLUDE = {
   },
   occasions: { include: { occasion: true } },
   recipients: { include: { recipient: true } },
-  colors: { include: { color: true } },
   traits: { include: { trait: { select: { key: true } } } },
   promotion: { include: { variantPrices: true } },
   bestsellerLinks: { select: { groupId: true, sortOrder: true } },
@@ -123,7 +120,7 @@ function mapOptionValueDto(
   };
 }
 
-/** Shared shape of the SEO-bearing taxonomy tables (occasions, recipients, colors). */
+/** Shared shape of the SEO-bearing taxonomy tables (occasions, recipients). */
 export type TaxonomyRecord = {
   id: string;
   slug: string;
@@ -159,10 +156,6 @@ export function toTaxonomyAdminDto(row: TaxonomyRecord): TaxonomyAdminDto {
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
   };
-}
-
-export function toColorAdminDto(row: TaxonomyRecord & { swatch: string | null }): ColorAdminDto {
-  return { ...toTaxonomyAdminDto(row), swatch: row.swatch };
 }
 
 export function toBudgetRangeAdminDto(row: {
@@ -450,7 +443,6 @@ export function toProductAdminDto(
     media: product.media.map((media) => toProductMediaDto(media, urlFor)),
     occasions: product.occasions.map((link) => toTaxonomyRef(link.occasion)),
     recipients: product.recipients.map((link) => toTaxonomyRef(link.recipient)),
-    colors: product.colors.map((link) => toTaxonomyRef(link.color)),
     traitKeys: product.traits.map((link) => link.trait.key),
     bestsellerGroupIds: product.bestsellerLinks.map((link) => link.groupId),
     createdAt: product.createdAt.toISOString(),
@@ -539,7 +531,6 @@ export function toProductPublicDto(
           })
         : '',
       flowerSlug: component.flowerItem?.flowerType?.slug ?? null,
-      colorSlug: component.flowerItem?.color?.slug ?? null,
       imageUrl: component.flowerItem?.imageUrl ?? null,
     })),
     optionGroups: (product.optionGroups ?? [])
@@ -576,7 +567,6 @@ export function toProductPublicDto(
     }),
     occasions: product.occasions.map((link) => toTaxonomyRef(link.occasion)),
     recipients: product.recipients.map((link) => toTaxonomyRef(link.recipient)),
-    colors: product.colors.map((link) => toTaxonomyRef(link.color)),
   };
 }
 
@@ -647,7 +637,6 @@ export function toProductListItemDto(
           LIST_IMAGE_TARGET_WIDTH,
         )
       : null,
-    colors: product.colors.map((link) => toTaxonomyRef(link.color)),
     updatedAt: product.updatedAt.toISOString(),
     bestsellerGroupIds: product.bestsellerLinks.map((link) => link.groupId),
   };

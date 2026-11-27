@@ -7,7 +7,6 @@ import {
 import {
   evaluateTaxonomyDeleteImpact,
   normalizeSlug,
-  type ColorAdminDto,
   type TaxonomyDeleteImpactDto,
   type PaginatedResponse,
   type SlugEntityType,
@@ -25,31 +24,28 @@ import { StorefrontRevalidateService } from '../storefront/storefront-revalidate
 import { CatalogMatchService } from './catalog-match.service';
 import { OCC_CONFLICT_MESSAGE } from './catalog.logic';
 import {
-  toColorAdminDto,
   toTaxonomyAdminDto,
   type TaxonomyRecord,
 } from './catalog.mapper';
 import { SlugRedirectsService } from './slug-redirects.service';
 
 /** Discovery facets — holidays share the Occasion table with kind=HOLIDAY. */
-export const TAXONOMY_KINDS = ['occasions', 'holidays', 'recipients', 'colors'] as const;
+export const TAXONOMY_KINDS = ['occasions', 'holidays', 'recipients'] as const;
 
 export type TaxonomyKind = (typeof TAXONOMY_KINDS)[number];
 
-export type TaxonomyEntryDto = TaxonomyAdminDto | ColorAdminDto;
+export type TaxonomyEntryDto = TaxonomyAdminDto;
 
 const SLUG_ENTITY_BY_KIND: Record<TaxonomyKind, SlugEntityType> = {
   occasions: 'OCCASION',
   holidays: 'OCCASION',
   recipients: 'RECIPIENT',
-  colors: 'COLOR',
 };
 
 const ENTITY_TYPE_BY_KIND: Record<TaxonomyKind, string> = {
   occasions: 'Occasion',
   holidays: 'Occasion',
   recipients: 'Recipient',
-  colors: 'Color',
 };
 
 const OCCASION_KIND_BY_TAXONOMY: Partial<Record<TaxonomyKind, 'OCCASION' | 'HOLIDAY'>> = {
@@ -67,7 +63,6 @@ type TaxonomyWhere = {
 };
 
 type TaxonomyRow = TaxonomyRecord & {
-  swatch?: string | null;
   kind?: 'OCCASION' | 'HOLIDAY';
 };
 
@@ -81,7 +76,6 @@ type TaxonomyWriteData = {
   seoTitle?: string | null;
   seoDescription?: string | null;
   noIndex?: boolean;
-  swatch?: string | null;
 };
 
 /**
@@ -122,8 +116,6 @@ export type CreateTaxonomyInput = {
   seoTitle?: string | null;
   seoDescription?: string | null;
   noIndex?: boolean;
-  /** Colors only: optional CSS color for swatch UI. */
-  swatch?: string | null;
 };
 
 export type UpdateTaxonomyInput = Partial<CreateTaxonomyInput> & { expectedVersion: number };
@@ -188,7 +180,7 @@ export class TaxonomyService {
   async deleteImpact(kind: TaxonomyKind, id: string): Promise<TaxonomyDeleteImpactDto> {
     await this.requireKindRow(kind, id);
     const usage = await this.usageByIds(kind, [id]);
-    const counts = usage.get(id) ?? { productsCount: 0, flowerItemsCount: 0, componentsCount: 0 };
+    const counts = usage.get(id) ?? { productsCount: 0 };
     return evaluateTaxonomyDeleteImpact(counts);
   }
 
@@ -219,11 +211,8 @@ export class TaxonomyService {
       if (kind === 'occasions' || kind === 'holidays') {
         const result = await tx.productOccasion.deleteMany({ where: { occasionId: id } });
         count = result.count;
-      } else if (kind === 'recipients') {
-        const result = await tx.productRecipient.deleteMany({ where: { recipientId: id } });
-        count = result.count;
       } else {
-        const result = await tx.productColor.deleteMany({ where: { colorId: id } });
+        const result = await tx.productRecipient.deleteMany({ where: { recipientId: id } });
         count = result.count;
       }
       await this.recordAudit(tx, kind, actor, 'TAXONOMY_UPDATED', id, {
@@ -258,8 +247,6 @@ export class TaxonomyService {
         code: impact.blockers[0]?.code ?? 'IN_USE',
         blockers: impact.blockers,
         productsCount: impact.productsCount,
-        flowerItemsCount: impact.flowerItemsCount,
-        componentsCount: impact.componentsCount,
       });
     }
 
@@ -309,7 +296,6 @@ export class TaxonomyService {
           seoTitle: trimmedOrNull(input.seoTitle),
           seoDescription: trimmedOrNull(input.seoDescription),
           ...(input.noIndex === undefined ? {} : { noIndex: input.noIndex }),
-          ...(kind === 'colors' ? { swatch: trimmedOrNull(input.swatch) } : {}),
         },
       });
       await this.recordAudit(tx, kind, actor, 'TAXONOMY_CREATED', row.id, { slug, name });
@@ -358,9 +344,6 @@ export class TaxonomyService {
           ? {}
           : { seoDescription: trimmedOrNull(input.seoDescription) }),
         ...(input.noIndex === undefined ? {} : { noIndex: input.noIndex }),
-        ...(kind === 'colors' && input.swatch !== undefined
-          ? { swatch: trimmedOrNull(input.swatch) }
-          : {}),
       };
 
       const result = await delegate.updateMany({
@@ -386,16 +369,11 @@ export class TaxonomyService {
   private toDto(
     kind: TaxonomyKind,
     row: TaxonomyRow,
-    usage?: { productsCount: number; flowerItemsCount: number; componentsCount: number },
+    usage?: { productsCount: number },
   ): TaxonomyEntryDto {
     const counts = {
       productsCount: usage?.productsCount ?? 0,
-      flowerItemsCount: usage?.flowerItemsCount ?? 0,
-      componentsCount: usage?.componentsCount ?? 0,
     };
-    if (kind === 'colors') {
-      return { ...toColorAdminDto({ ...row, swatch: row.swatch ?? null }), ...counts };
-    }
     const dto = toTaxonomyAdminDto(row);
     if (row.kind) {
       dto.occasionKind = row.kind;
@@ -406,11 +384,9 @@ export class TaxonomyService {
   private async usageByIds(
     kind: TaxonomyKind,
     ids: string[],
-  ): Promise<Map<string, { productsCount: number; flowerItemsCount: number; componentsCount: number }>> {
+  ): Promise<Map<string, { productsCount: number }>> {
     const empty = {
       productsCount: 0,
-      flowerItemsCount: 0,
-      componentsCount: 0,
     };
     const map = new Map(ids.map((id) => [id, { ...empty }]));
     if (ids.length === 0) return map;
@@ -426,7 +402,7 @@ export class TaxonomyService {
         current.productsCount = row._count._all;
         map.set(row.occasionId, current);
       }
-    } else if (kind === 'recipients') {
+    } else {
       const rows = await this.prisma.client.productRecipient.groupBy({
         by: ['recipientId'],
         where: { recipientId: { in: ids } },
@@ -436,41 +412,6 @@ export class TaxonomyService {
         const current = map.get(row.recipientId) ?? { ...empty };
         current.productsCount = row._count._all;
         map.set(row.recipientId, current);
-      }
-    } else {
-      const [products, flowerItems, componentLinks] = await Promise.all([
-        this.prisma.client.productColor.groupBy({
-          by: ['colorId'],
-          where: { colorId: { in: ids } },
-          _count: { _all: true },
-        }),
-        this.prisma.client.flowerItem.groupBy({
-          by: ['colorId'],
-          where: { colorId: { in: ids } },
-          _count: { _all: true },
-        }),
-        this.prisma.client.productComponent.findMany({
-          where: { flowerItem: { colorId: { in: ids } } },
-          select: { flowerItem: { select: { colorId: true } } },
-        }),
-      ]);
-      for (const row of products) {
-        const current = map.get(row.colorId) ?? { ...empty };
-        current.productsCount = row._count._all;
-        map.set(row.colorId, current);
-      }
-      for (const row of flowerItems) {
-        if (!row.colorId) continue;
-        const current = map.get(row.colorId) ?? { ...empty };
-        current.flowerItemsCount = row._count._all;
-        map.set(row.colorId, current);
-      }
-      for (const row of componentLinks) {
-        const colorId = row.flowerItem.colorId;
-        if (!colorId) continue;
-        const current = map.get(colorId) ?? { ...empty };
-        current.componentsCount += 1;
-        map.set(colorId, current);
       }
     }
     return map;
@@ -495,7 +436,6 @@ export class TaxonomyService {
       occasions: db.occasion,
       holidays: db.occasion,
       recipients: db.recipient,
-      colors: db.color,
     };
     return delegates[kind] as unknown as TaxonomyDelegate;
   }

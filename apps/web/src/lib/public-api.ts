@@ -3,7 +3,6 @@ import type {
   BudgetRangePublicDto,
   CatalogCategoryDto,
   CatalogCategoryTreeNodeDto,
-  ColorRefDto,
   FlowerOriginDto,
   FlowerTypeDto,
   FlowerVarietyDto,
@@ -86,9 +85,6 @@ export type CatalogListParams = {
   budget?: string;
   occasion?: string;
   recipient?: string;
-  color?: string;
-  /** Composition-line color slugs (same-component AND). */
-  componentColor?: string;
   /** mono|mixed|unknown (comma-separated). */
   compositionKind?: string;
   /** FlowerType slugs (legacy `flower=` URL key maps here). */
@@ -120,8 +116,6 @@ export function listProducts(params: CatalogListParams = {}) {
     budget,
     occasion,
     recipient,
-    color,
-    componentColor,
     compositionKind,
     flower,
     categorySlug,
@@ -140,8 +134,6 @@ export function listProducts(params: CatalogListParams = {}) {
       budgetRangeIds: budget,
       occasionSlugs: occasion,
       recipientSlugs: recipient,
-      colorSlugs: color,
-      componentColorSlugs: componentColor,
       compositionKind,
       // /cvety + /bukety?flower= — FlowerType slugs via composition.
       flowerTypeSlug: flowerTypeSlug ?? flower,
@@ -236,10 +228,6 @@ export function listHolidays() {
 
 export function listRecipients() {
   return publicFetch<TaxonomyRefDto[]>('/catalog/recipients', { tags: ['catalog', 'taxonomies'] });
-}
-
-export function listColors() {
-  return publicFetch<ColorRefDto[]>('/catalog/colors', { tags: ['catalog', 'taxonomies'] });
 }
 
 /** Resolve a visible FlowerType by slug for /cvety/[slug] landings. */

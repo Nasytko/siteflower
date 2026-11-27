@@ -265,11 +265,6 @@ export class SaveProductEditorDto extends ExpectedVersionDto {
   @IsUUID(undefined, { each: true })
   recipientIds!: string[];
 
-  @IsArray()
-  @ArrayMaxSize(50)
-  @IsUUID(undefined, { each: true })
-  colorIds!: string[];
-
   /** ProductTraitDefinition.key values (e.g. AUTHORIAL). */
   @IsOptional()
   @IsArray()
@@ -472,12 +467,6 @@ export class CreateProductDto {
   @ArrayMaxSize(50)
   @IsUUID(undefined, { each: true })
   recipientIds?: string[];
-
-  @IsOptional()
-  @IsArray()
-  @ArrayMaxSize(50)
-  @IsUUID(undefined, { each: true })
-  colorIds?: string[];
 }
 
 export class UpdateProductDto extends ExpectedVersionDto {
@@ -581,12 +570,6 @@ export class SetProductTaxonomiesDto extends ExpectedVersionDto {
   @ArrayMaxSize(50)
   @IsUUID(undefined, { each: true })
   recipientIds?: string[];
-
-  @IsOptional()
-  @IsArray()
-  @ArrayMaxSize(50)
-  @IsUUID(undefined, { each: true })
-  colorIds?: string[];
 }
 
 export class SetProductBestsellerGroupsDto extends ExpectedVersionDto {
@@ -754,35 +737,6 @@ class ProductFacetQueryDto {
   @ArrayMaxSize(FACET_LIST_MAX)
   @MaxLength(120, { each: true })
   recipientSlugs?: string[];
-
-  @IsOptional()
-  @Transform(toStringList)
-  @IsArray()
-  @ArrayMaxSize(FACET_LIST_MAX)
-  @IsUUID(undefined, { each: true })
-  colorIds?: string[];
-
-  @IsOptional()
-  @Transform(toStringList)
-  @IsArray()
-  @ArrayMaxSize(FACET_LIST_MAX)
-  @MaxLength(120, { each: true })
-  colorSlugs?: string[];
-
-  /** Composition-line color (same-component AND with flower type). */
-  @IsOptional()
-  @Transform(toStringList)
-  @IsArray()
-  @ArrayMaxSize(FACET_LIST_MAX)
-  @IsUUID(undefined, { each: true })
-  componentColorIds?: string[];
-
-  @IsOptional()
-  @Transform(toStringList)
-  @IsArray()
-  @ArrayMaxSize(FACET_LIST_MAX)
-  @MaxLength(120, { each: true })
-  componentColorSlugs?: string[];
 
   /** /cvety rewrite: flower-type slug matched via FlowerItem composition. */
   @IsOptional()

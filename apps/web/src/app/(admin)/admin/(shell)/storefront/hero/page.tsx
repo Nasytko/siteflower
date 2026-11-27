@@ -15,7 +15,7 @@ export default async function AdminHeroSlidesPage() {
     <main id="main-content" className="space-y-6">
       <AdminPageHeader
         title="Баннер на главной"
-        lead="Большое фото под меню. Можно поставить два или три кадра: своё фото, надпись вроде «Скидка» и кнопку."
+        lead="Одно фото слева на главной: своя картинка, короткий текст и кнопка. Справа витрина показывает акционные товары."
       />
       <HeroSlidesManager
         initial={homepage}

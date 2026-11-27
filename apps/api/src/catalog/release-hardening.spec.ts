@@ -35,15 +35,13 @@ describe('gateListingFiltersByEnabledKeys', () => {
   it('keeps enabled facets and drops disabled ones', () => {
     const gated = gateListingFiltersByEnabledKeys(
       {
-        colorSlugs: ['red'],
         flowerOriginSlugs: ['ecuador'],
         flowerTypeSlugs: ['roza'],
         promotionalOnly: true,
         heightCm: { lte: 50 },
       },
-      ['color', 'flower_type', 'promo'],
+      ['flower_type', 'promo'],
     );
-    expect(gated.colorSlugs).toEqual(['red']);
     expect(gated.flowerTypeSlugs).toEqual(['roza']);
     expect(gated.promotionalOnly).toBe(true);
     expect(gated.flowerOriginSlugs).toBeUndefined();
@@ -52,11 +50,11 @@ describe('gateListingFiltersByEnabledKeys', () => {
 
   it('keeps price bounds even when price key is not in the pool', () => {
     const gated = gateListingFiltersByEnabledKeys(
-      { minPriceMinor: '1000', maxPriceMinor: '5000', colorSlugs: ['red'] },
-      ['color'],
+      { minPriceMinor: '1000', maxPriceMinor: '5000', flowerTypeSlugs: ['roza'] },
+      ['promo'],
     );
     expect(gated.minPriceMinor).toBe('1000');
     expect(gated.maxPriceMinor).toBe('5000');
-    expect(gated.colorSlugs).toEqual(['red']);
+    expect(gated.flowerTypeSlugs).toBeUndefined();
   });
 });

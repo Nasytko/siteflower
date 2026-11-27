@@ -101,8 +101,6 @@ function slugListForKey(key: CatalogFilterKey, state: KatalogSearchState): strin
       return state.flowerTypes;
     case 'variety':
       return state.varieties;
-    case 'color':
-      return state.colors;
     case 'origin':
       return state.origins;
     case 'occasion':
@@ -128,8 +126,6 @@ function patchForKey(
       return { flowerTypes: toggleSlug(state.flowerTypes, slug) };
     case 'variety':
       return { varieties: toggleSlug(state.varieties, slug) };
-    case 'color':
-      return { colors: toggleSlug(state.colors, slug) };
     case 'origin':
       return { origins: toggleSlug(state.origins, slug) };
     case 'occasion':
@@ -200,12 +196,10 @@ function OptionLink({
   href,
   active,
   label,
-  swatch,
 }: {
   href: string;
   active: boolean;
   label: string;
-  swatch?: string | null;
 }) {
   return (
     <Link
@@ -218,9 +212,6 @@ function OptionLink({
       <span className="sf-option__box" aria-hidden>
         <CheckIcon />
       </span>
-      {swatch ? (
-        <span className="sf-option__swatch" style={{ background: swatch }} aria-hidden />
-      ) : null}
       <span className="min-w-0 flex-1 truncate">{label}</span>
     </Link>
   );
@@ -253,8 +244,6 @@ export function KatalogFiltersPanel({
     ...state,
     flowerTypes: ignore.has('flower_type') ? [] : state.flowerTypes,
     varieties: ignore.has('variety') ? [] : state.varieties,
-    colors: ignore.has('color') ? [] : state.colors,
-    componentColors: ignore.has('color') ? [] : state.componentColors,
     compositionKinds: ignore.has('composition_kind') ? [] : state.compositionKinds,
     height: ignore.has('stem_height') ? null : state.height,
     origins: ignore.has('origin') ? [] : state.origins,
@@ -374,7 +363,6 @@ export function KatalogFiltersPanel({
                 <OptionLink
                   key={option.slug}
                   label={option.name}
-                  swatch={filter.key === 'color' ? option.swatch : undefined}
                   active={selected.includes(option.slug)}
                   href={hrefOf(patchForKey(filter.key, state, option.slug))}
                 />

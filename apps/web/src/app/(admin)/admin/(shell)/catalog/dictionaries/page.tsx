@@ -34,7 +34,7 @@ export default async function AdminCatalogDictionariesPage() {
     <main id="main-content" className="space-y-6">
       <AdminPageHeader
         title="Справочники"
-        lead="Цветы для состава, лента и упаковка с ценами, цвета, поводы и получатели."
+        lead="Цветы для состава, лента и упаковка с ценами, поводы и получатели."
       />
 
       <p className="admin-notice">

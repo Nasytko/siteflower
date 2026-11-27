@@ -32,7 +32,6 @@ export type CatalogFilterOptions = {
   budgets: BudgetRangePublicDto[];
   occasions: TaxonomyRefDto[];
   recipients: TaxonomyRefDto[];
-  colors: TaxonomyRefDto[];
   /** FlowerType options for the «Цветы» facet. */
   flowers: Array<Pick<FlowerTypeDto, 'slug' | 'name'> | TaxonomyRefDto>;
 };
@@ -53,7 +52,6 @@ function asOptions(items: Array<{ slug: string; name: string }>): Option[] {
 
 function buildControls(options: CatalogFilterOptions): Control[] {
   const controls: Control[] = [
-    { id: 'color', label: 'Цвет', dimension: 'colors', options: asOptions(options.colors) },
     {
       id: 'flower',
       label: 'Цветы',
@@ -435,7 +433,6 @@ export function buildActiveFilterChips(
   );
   push('occasions', asOptions(options.occasions));
   push('recipients', asOptions(options.recipients));
-  push('colors', asOptions(options.colors));
   push('flowers', asOptions(options.flowers));
 
   if (state.search) {

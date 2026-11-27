@@ -1,6 +1,6 @@
 # Catalog domain
 
-> **Current model:** sellable **Product** (+ in-card **ProductVariant** for size/price, e.g. «7 шт»), optional **ProductFamily** (cross-product UX only), hierarchical **CatalogCategory**, flower dictionary (**FlowerType** → **FlowerVariety** → **FlowerItem** with origin/height), composition via **ProductComponent** → FlowerItem + quantity, plus discovery facets (budget, occasion, recipient, color, flower type / variety / origin / stem height), promotions and bestsellers. **`/cvety` uses FlowerType**, not a legacy composition-Flower table.
+> **Current model:** sellable **Product** (+ in-card **ProductVariant** for size/price, e.g. «7 шт»), optional **ProductFamily** (cross-product UX only), hierarchical **CatalogCategory**, flower dictionary (**FlowerType** → **FlowerVariety** → **FlowerItem** with origin/height), composition via **ProductComponent** → FlowerItem + quantity, plus discovery facets (budget, occasion, recipient, flower type / variety / origin / stem height), promotions and bestsellers. **`/cvety` uses FlowerType**, not a legacy composition-Flower table.
 
 ## Product vs Variant vs Family
 
@@ -65,7 +65,7 @@ On save (and when `FlowerType.compositionClass` or an item’s type changes), th
 - any `null` (unclassified) type forces `UNKNOWN`
 - STEM / GIFT / PLANT never store MONO/MIXED (`resolveStoredCompositionKind`)
 
-**`ProductColor`** remains the visual palette of the bouquet (manager-confirmed), separate from FlowerItem dictionary color. Duplicate product copies component rows (same FlowerItem refs, no dictionary cloning) and **re-derives** `compositionKind` — it does not copy a stale cache.
+Duplicate product copies component rows (same FlowerItem refs, no dictionary cloning) and **re-derives** `compositionKind` — it does not copy a stale cache.
 
 Composition stays **product-level** (not per ProductVariant) so cart/checkout remain unchanged. Customer-facing stem counts / price tiers live on **ProductVariant** names and prices. Cross-height/origin “variants” continue as separate Products in a ProductFamily.
 
@@ -120,7 +120,7 @@ Public **`/cvety` and flower-type filters** resolve through composition (`Produc
 
 ### Category placement
 
-**Single** `Product.catalogCategoryId` is kept (not M:N). Navigation uses the category tree + descendant expansion; cross-cutting discovery stays on occasions/colors/composition facets. Revisit M:N only if the same SKU must appear in sibling branches without a shared ancestor.
+**Single** `Product.catalogCategoryId` is kept (not M:N). Navigation uses the category tree + descendant expansion; cross-cutting discovery stays on occasions/composition facets. Revisit M:N only if the same SKU must appear in sibling branches without a shared ancestor.
 
 ### Filter pool
 
@@ -136,7 +136,7 @@ Query params for disabled category filters are ignored on both the web PLP and t
 
 **Price sort / promo refinement:** Prisma cannot order by effective promotional price, so matching candidates are loaded in memory in stable pages (no silent truncation). Acceptable for boutique catalog sizes; rewrite to SQL only if inventory grows large enough that full-candidate loads become a memory concern.
 
-**«Цветы»** = `FlowerType` via composition. **«Цвет»** = product color facet. Do not mix.
+**«Цветы»** = `FlowerType` via composition.
 
 Storefront type / variety / origin filters match **only** via composition (`ProductComponent` → FlowerItem). Stem-height filter matches **only** `FlowerItem.stemLengthCm`. Bouquet-height filter matches **only** `Product.bouquetHeightCm`. Never `bouquetHeightCm ?? stemLengthCm` for bouquet display.
 
@@ -172,8 +172,6 @@ Managed taxonomy entities (slug, name, sortOrder, visibility `VISIBLE`|`HIDDEN`,
 | --- | --- |
 | Occasions | «Повод» |
 | Recipients | «Кому» |
-| Colors | Merchandising colors (optional `swatch`) |
-
 Additional catalog config (not generic CMS taxonomies):
 
 | Entity | Role |
@@ -217,7 +215,7 @@ Invalidate storefront cache on product publish/update and merchandising changes 
 
 | Path | Entity |
 | --- | --- |
-| `/katalog/[slug]` | CatalogCategory PLP (filters via `var`, `color`, `h`, `orig`) |
+| `/katalog/[slug]` | CatalogCategory PLP (filters via `var`, `h`, `orig`) |
 | `/bukety`, `/bukety/[slug]` | Bouquet listing / **Product PDP** (canonical product URL) |
 | `/akcii` | Effective promotions |
 | `/cvety`, `/cvety/[slug]` | FlowerType discovery hub (via composition; not CatalogCategory) |

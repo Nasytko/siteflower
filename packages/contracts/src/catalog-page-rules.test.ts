@@ -16,7 +16,6 @@ const lookup = {
   flowerTypes: buildTaxonomySlugIndex([{ id: ROZA_ID, slug: 'roza' }]),
   flowerForms: buildTaxonomySlugIndex([{ id: KUSTOVAYA_ID, slug: 'kustovaya' }]),
   flowerVarieties: buildTaxonomySlugIndex([]),
-  colors: buildTaxonomySlugIndex([]),
   occasions: buildTaxonomySlugIndex([]),
   recipients: buildTaxonomySlugIndex([]),
   flowerTypeAliases: FLOWER_TYPE_SLUG_ALIASES,

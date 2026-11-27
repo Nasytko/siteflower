@@ -45,7 +45,6 @@ async function fetchProductBySlug(slug: string): Promise<ProductListItemDto | nu
         ? { id: cheapest.id, name: cheapest.name, priceMinor: cheapest.effectivePriceMinor }
         : null,
       primaryImageUrl: primary?.url ?? null,
-      colors: product.colors,
       updatedAt: new Date().toISOString(),
     };
   } catch {

@@ -27,7 +27,6 @@ test('parseCatalogSearchParams reads discovery dimensions', () => {
     budget: 'range-1,range-2',
     occasion: 'den-rozhdeniya',
     recipient: ['mame', 'zhene'],
-    color: 'belyy',
     flower: 'rozy,piony',
     sort: 'price_asc',
     q: 'амели',
@@ -37,7 +36,6 @@ test('parseCatalogSearchParams reads discovery dimensions', () => {
   assert.deepEqual(state.budgets, ['range-1', 'range-2']);
   assert.deepEqual(state.occasions, ['den-rozhdeniya']);
   assert.deepEqual(state.recipients, ['mame', 'zhene']);
-  assert.deepEqual(state.colors, ['belyy']);
   assert.deepEqual(state.flowers, ['rozy', 'piony']);
   assert.equal(state.sort, 'price_asc');
   assert.equal(state.search, 'амели');
@@ -76,11 +74,10 @@ test('toggleSlug adds and removes', () => {
 
 test('catalogStateToListParams joins each dimension with the API vocabulary', () => {
   const params = catalogStateToListParams(
-    parseCatalogSearchParams({ budget: 'r1,r2', color: 'belyy', flower: 'rozy', page: '3' }),
+    parseCatalogSearchParams({ budget: 'r1,r2', flower: 'rozy', page: '3' }),
   );
 
   assert.equal(params.budget, 'r1,r2');
-  assert.equal(params.color, 'belyy');
   assert.equal(params.flower, 'rozy');
   assert.equal(params.occasion, undefined);
   assert.equal(params.page, 3);
@@ -103,12 +100,12 @@ test('catalogStateToQuery omits default sort and page 1', () => {
 });
 
 test('catalogHref resets paging when a filter changes', () => {
-  const state = { ...emptyCatalogSearchState(), page: 4, colors: ['belyy'] };
-  assert.equal(catalogHref(state, { colors: ['belyy', 'rozovyy'] }), '/catalog/bouquets?color=belyy%2Crozovyy');
+  const state = { ...emptyCatalogSearchState(), page: 4, flowers: ['rozy'] };
+  assert.equal(catalogHref(state, { flowers: ['rozy', 'piony'] }), '/catalog/bouquets?flower=rozy%2Cpiony');
 });
 
 test('catalogActiveFilterCount counts each selected value', () => {
-  const state = parseCatalogSearchParams({ color: 'belyy,rozovyy', budget: 'r1', q: 'амели' });
+  const state = parseCatalogSearchParams({ flower: 'rozy,piony', budget: 'r1', q: 'амели' });
   assert.equal(catalogActiveFilterCount(state), 4);
   assert.equal(catalogHasActiveFilters(state), true);
 });

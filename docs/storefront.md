@@ -9,7 +9,7 @@ Catalog filters, promotions, and bestsellers: [catalog.md](./catalog.md).
 | Path | Purpose |
 | --- | --- |
 | `/` | Homepage (hero + configured sections) |
-| `/bukety` | Catalog listing + filters (budget, occasion, recipient, color, flower, size) |
+| `/bukety` | Catalog listing + filters (budget, occasion, recipient, flower, size) |
 | `/bukety/[slug]` | Product PDP (canonical slug) |
 | `/akcii` | Effective promotions |
 | `/cvety`, `/cvety/[slug]` | Flowers hub / landing |

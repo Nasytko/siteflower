@@ -51,12 +51,11 @@ export class CatalogMatchService {
     ) {
       return this.lookupCache.lookup;
     }
-    const [flowerTypes, flowerForms, flowerVarieties, colors, occasions, recipients] =
+    const [flowerTypes, flowerForms, flowerVarieties, occasions, recipients] =
       await Promise.all([
         this.prisma.client.flowerType.findMany({ select: { id: true, slug: true } }),
         this.prisma.client.flowerForm.findMany({ select: { id: true, slug: true } }),
         this.prisma.client.flowerVariety.findMany({ select: { id: true, slug: true } }),
-        this.prisma.client.color.findMany({ select: { id: true, slug: true } }),
         this.prisma.client.occasion.findMany({ select: { id: true, slug: true } }),
         this.prisma.client.recipient.findMany({ select: { id: true, slug: true } }),
       ]);
@@ -64,7 +63,6 @@ export class CatalogMatchService {
       flowerTypes: buildTaxonomySlugIndex(flowerTypes),
       flowerForms: buildTaxonomySlugIndex(flowerForms),
       flowerVarieties: buildTaxonomySlugIndex(flowerVarieties),
-      colors: buildTaxonomySlugIndex(colors),
       occasions: buildTaxonomySlugIndex(occasions),
       recipients: buildTaxonomySlugIndex(recipients),
       flowerTypeAliases: FLOWER_TYPE_SLUG_ALIASES,
@@ -169,12 +167,6 @@ export function toProductListFilters(
   if (resolved.flowerVarietyIds) filters.flowerVarietyIds = resolved.flowerVarietyIds;
   if (resolved.flowerVarietySlugs) {
     filters.flowerVarietySlugs = resolved.flowerVarietySlugs;
-  }
-  if (resolved.colorIds) filters.colorIds = resolved.colorIds;
-  if (resolved.colorSlugs) filters.colorSlugs = resolved.colorSlugs;
-  if (resolved.componentColorIds) filters.componentColorIds = resolved.componentColorIds;
-  if (resolved.componentColorSlugs) {
-    filters.componentColorSlugs = resolved.componentColorSlugs;
   }
   if (resolved.occasionIds) filters.occasionIds = resolved.occasionIds;
   if (resolved.occasionSlugs) filters.occasionSlugs = resolved.occasionSlugs;

@@ -4,15 +4,13 @@ import { gateKatalogSearchState, parseKatalogSearchParams } from './katalog-sear
 
 test('gateKatalogSearchState drops disabled filter params', () => {
   const raw = parseKatalogSearchParams({
-    color: 'red',
     orig: 'ecuador',
     flower: 'roza',
     promo: '1',
     sort: 'price_asc',
     page: '2',
   });
-  const gated = gateKatalogSearchState(raw, ['color', 'flower_type']);
-  assert.deepEqual(gated.colors, ['red']);
+  const gated = gateKatalogSearchState(raw, ['flower_type']);
   assert.deepEqual(gated.flowerTypes, ['roza']);
   assert.deepEqual(gated.origins, []);
   assert.equal(gated.promo, false);

@@ -45,11 +45,6 @@ export default async function AdminProductEditPage({ params, searchParams }: Pro
           occasions: taxonomies.occasions.map((item) => ({ id: item.id, name: item.name })),
           holidays: taxonomies.holidays.map((item) => ({ id: item.id, name: item.name })),
           recipients: taxonomies.recipients.map((item) => ({ id: item.id, name: item.name })),
-          colors: taxonomies.colors.map((item) => ({
-            id: item.id,
-            name: item.name,
-            swatch: item.swatch,
-          })),
           categories: categoryPickerOptions(structure.categories),
           packagingAddons,
         }}

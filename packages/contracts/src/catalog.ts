@@ -7,7 +7,7 @@
  * Composition: ProductComponent → FlowerItem (identity links; recipe qty lives in ERP).
  * Cross-product UX: ProductFamily (not sellable).
  * In-card commerce: ProductVariant (unchanged; composition stays product-level).
- * Discovery facets: Budget, Occasion/Recipient, Color, stem_height, etc.
+ * Discovery facets: Budget, Occasion/Recipient, stem_height, etc.
  * Merchandising: Promotions, Bestsellers.
  */
 
@@ -387,7 +387,6 @@ export function resolveCategoryListingScope(category: {
 export function formatCompositionSummaryLine(input: {
   kind: CompositionKind;
   typeNames: string[];
-  colorNames?: string[];
   productKind?: ProductKind | null;
 }): string | null {
   if (!productKindUsesBouquetCompositionKind(input.productKind ?? 'BOUQUET')) {
@@ -397,15 +396,7 @@ export function formatCompositionSummaryLine(input: {
         : input.typeNames.length === 1
           ? input.typeNames[0]!
           : `${input.typeNames.length} вида`;
-    const colors = input.colorNames?.filter(Boolean) ?? [];
-    const palette =
-      colors.length === 0
-        ? null
-        : colors.length === 1
-          ? `${colors[0]} гамма`
-          : 'Разноцветный';
-    const line = [types, palette].filter(Boolean).join(' · ');
-    return line || null;
+    return types || null;
   }
   if (input.kind === 'UNKNOWN') return null;
   const kindLabel = input.kind === 'MONO' ? 'Монобукет' : 'Смешанный букет';
@@ -415,14 +406,7 @@ export function formatCompositionSummaryLine(input: {
       : input.typeNames.length === 1
         ? input.typeNames[0]!
         : `${input.typeNames.length} вида`;
-  const colors = input.colorNames?.filter(Boolean) ?? [];
-  const palette =
-    colors.length === 0
-      ? null
-      : colors.length === 1
-        ? `${colors[0]} гамма`
-        : 'Разноцветный';
-  return [kindLabel, types, palette].filter(Boolean).join(' · ');
+  return [kindLabel, types].filter(Boolean).join(' · ');
 }
 
 export const COMPOSITION_SUMMARY_EMPTY = 'Состав не указан';
@@ -552,7 +536,6 @@ export const SLUG_ENTITY_TYPES = [
   'PRODUCT',
   'OCCASION',
   'RECIPIENT',
-  'COLOR',
   'CATALOG_CATEGORY',
   /** Historical slug_redirects rows from pre-unify era; resolve into CatalogCategory. */
   'SEO_LANDING',
@@ -598,7 +581,6 @@ export const CATALOG_FILTER_KEYS = [
   'origin',
   'stem_height',
   'bouquet_height',
-  'color',
   'quantity',
   'occasion',
   'recipient',
@@ -647,15 +629,15 @@ export function heightBandWhere(
 export function defaultFilterKeysForPreset(preset: CatalogFilterPreset): CatalogFilterKey[] {
   switch (preset) {
     case 'FLOWERS':
-      return ['price', 'promo', 'flower_type', 'variety', 'origin', 'stem_height', 'color'];
+      return ['price', 'promo', 'flower_type', 'variety', 'origin', 'stem_height'];
     case 'BOUQUETS':
-      return ['price', 'promo', 'flower_type', 'color', 'composition_kind', 'occasion', 'recipient'];
+      return ['price', 'promo', 'flower_type', 'composition_kind', 'occasion', 'recipient'];
     case 'CARDS':
       return ['price', 'occasion', 'recipient'];
     case 'CANDLES':
-      return ['price', 'color', 'promo'];
+      return ['price', 'promo'];
     default:
-      return ['price', 'promo', 'color', 'occasion', 'recipient'];
+      return ['price', 'promo', 'occasion', 'recipient'];
   }
 }
 
@@ -686,11 +668,6 @@ export type GatedListingFilterFields = {
   flowerVarietySlugs?: string[];
   flowerOriginIds?: string[];
   flowerOriginSlugs?: string[];
-  colorIds?: string[];
-  colorSlugs?: string[];
-  /** Component-line color (same-component AND with flower type). */
-  componentColorIds?: string[];
-  componentColorSlugs?: string[];
   occasionIds?: string[];
   occasionSlugs?: string[];
   recipientIds?: string[];
@@ -721,12 +698,6 @@ export function gateListingFiltersByEnabledKeys<T extends GatedListingFilterFiel
   if (!keys.has('origin')) {
     delete next.flowerOriginIds;
     delete next.flowerOriginSlugs;
-  }
-  if (!keys.has('color')) {
-    delete next.colorIds;
-    delete next.colorSlugs;
-    delete next.componentColorIds;
-    delete next.componentColorSlugs;
   }
   if (!keys.has('occasion')) {
     delete next.occasionIds;
@@ -810,8 +781,6 @@ export type CatalogFilterOptionDto = {
   id: string;
   slug: string;
   name: string;
-  /** Color facet only — CSS swatch when set in the dictionary. */
-  swatch?: string | null;
 };
 
 export type CatalogCategoryFilterPublicDto = {
@@ -894,17 +863,10 @@ export type FlowerFormAdminDto = FlowerFormDto & {
   itemsCount: number;
 };
 
-/** Color reference with optional UI swatch (never invent a hex). */
-export type ColorRefDto = TaxonomyRefDto & {
-  swatch: string | null;
-};
-
 /**
- * Concrete reusable stem/SKU: Type + optional Form + Variety + Origin + stem length + color.
+ * Concrete reusable stem/SKU: Type + optional Form + Variety + Origin + stem length.
  * Recipe stem counts live in ERP — not on FlowerItem and not on ProductComponent.
- * Color is an attribute of the dictionary item (SSoT). ProductComponent only stores
- * flowerItemId + sortOrder; changing FlowerItem.colorId does not rewrite historical
- * order lines.
+ * ProductComponent only stores flowerItemId + sortOrder.
  */
 export type FlowerItemDto = {
   id: string;
@@ -912,7 +874,6 @@ export type FlowerItemDto = {
   flowerFormId: string | null;
   flowerVarietyId: string | null;
   flowerOriginId: string | null;
-  colorId: string | null;
   /** Stem length in cm (FlowerItem). Not bouquet height. */
   stemLengthCm: number | null;
   /** Composition photo on the product page. */
@@ -925,7 +886,6 @@ export type FlowerItemDto = {
   flowerForm: TaxonomyRefDto | null;
   flowerVariety: TaxonomyRefDto | null;
   flowerOrigin: TaxonomyRefDto | null;
-  color: ColorRefDto | null;
 };
 
 export type FlowerItemAdminDto = FlowerItemDto & {
@@ -1073,14 +1033,12 @@ export type TaxonomyDeleteImpactDto = {
   canDelete: boolean;
   blockers: CatalogUsageBlockerDto[];
   productsCount: number;
-  flowerItemsCount: number;
-  componentsCount: number;
 };
 
 /** Result of bulk-removing product↔taxonomy join rows (products themselves stay). */
 export type TaxonomyUnlinkProductsResultDto = {
   id: string;
-  kind: 'occasions' | 'holidays' | 'recipients' | 'colors';
+  kind: 'occasions' | 'holidays' | 'recipients';
   unlinkedCount: number;
   name: string;
 };
@@ -1088,11 +1046,7 @@ export type TaxonomyUnlinkProductsResultDto = {
 /** Safe hard-delete only when nothing still points at the dictionary row. */
 export function evaluateTaxonomyDeleteImpact(input: {
   productsCount: number;
-  flowerItemsCount?: number;
-  componentsCount?: number;
 }): TaxonomyDeleteImpactDto {
-  const flowerItemsCount = input.flowerItemsCount ?? 0;
-  const componentsCount = input.componentsCount ?? 0;
   const blockers: CatalogUsageBlockerDto[] = [];
   if (input.productsCount > 0) {
     blockers.push({
@@ -1101,26 +1055,10 @@ export function evaluateTaxonomyDeleteImpact(input: {
       count: input.productsCount,
     });
   }
-  if (flowerItemsCount > 0) {
-    blockers.push({
-      code: 'FLOWER_ITEMS',
-      message: `Цвет указан у ${flowerItemsCount} позиций справочника цветов. Сначала смените цвет там.`,
-      count: flowerItemsCount,
-    });
-  }
-  if (componentsCount > 0) {
-    blockers.push({
-      code: 'COMPONENTS',
-      message: `Цвет стоит в составе ${componentsCount} товаров. Состав не меняется каскадно.`,
-      count: componentsCount,
-    });
-  }
   return {
     canDelete: blockers.length === 0,
     blockers,
     productsCount: input.productsCount,
-    flowerItemsCount,
-    componentsCount,
   };
 }
 
@@ -1817,16 +1755,8 @@ export type TaxonomyAdminDto = {
   updatedAt: string;
   /** Present on Occasion rows (personal vs holiday). */
   occasionKind?: OccasionKind;
-  /** Direct product links (occasion/recipient/color palette). */
+  /** Direct product links (occasion/recipient). */
   productsCount?: number;
-  /** Color on FlowerItem rows. */
-  flowerItemsCount?: number;
-  /** Products whose composition references FlowerItems of this color. */
-  componentsCount?: number;
-};
-
-export type ColorAdminDto = TaxonomyAdminDto & {
-  swatch: string | null;
 };
 
 export type BudgetRangeDto = {
@@ -2097,7 +2027,6 @@ export type ProductListItemDto = {
   /** Cheapest active variant for quick-add (effective promotional price). */
   defaultVariant: { id: string; name: string; priceMinor: string } | null;
   primaryImageUrl: string | null;
-  colors: TaxonomyRefDto[];
   updatedAt: string;
   /** Admin list helpers */
   bestsellerGroupIds?: string[];
@@ -2137,8 +2066,6 @@ export type ProductAdminDto = {
   media: ProductMediaDto[];
   occasions: TaxonomyRefDto[];
   recipients: TaxonomyRefDto[];
-  /** Visual palette of the bouquet (not per-component color). */
-  colors: TaxonomyRefDto[];
   /** Managed traits (e.g. AUTHORIAL) — keys from ProductTraitDefinition. */
   traitKeys: string[];
   bestsellerGroupIds: string[];
@@ -2206,11 +2133,10 @@ export type ProductPublicDto = {
     effectivePriceMinor: string;
     sortOrder: number;
   }>;
-  /** Public bouquet composition: flower/color identity for SEO filters (no recipe quantities). */
+  /** Public bouquet composition: flower identity for SEO filters (no recipe quantities). */
   components: Array<{
     displayName: string;
     flowerSlug: string | null;
-    colorSlug: string | null;
     /** Flower dictionary photo for «Состав». */
     imageUrl?: string | null;
   }>;
@@ -2227,7 +2153,6 @@ export type ProductPublicDto = {
   }>;
   occasions: TaxonomyRefDto[];
   recipients: TaxonomyRefDto[];
-  colors: TaxonomyRefDto[];
 };
 
 export type BestsellerGroupAdminDto = {

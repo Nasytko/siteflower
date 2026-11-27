@@ -6,7 +6,6 @@ import { useRouter } from 'next/navigation';
 import {
   evaluateFlowerFormDeleteImpact,
   flowerItemDisplayName,
-  type ColorAdminDto,
   type FlowerFormAdminDto,
   type FlowerItemAdminDto,
   type FlowerOriginAdminDto,
@@ -23,7 +22,6 @@ import {
   errorMessage,
 } from '@/lib/admin-client';
 import { adminEndpoints, withQuery } from '@/lib/admin-endpoints';
-import { AdminColorSwatch } from '@/components/admin/admin-color-swatch';
 import { FormSaveStatus, phaseFromAdminError, type FormSavePhase } from '@/components/admin/form-status';
 
 type Props = {
@@ -31,7 +29,6 @@ type Props = {
   initialVarieties: FlowerVarietyAdminDto[];
   initialOrigins: FlowerOriginAdminDto[];
   initialForms: FlowerFormAdminDto[];
-  initialColors: ColorAdminDto[];
   initialPage: PaginatedResponse<FlowerItemAdminDto>;
   canCreate: boolean;
   canUpdate: boolean;
@@ -42,7 +39,6 @@ type Draft = {
   flowerFormId: string;
   flowerVarietyId: string;
   flowerOriginId: string;
-  colorId: string;
   stemLengthCm: string;
   imageUrl: string;
 };
@@ -55,7 +51,6 @@ const EMPTY_DRAFT: Draft = {
   flowerFormId: '',
   flowerVarietyId: '',
   flowerOriginId: '',
-  colorId: '',
   stemLengthCm: '',
   imageUrl: '',
 };
@@ -95,7 +90,6 @@ function draftFromItem(item: FlowerItemAdminDto): Draft {
     flowerFormId: item.flowerFormId ?? '',
     flowerVarietyId: item.flowerVarietyId ?? '',
     flowerOriginId: item.flowerOriginId ?? '',
-    colorId: item.colorId ?? '',
     stemLengthCm: item.stemLengthCm == null ? '' : String(item.stemLengthCm),
     imageUrl: item.imageUrl ?? '',
   };
@@ -106,7 +100,6 @@ export function FlowerStructureManager({
   initialVarieties,
   initialOrigins,
   initialForms,
-  initialColors,
   initialPage,
   canCreate,
   canUpdate,
@@ -116,7 +109,6 @@ export function FlowerStructureManager({
   const [varieties, setVarieties] = useState(initialVarieties);
   const [origins, setOrigins] = useState(initialOrigins);
   const [forms, setForms] = useState(initialForms);
-  const [colors] = useState(initialColors);
   const [items, setItems] = useState(initialPage.items);
   const [total, setTotal] = useState(initialPage.total);
   const [page, setPage] = useState(initialPage.page);
@@ -335,7 +327,6 @@ export function FlowerStructureManager({
       flowerFormId: draft.flowerFormId || null,
       flowerVarietyId: draft.flowerVarietyId || null,
       flowerOriginId: draft.flowerOriginId || null,
-      colorId: draft.colorId || null,
       stemLengthCm,
       imageUrl: draft.imageUrl.trim() || null,
     };
@@ -874,36 +865,6 @@ export function FlowerStructureManager({
           </label>
 
           <label className="admin-field">
-            <span>Цвет</span>
-            <select
-              className="admin-select"
-              value={draft.colorId}
-              disabled={pending}
-              onChange={(e) => setDraft((prev) => ({ ...prev, colorId: e.target.value }))}
-            >
-              <option value="">Не указан</option>
-              {colors
-                .filter((c) => c.visibility === 'VISIBLE' || c.id === draft.colorId)
-                .map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.name}
-                  </option>
-                ))}
-            </select>
-            <span className="admin-field__hint">
-              Цвет этой позиции справочника. Подставляется в состав товара автоматически.
-            </span>
-            {draft.colorId ? (
-              <span className="mt-1 block text-sm">
-                <AdminColorSwatch
-                  name={colors.find((c) => c.id === draft.colorId)?.name}
-                  swatch={colors.find((c) => c.id === draft.colorId)?.swatch}
-                />
-              </span>
-            ) : null}
-          </label>
-
-          <label className="admin-field">
             <span>Высота стебля</span>
             <div className="flex items-center gap-2">
               <input
@@ -1240,7 +1201,6 @@ export function FlowerStructureManager({
               <th>Вид</th>
               <th>Форма</th>
               <th>Сорт</th>
-              <th>Цвет</th>
               <th>Происхождение</th>
               <th>Высота</th>
               <th>Товаров</th>
@@ -1250,7 +1210,7 @@ export function FlowerStructureManager({
           <tbody>
             {items.length === 0 ? (
               <tr>
-                <td colSpan={9}>
+                <td colSpan={8}>
                   <p className="admin-empty">
                     {listLoading
                       ? 'Загрузка…'
@@ -1275,13 +1235,6 @@ export function FlowerStructureManager({
                   <td data-label="Вид" className="text-sm">{item.flowerType.name}</td>
                   <td data-label="Форма" className="text-sm">{item.flowerForm?.name ?? '—'}</td>
                   <td data-label="Сорт" className="text-sm">{item.flowerVariety?.name ?? '—'}</td>
-                  <td data-label="Цвет" className="text-sm">
-                    {item.color?.name ? (
-                      <AdminColorSwatch name={item.color.name} swatch={item.color.swatch} />
-                    ) : (
-                      '—'
-                    )}
-                  </td>
                   <td data-label="Происхождение" className="text-sm">{item.flowerOrigin?.name ?? '—'}</td>
                   <td data-label="Высота" className="text-sm tabular-nums">
                     {item.stemLengthCm != null ? `${item.stemLengthCm} см` : '—'}

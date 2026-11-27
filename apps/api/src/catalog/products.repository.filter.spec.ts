@@ -1,25 +1,6 @@
 import { buildProductWhere } from './products.repository';
 
 describe('buildProductWhere composition facets', () => {
-  it('nests flower type and component color on the same component (white roses)', () => {
-    const where = buildProductWhere({
-      flowerTypeSlugs: ['roza'],
-      componentColorSlugs: ['belyy'],
-    });
-    const and = (where.AND ?? []) as Array<Record<string, unknown>>;
-    const componentClause = and.find((clause) => clause.components);
-    expect(componentClause).toEqual({
-      components: {
-        some: {
-          AND: [
-            { flowerItem: { flowerType: { slug: { in: ['roza'] } } } },
-            { flowerItem: { color: { slug: { in: ['belyy'] } } } },
-          ],
-        },
-      },
-    });
-  });
-
   it('onlyFlowerType requires MONO, target BLOOM, no other BLOOM, no unclassified', () => {
     const where = buildProductWhere({
       onlyFlowerTypeSlugs: ['roza'],
@@ -78,33 +59,6 @@ describe('buildProductWhere composition facets', () => {
             components: {
               some: { flowerItem: { flowerType: { compositionClass: null } } },
             },
-          },
-        },
-      ]),
-    );
-  });
-
-  it('matches color via product palette OR composition FlowerItem color', () => {
-    const where = buildProductWhere({
-      colorSlugs: ['krasnyy'],
-      flowerTypeSlugs: ['roza'],
-    });
-    const and = (where.AND ?? []) as Array<Record<string, unknown>>;
-    expect(and).toEqual(
-      expect.arrayContaining([
-        {
-          OR: [
-            { colors: { some: { color: { slug: { in: ['krasnyy'] } } } } },
-            {
-              components: {
-                some: { flowerItem: { color: { slug: { in: ['krasnyy'] } } } },
-              },
-            },
-          ],
-        },
-        {
-          components: {
-            some: { flowerItem: { flowerType: { slug: { in: ['roza'] } } } },
           },
         },
       ]),

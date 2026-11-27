@@ -64,14 +64,13 @@ describe('flowerItem helpers', () => {
     expect(fields.slug.length).toBeGreaterThan(0);
   });
 
-  it('maps dictionary color onto FlowerItemDto without inventing swatch', () => {
+  it('maps FlowerItemRow onto FlowerItemDto', () => {
     const row = {
       id: 'fi1',
       flowerTypeId: 't1',
       flowerFormId: null,
       flowerVarietyId: 'v1',
       flowerOriginId: null,
-      colorId: 'c1',
       stemLengthCm: 60,
       imageUrl: null,
       identityKey: 't1|_|v1|_|60',
@@ -84,15 +83,11 @@ describe('flowerItem helpers', () => {
       flowerForm: null,
       flowerVariety: { id: 'v1', slug: 'mondial', name: 'Мондиаль' },
       flowerOrigin: null,
-      color: { id: 'c1', slug: 'belyj', name: 'Белый', swatch: '#f5f5f5' },
     } satisfies FlowerItemRow;
     const dto = toFlowerItemDto(row);
-    expect(dto.colorId).toBe('c1');
-    expect(dto.color?.name).toBe('Белый');
-    expect(dto.color?.swatch).toBe('#f5f5f5');
-
-    const unknown = toFlowerItemDto({ ...row, colorId: null, color: null });
-    expect(unknown.colorId).toBeNull();
-    expect(unknown.color).toBeNull();
+    expect(dto.id).toBe('fi1');
+    expect(dto.flowerVariety?.name).toBe('Мондиаль');
+    expect(dto).not.toHaveProperty('color');
+    expect(dto).not.toHaveProperty('colorId');
   });
 });

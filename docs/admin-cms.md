@@ -9,7 +9,7 @@ Merchandising model: [catalog.md](./catalog.md).
 - Auth (session cookie, RBAC, CSRF, audit)
 - Users & roles (system roles)
 - Catalog products / variants / media / publish
-- Taxonomies: flowers, colors, bouquet sizes, occasions, recipients
+- Taxonomies: flowers, bouquet sizes, occasions, recipients
 - Promotions (`/admin/promotions`) and bestsellers (`/admin/bestsellers`)
 - Storefront settings (including budget ranges); homepage layout is fixed (no admin block editor)
 - Instagram curated feed manager
@@ -23,7 +23,7 @@ Merchandising model: [catalog.md](./catalog.md).
 | Group | Sections |
 | --- | --- |
 | Работа | Заказы |
-| Каталог | Товары, Справочники (вкладки: Цветы, Цвета, Размеры, Линейки, Поводы, Кому), Акции, Бестселлеры |
+| Каталог | Товары, Справочники (вкладки: Цветы, Размеры, Линейки, Поводы, Кому), Акции, Бестселлеры |
 | Витрина | Instagram, Настройки магазина, Получение и доставка, Юридическая информация |
 | Система | ERP, Пользователи, Аудит, Медиа / Site Health |
 

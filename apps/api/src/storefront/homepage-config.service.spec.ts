@@ -290,7 +290,7 @@ describe('homepage config parse/migrate', () => {
 
   it('allows deleting a discovery tile and saving the rest', () => {
     const base = defaultHomepageConfig();
-    const tiles = base.discoveryTiles.slice(1);
+    const tiles = LEGACY_HOMEPAGE_CONFIG.discoveryTiles.slice(1);
     const parsed = parseHomepageConfig(
       {
         ...base,
@@ -324,13 +324,14 @@ describe('homepage config parse/migrate', () => {
 
   it('rejects enabled tile without image', () => {
     const base = defaultHomepageConfig();
+    const sample = LEGACY_HOMEPAGE_CONFIG.discoveryTiles[0]!;
     expect(() =>
       parseHomepageConfig(
         {
           ...base,
           discoveryTiles: [
             {
-              ...base.discoveryTiles[0]!,
+              ...sample,
               imageUrl: '',
               enabled: true,
             },
@@ -343,16 +344,16 @@ describe('homepage config parse/migrate', () => {
 
   it('hides (disabled) tile may omit image', () => {
     const base = defaultHomepageConfig();
+    const sample = LEGACY_HOMEPAGE_CONFIG.discoveryTiles[0]!;
     const parsed = parseHomepageConfig(
       {
         ...base,
         discoveryTiles: [
           {
-            ...base.discoveryTiles[0]!,
+            ...sample,
             imageUrl: '',
             enabled: false,
           },
-          ...base.discoveryTiles.slice(1),
         ],
       },
       'write',

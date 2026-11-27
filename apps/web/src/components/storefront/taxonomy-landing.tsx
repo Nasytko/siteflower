@@ -31,7 +31,7 @@ import { buildPageMetadata } from '@/lib/seo/metadata';
 const BOUQUETS_SLUG = 'bouquets';
 
 const KIND_META: Record<
-  Exclude<TaxonomyLandingKind, 'flower' | 'color'>,
+  Exclude<TaxonomyLandingKind, 'flower'>,
   {
     pathPrefix: '/komu' | '/povod' | '/k-prazdniku';
     hubLabel: string;

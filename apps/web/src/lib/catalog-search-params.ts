@@ -1,7 +1,7 @@
 /**
  * Shareable catalog URL state for /bukety.
  *
- * Customer-facing dimensions: budget, occasion, recipient, color, flower type
+ * Customer-facing dimensions: budget, occasion, recipient, flower type
  * (+ sort / page / free-text search).
  * Semantics: AND across dimensions, OR within a dimension.
  */
@@ -17,7 +17,6 @@ export type CatalogSearchState = {
   budgets: string[];
   occasions: string[];
   recipients: string[];
-  colors: string[];
   /** FlowerType slugs. */
   flowers: string[];
   /** Free-form price window in minor units (slider / inputs). */
@@ -33,7 +32,6 @@ export const CATALOG_DIMENSION_PARAMS = {
   budgets: 'budget',
   occasions: 'occasion',
   recipients: 'recipient',
-  colors: 'color',
   flowers: 'flower',
 } as const satisfies Record<CatalogDimension, string>;
 
@@ -41,14 +39,12 @@ export type CatalogDimension =
   | 'budgets'
   | 'occasions'
   | 'recipients'
-  | 'colors'
   | 'flowers';
 
 export const CATALOG_DIMENSIONS: CatalogDimension[] = [
   'budgets',
   'occasions',
   'recipients',
-  'colors',
   'flowers',
 ];
 
@@ -59,7 +55,6 @@ export function emptyCatalogSearchState(): CatalogSearchState {
     budgets: [],
     occasions: [],
     recipients: [],
-    colors: [],
     flowers: [],
     sort: DEFAULT_PRODUCT_SORT,
     page: 1,
@@ -71,7 +66,7 @@ function firstParam(value: string | string[] | undefined): string | undefined {
   return value || undefined;
 }
 
-/** Accept `a,b` or repeated `?color=a&color=b`. */
+/** Accept `a,b` or repeated `?flower=a&flower=b`. */
 export function parseSlugListParam(value: string | string[] | undefined): string[] {
   if (value === undefined) return [];
   const raw = Array.isArray(value) ? value.join(',') : value;
@@ -104,7 +99,6 @@ export function parseCatalogSearchParams(
     budgets: parseSlugListParam(raw[CATALOG_DIMENSION_PARAMS.budgets]),
     occasions: parseSlugListParam(raw[CATALOG_DIMENSION_PARAMS.occasions]),
     recipients: parseSlugListParam(raw[CATALOG_DIMENSION_PARAMS.recipients]),
-    colors: parseSlugListParam(raw[CATALOG_DIMENSION_PARAMS.colors]),
     flowers: parseSlugListParam(raw[CATALOG_DIMENSION_PARAMS.flowers]),
     minPriceMinor: firstParam(raw.min),
     maxPriceMinor: firstParam(raw.max),
@@ -124,7 +118,6 @@ export function catalogStateToListParams(state: CatalogSearchState): CatalogList
     budget: joinSlugList(state.budgets),
     occasion: joinSlugList(state.occasions),
     recipient: joinSlugList(state.recipients),
-    color: joinSlugList(state.colors),
     flower: joinSlugList(state.flowers),
     minPriceMinor: state.minPriceMinor,
     maxPriceMinor: state.maxPriceMinor,

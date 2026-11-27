@@ -42,53 +42,6 @@ class UpdateHomepageSeoBodyDto {
   h1?: string | null;
 }
 
-class DiscoveryTileBodyDto {
-  @IsString()
-  @MaxLength(80)
-  id!: string;
-
-  @IsString()
-  @MaxLength(120)
-  label!: string;
-
-  @IsString()
-  @MaxLength(500)
-  href!: string;
-
-  @IsOptional()
-  destination?: {
-    kind?: string;
-    ref?: string | null;
-    href?: string | null;
-  } | null;
-
-  @IsString()
-  @MaxLength(500)
-  imageUrl!: string;
-
-  @IsString()
-  @MaxLength(200)
-  imageAlt!: string;
-
-  @IsBoolean()
-  enabled!: boolean;
-
-  @IsInt()
-  @Min(0)
-  sortOrder!: number;
-}
-
-class UpdateHomepageDiscoveryTilesBodyDto {
-  @IsInt()
-  @Min(1)
-  expectedVersion!: number;
-
-  @IsArray()
-  @ValidateNested({ each: true })
-  @Type(() => DiscoveryTileBodyDto)
-  discoveryTiles!: DiscoveryTileBodyDto[];
-}
-
 class HeroSlideBodyDto {
   @IsString()
   @MaxLength(80)
@@ -206,34 +159,4 @@ export class AdminHomepageController {
     );
   }
 
-  @Patch('discovery-tiles')
-  @RequirePermissions('CONTENT_UPDATE')
-  updateDiscoveryTiles(
-    @Body() body: UpdateHomepageDiscoveryTilesBodyDto,
-    @CurrentAdmin() admin: AuthenticatedAdmin,
-    @Req() req: Request,
-  ) {
-    return this.homepage.updateDiscoveryTiles(
-      {
-        expectedVersion: body.expectedVersion,
-        discoveryTiles: body.discoveryTiles.map((tile) => ({
-          id: tile.id,
-          label: tile.label,
-          href: tile.href,
-          destination: tile.destination
-            ? {
-                kind: (tile.destination.kind as 'custom') ?? 'custom',
-                ref: tile.destination.ref ?? null,
-                href: tile.destination.href ?? tile.href,
-              }
-            : { kind: 'custom' as const, href: tile.href },
-          imageUrl: tile.imageUrl,
-          imageAlt: tile.imageAlt,
-          enabled: tile.enabled,
-          sortOrder: tile.sortOrder,
-        })),
-      },
-      actorFrom(admin, req),
-    );
-  }
 }

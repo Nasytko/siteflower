@@ -18,22 +18,14 @@ import {
   getHomepageConfig,
   getStorefrontSettings,
   listBestsellerGroups,
-  listCatalogCategoryTree,
-  listColors,
-  listFlowerTypes,
-  listOccasions,
   listProducts,
   listPromotionalProducts,
-  listRecipients,
 } from '@/lib/public-api';
 import { buildWebSiteJsonLd, serializeJsonLd } from '@/lib/seo/json-ld';
 import { buildPageMetadata } from '@/lib/seo/metadata';
 import { getSiteUrl } from '@/lib/seo/site-url';
-import { CategoryNav, filterDiscoveryTiles } from '@/components/storefront/category-nav';
-import type { DiscoveryTile } from '@/components/storefront/category-nav-types';
-import { ExpandingHero, type HeroSlide } from '@/components/storefront/expanding-hero';
+import { HomeSplitHero } from '@/components/storefront/home-split-hero';
 import { HomeAnalytics } from '@/components/storefront/home-analytics';
-import { HomePalette } from '@/components/storefront/home-palette';
 import { HomePerks } from '@/components/storefront/home-perks';
 import { HomeSectionHead } from '@/components/storefront/home-section-head';
 import { PopularShelf } from '@/components/storefront/popular-shelf';
@@ -124,46 +116,13 @@ async function loadShelfProducts(opts: {
 }
 
 export default async function StorefrontHomePage() {
-  const [homepage, settings, flowers, recipients, occasions, colors, categoryTree] =
-    await Promise.all([
-      getHomepageConfig(),
-      getStorefrontSettings(),
-      listFlowerTypes().catch(() => []),
-      listRecipients().catch(() => []),
-      listOccasions().catch(() => []),
-      listColors().catch(() => []),
-      listCatalogCategoryTree().catch(() => []),
-    ]);
+  const [homepage, settings] = await Promise.all([
+    getHomepageConfig(),
+    getStorefrontSettings(),
+  ]);
 
   const now = new Date();
   const telHref = settings.phone ? `tel:${settings.phone.replace(/\s+/g, '')}` : null;
-
-  const configuredTiles: DiscoveryTile[] = [...(homepage.discoveryTiles ?? [])]
-    .filter((tile) => tile.enabled)
-    .sort((a, b) => a.sortOrder - b.sortOrder || a.id.localeCompare(b.id))
-    .map((tile) => ({
-      id: tile.id,
-      label: tile.label,
-      href: tile.href,
-      imageSrc: tile.imageUrl,
-      imageAlt: tile.imageAlt || tile.label,
-    }));
-
-  const catalogSlugs = new Set<string>();
-  const walkCategories = (nodes: typeof categoryTree) => {
-    for (const node of nodes) {
-      if (node.slug && node.visibility !== 'HIDDEN') catalogSlugs.add(node.slug);
-      if (node.children?.length) walkCategories(node.children);
-    }
-  };
-  walkCategories(categoryTree);
-
-  const discoveryTiles = filterDiscoveryTiles(configuredTiles, {
-    flowerSlugs: new Set(flowers.map((item) => item.slug)),
-    recipientSlugs: new Set(recipients.map((item) => item.slug)),
-    occasionSlugs: new Set(occasions.map((item) => item.slug)),
-    catalogSlugs,
-  }).slice(0, 7);
 
   const sections = [...homepage.sections].sort(
     (a, b) => a.sortOrder - b.sortOrder || a.id.localeCompare(b.id),
@@ -196,30 +155,41 @@ export default async function StorefrontHomePage() {
         ],
   );
 
-  const heroSlides: HeroSlide[] = heroSlidesSource
+  const firstSlide = [...heroSlidesSource]
     .filter((slide) => isSlideLive(slide, now))
-    .sort((a, b) => a.sortOrder - b.sortOrder)
-    .map((slide) => ({
-      id: slide.id,
-      title: slide.title,
-      subtitle: slide.subtitle,
-      ctaLabel: slide.ctaLabel,
-      ctaHref: slide.ctaHref,
-      imageUrl: slide.imageUrl || '/categories/hero.jpg',
-      mobileImageUrl: slide.mobileImageUrl,
-      kicker: slide.kicker,
-    }));
+    .sort((a, b) => a.sortOrder - b.sortOrder)[0];
 
+  const heroBanner = firstSlide
+    ? {
+        title: firstSlide.title,
+        subtitle: firstSlide.subtitle,
+        ctaLabel: firstSlide.ctaLabel,
+        ctaHref: firstSlide.ctaHref,
+        imageUrl: firstSlide.imageUrl || '/categories/hero.jpg',
+        mobileImageUrl: firstSlide.mobileImageUrl,
+        kicker: firstSlide.kicker,
+      }
+    : {
+        title: homepage.hero.title,
+        subtitle: homepage.hero.subtitle,
+        ctaLabel: homepage.hero.ctaLabel,
+        ctaHref: homepage.hero.ctaHref,
+        imageUrl: homepage.hero.imageUrl || '/categories/hero.jpg',
+        mobileImageUrl: null,
+        kicker: null,
+      };
+
+  const heroPromoLimit = 6;
   const promoLimit = promoSection?.limit ?? 5;
   const autumnLimit = autumnSection?.limit ?? 5;
   const popularLimit = popularSection?.limit ?? 10;
   const rosesLimit = rosesSection?.limit ?? 5;
 
+  const promoFetchLimit = Math.max(promoLimit, heroPromoLimit);
+
   const [promoProducts, autumnProducts, popularProducts, authorialProducts, rosesProducts] =
     await Promise.all([
-      promoSection?.enabled
-        ? listPromotionalProducts(promoLimit).catch(() => [])
-        : Promise.resolve([] as ProductListItemDto[]),
+      listPromotionalProducts(promoFetchLimit).catch(() => [] as ProductListItemDto[]),
       autumnSection?.enabled
         ? loadShelfProducts({
             sourceSlug: autumnSection.sourceSlug,
@@ -266,6 +236,9 @@ export default async function StorefrontHomePage() {
         : Promise.resolve([] as ProductListItemDto[]),
     ]);
 
+  const heroPromoProducts = promoProducts.slice(0, heroPromoLimit);
+  const shelfPromoProducts = promoSection?.enabled ? promoProducts.slice(0, promoLimit) : [];
+
   const promoBadgePercent = maxPromoPercent(promoProducts);
   const hasMessenger = Boolean(settings.telegramUrl || settings.instagramUrl);
   const helpPoints: Array<{ id: HelpIconName; label: string }> = [
@@ -294,8 +267,11 @@ export default async function StorefrontHomePage() {
       {/* Stable SEO H1 — not tied to promo slides; visually hidden so the hero stays clean. */}
       <h1 className="sr-only">{seo.h1}</h1>
 
-      <ExpandingHero
-        slides={heroSlides}
+      <HomeSplitHero
+        banner={heroBanner}
+        products={heroPromoProducts}
+        moreHref={promoSection?.viewAllHref || '/akcii'}
+        moreLabel="Посмотреть больше"
         deliveryNote={
           settings.deliverySummary?.trim()
             ? `Бесплатная доставка в черте ${settings.city}`
@@ -303,11 +279,7 @@ export default async function StorefrontHomePage() {
         }
       />
 
-      <CategoryNav items={discoveryTiles} />
-
       <HomePerks items={homepage.perks ?? []} />
-
-      <HomePalette colors={colors} />
 
       {promoSection?.enabled ? (
         <section className="sf-home-shelf">
@@ -317,8 +289,8 @@ export default async function StorefrontHomePage() {
               href={promoSection.viewAllHref || '/akcii'}
               badge={promoBadgePercent ? `Скидки до −${promoBadgePercent}%` : null}
             />
-            {promoProducts.length > 0 ? (
-              <ProductRow products={promoProducts.slice(0, promoLimit)} tone="promo" />
+            {shelfPromoProducts.length > 0 ? (
+              <ProductRow products={shelfPromoProducts} tone="promo" />
             ) : (
               <p className="sf-home-shelf__empty">
                 Сейчас тихий момент без скидок — загляните чуть позже или{' '}

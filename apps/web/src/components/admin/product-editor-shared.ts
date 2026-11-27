@@ -21,8 +21,6 @@ export type CompositionHit = {
   flowerVariety?: { name: string } | null;
   flowerOrigin?: { name: string } | null;
   stemLengthCm?: number | null;
-  colorId?: string | null;
-  color?: { id: string; name: string; swatch?: string | null } | null;
 };
 
 export type ComponentDraft = {
@@ -36,9 +34,6 @@ export type ComponentDraft = {
   originName: string;
   stemLengthCm: number | null;
   compositionClass: FlowerTypeCompositionClass | null;
-  colorId: string;
-  colorName: string;
-  colorSwatch: string | null;
   /** Server row references a FlowerItem that could not be loaded. */
   flowerItemMissing?: boolean;
 };
@@ -96,10 +91,6 @@ export function toComponentDrafts(product: ProductAdminDto): ComponentDraft[] {
     .sort((a, b) => a.sortOrder - b.sortOrder)
     .map((component) => {
       const item = component.flowerItem;
-      const fromItem = item?.color;
-      const colorId = item?.colorId ?? '';
-      const colorName = fromItem?.name ?? '';
-      const colorSwatch = fromItem?.swatch ?? null;
       const flowerType = item?.flowerType;
       return {
         key: nextEditorKey('component'),
@@ -112,9 +103,6 @@ export function toComponentDrafts(product: ProductAdminDto): ComponentDraft[] {
         originName: item?.flowerOrigin?.name ?? '',
         stemLengthCm: item?.stemLengthCm ?? null,
         compositionClass: flowerType?.compositionClass ?? null,
-        colorId,
-        colorName,
-        colorSwatch,
         flowerItemMissing: Boolean(component.flowerItemId) && !item,
       };
     });
@@ -135,9 +123,6 @@ export function emptyComponentDraft(
     originName: '',
     stemLengthCm: null,
     compositionClass: null,
-    colorId: '',
-    colorName: '',
-    colorSwatch: null,
     ...rest,
   };
 }
@@ -152,19 +137,11 @@ export function compositionHitMeta(hit: CompositionHit | undefined, fallbackName
     originName: hit?.flowerOrigin?.name ?? '',
     stemLengthCm: hit?.stemLengthCm ?? null,
     compositionClass: hit?.flowerType?.compositionClass ?? null,
-    colorId: hit?.color?.id ?? hit?.colorId ?? '',
-    colorName: hit?.color?.name ?? '',
-    colorSwatch: hit?.color?.swatch ?? null,
   };
 }
 
 export function formatCompositionHitSubtitle(hit: CompositionHit): string {
-  return [
-    hit.flowerType?.name,
-    hit.flowerForm?.name,
-    hit.flowerVariety?.name,
-    hit.color?.name,
-  ]
+  return [hit.flowerType?.name, hit.flowerForm?.name, hit.flowerVariety?.name]
     .filter(Boolean)
     .join(' · ');
 }

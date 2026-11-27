@@ -25,7 +25,6 @@ test('parseKatalogSearchParams defaults', () => {
 test('parseKatalogSearchParams reads short query keys', () => {
   const state = parseKatalogSearchParams({
     var: 'red-naomi,freedom',
-    color: 'krasnyy',
     h: '60_70',
     orig: 'ekvador',
     sort: 'price_desc',
@@ -34,7 +33,6 @@ test('parseKatalogSearchParams reads short query keys', () => {
   });
 
   assert.deepEqual(state.varieties, ['red-naomi', 'freedom']);
-  assert.deepEqual(state.colors, ['krasnyy']);
   assert.equal(state.height, '60_70');
   assert.deepEqual(state.origins, ['ekvador']);
   assert.equal(state.sort, 'price_desc');
@@ -47,13 +45,12 @@ test('parseKatalogSearchParams ignores invalid height band', () => {
 });
 
 test('katalogStateToListParams maps to catalog API', () => {
-  const state = parseKatalogSearchParams({ var: 'a', orig: 'b', h: '50_60', color: 'c' });
+  const state = parseKatalogSearchParams({ var: 'a', orig: 'b', h: '50_60' });
   const params = katalogStateToListParams('rozy', state);
   assert.equal(params.categorySlug, 'rozy');
   assert.equal(params.flowerVarietySlug, 'a');
   assert.equal(params.flowerOriginSlug, 'b');
   assert.equal(params.heightBand, '50_60');
-  assert.equal(params.color, 'c');
 });
 
 test('katalogHasActiveFilters', () => {
@@ -71,8 +68,8 @@ test('katalogStateToQuery omits defaults', () => {
 
 test('katalogHref resets page on filter patch', () => {
   assert.equal(
-    katalogHref('rozy', parseKatalogSearchParams({ page: '3' }), { colors: ['belyy'] }),
-    '/catalog/roses?color=belyy',
+    katalogHref('rozy', parseKatalogSearchParams({ page: '3' }), { varieties: ['red-naomi'] }),
+    '/catalog/roses?var=red-naomi',
   );
 });
 
@@ -97,18 +94,15 @@ test('katalogCanonicalPath keeps clean pagination and noindexes filters/sort', (
   assert.equal(katalogIsFilteredOrSorted(parseKatalogSearchParams({ page: '2' })), false);
 });
 
-test('composition kind and component color URL state', () => {
+test('composition kind URL state', () => {
   const state = parseKatalogSearchParams({
     kind: 'mono,mixed',
-    ccolor: 'belyy',
     flower: 'roza',
   });
   assert.deepEqual(state.compositionKinds, ['MONO', 'MIXED']);
-  assert.deepEqual(state.componentColors, ['belyy']);
   assert.deepEqual(state.flowerTypes, ['roza']);
   const params = katalogStateToListParams('bukety', state);
   assert.equal(params.compositionKind, 'mono,mixed');
-  assert.equal(params.componentColor, 'belyy');
   assert.equal(params.flowerTypeSlug, 'roza');
 });
 

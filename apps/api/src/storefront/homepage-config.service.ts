@@ -505,14 +505,14 @@ export class HomepageConfigService {
   ) {}
 
   async getPublic(): Promise<HomepageConfigDto> {
-    // Hero/sections stay fixed in code; SEO + discovery tiles come from DB.
+    // Hero/sections stay fixed in code; SEO comes from DB. Discovery tiles removed from the storefront.
     const fixed = defaultHomepageConfig();
     try {
       const row = await this.getOrCreate();
       const stored = await this.configFromRow(row);
       return {
         ...fixed,
-        discoveryTiles: stored.discoveryTiles,
+        discoveryTiles: [],
         seoTitle: stored.seoTitle,
         seoDescription: stored.seoDescription,
         h1: stored.h1,
@@ -527,7 +527,7 @@ export class HomepageConfigService {
     const stored = await this.configFromRow(row);
     return {
       ...defaultHomepageConfig(),
-      discoveryTiles: stored.discoveryTiles,
+      discoveryTiles: [],
       seoTitle: stored.seoTitle,
       seoDescription: stored.seoDescription,
       h1: stored.h1,
@@ -537,7 +537,7 @@ export class HomepageConfigService {
   }
 
   /**
-   * Patch only homepage SEO fields. Preserves discovery tiles.
+   * Patch only homepage SEO fields.
    */
   async updateSeo(
     input: {
@@ -562,7 +562,7 @@ export class HomepageConfigService {
 
     const config: HomepageConfigDto = {
       ...defaultHomepageConfig(),
-      discoveryTiles: current.discoveryTiles,
+      discoveryTiles: [],
       seoTitle: nextSeoTitle,
       seoDescription: nextSeoDescription,
       h1: nextH1,
@@ -580,7 +580,7 @@ export class HomepageConfigService {
     return dto;
   }
 
-  /** Replace only the homepage slider. Keeps tiles, shelves, perks and SEO as they are. */
+  /** Replace the single homepage banner. Keeps shelves, perks and SEO as they are. */
   async updateHeroSlides(
     input: {
       expectedVersion: number;
@@ -588,11 +588,12 @@ export class HomepageConfigService {
     },
     actor: ActorContext,
   ): Promise<HomepageConfigAdminDto> {
-    if (input.heroSlides.length < 2 || input.heroSlides.length > 3) {
-      throw new BadRequestException('Нужно от 2 до 3 слайдов');
+    if (input.heroSlides.length !== 1) {
+      throw new BadRequestException('Нужен ровно один баннер');
     }
-    if (input.heroSlides.some((slide) => slide.enabled && !slide.imageUrl?.trim())) {
-      throw new BadRequestException('У включённого слайда должно быть фото');
+    const banner = input.heroSlides[0]!;
+    if (banner.enabled && !banner.imageUrl?.trim()) {
+      throw new BadRequestException('У баннера должно быть фото');
     }
     const row = await this.getOrCreate();
     const current = await this.configFromRow(row);
@@ -618,61 +619,6 @@ export class HomepageConfigService {
       heroSlidesOnly: true,
       slideCount: config.heroSlides.length,
       enabledSlideCount: config.heroSlides.filter((slide) => slide.enabled).length,
-    });
-
-    const dto = await this.getAdmin();
-    await this.revalidate.ping({ tags: ['storefront', 'homepage'], paths: ['/'] });
-    return dto;
-  }
-
-  /**
-   * Patch discovery tiles only. Preserves SEO overrides; hero/sections stay code defaults.
-   */
-  async updateDiscoveryTiles(
-    input: {
-      expectedVersion: number;
-      discoveryTiles: HomepageDiscoveryTileDto[];
-    },
-    actor: ActorContext,
-  ): Promise<HomepageConfigAdminDto> {
-    const row = await this.getOrCreate();
-    const current = await this.configFromRow(row);
-    const resolveCtx = await this.loadResolveContext({
-      discoveryTiles: input.discoveryTiles,
-    });
-    let tiles: HomepageDiscoveryTileDto[];
-    try {
-      const parsed = parseHomepageConfig(
-        {
-          ...defaultHomepageConfig(),
-          discoveryTiles: input.discoveryTiles,
-          seoTitle: current.seoTitle,
-          seoDescription: current.seoDescription,
-          h1: current.h1,
-        },
-        'write',
-        resolveCtx,
-      );
-      tiles = parsed.discoveryTiles;
-    } catch (err) {
-      if (err instanceof BadRequestException) throw err;
-      throw new BadRequestException(
-        err instanceof Error ? err.message : 'Некорректные плитки главной',
-      );
-    }
-
-    const config: HomepageConfigDto = {
-      ...defaultHomepageConfig(),
-      discoveryTiles: tiles,
-      seoTitle: current.seoTitle,
-      seoDescription: current.seoDescription,
-      h1: current.h1,
-    };
-
-    await this.persistConfig(config, input.expectedVersion, actor, {
-      discoveryTilesOnly: true,
-      tileCount: tiles.length,
-      enabledTileCount: tiles.filter((tile) => tile.enabled).length,
     });
 
     const dto = await this.getAdmin();

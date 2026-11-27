@@ -8,7 +8,6 @@ import {
   productKindUsesBouquetCompositionKind,
   type ProductKind,
 } from '@bouquet-one/contracts';
-import { AdminColorSwatch } from '@/components/admin/admin-color-swatch';
 import {
   formatCompositionHitSubtitle,
   type ComponentDraft,
@@ -79,13 +78,9 @@ export function ProductEditorCompositionTab(props: Props) {
   const typeNames = [
     ...new Set(components.map((row) => row.typeName.trim()).filter(Boolean)),
   ];
-  const colorNames = [
-    ...new Set(components.map((row) => row.colorName.trim()).filter(Boolean)),
-  ];
   const summaryLine = formatCompositionSummaryLine({
     kind: derivedKind,
     typeNames,
-    colorNames,
     productKind,
   });
   const showKindPreview = productKindUsesBouquetCompositionKind(productKind);
@@ -242,17 +237,6 @@ export function ProductEditorCompositionTab(props: Props) {
                               </span>
                             ) : null}
                           </span>
-                          {item.color?.name ? (
-                            <AdminColorSwatch
-                              name={item.color.name}
-                              swatch={item.color.swatch}
-                              className="shrink-0 text-xs text-[var(--admin-muted)]"
-                            />
-                          ) : (
-                            <span className="shrink-0 text-xs text-[var(--admin-muted)]">
-                              цвет не указан
-                            </span>
-                          )}
                         </button>
                       </li>
                     );
@@ -305,18 +289,6 @@ export function ProductEditorCompositionTab(props: Props) {
                               .join(' · ')}
                             {component.stemLengthCm != null ? ` · ${component.stemLengthCm} см` : ''}
                           </p>
-                          {component.colorName ? (
-                            <p className="mt-1 text-sm">
-                              <AdminColorSwatch
-                                name={component.colorName}
-                                swatch={component.colorSwatch}
-                              />
-                            </p>
-                          ) : (
-                            <p className="mt-1 text-xs text-[var(--admin-muted)]">
-                              Цвет не задан в справочнике
-                            </p>
-                          )}
                         </>
                       )}
                     </div>

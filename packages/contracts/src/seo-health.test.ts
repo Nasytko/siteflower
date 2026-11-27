@@ -221,28 +221,6 @@ test('taxonomy missing description content → WARNING', () => {
   assert.equal(health.status, 'improve');
 });
 
-test('color without landing is informational', () => {
-  const health = analyzeTaxonomySeo({
-    id: 'c1',
-    entityType: 'color',
-    name: 'Красный',
-    slug: 'krasnyy',
-    visibility: 'VISIBLE',
-    description: null,
-    noIndex: false,
-    seoTitle: null,
-    seoDescription: null,
-    resolvedTitle: 'Красный | BUKET №1',
-    resolvedDescription: 'Красный — доставка цветов по Гродно | BUKET №1',
-    path: null,
-    adminHref: '/admin/catalog/colors',
-    inSitemap: false,
-    hasPublicLanding: false,
-  });
-  assert.ok(health.checks.some((c) => c.code === 'TAXONOMY_NO_LANDING'));
-  assert.equal(health.status, 'good');
-});
-
 test('summarizeEntityHealth counts statuses', () => {
   const good = analyzeProductSeo(baseProduct());
   const bad = analyzeProductSeo(baseProduct({ noIndex: true }));

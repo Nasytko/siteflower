@@ -22,8 +22,6 @@ export type {
   VariantDraft,
 } from '@/components/admin/product-editor-shared';
 
-type ColorOption = PickerOption & { swatch?: string | null };
-
 type Props = {
   canUpdate: boolean;
   canCreate: boolean;
@@ -59,25 +57,22 @@ type Props = {
   discovery: {
     occasionIds: string[];
     recipientIds: string[];
-    colorIds: string[];
     traitKeys: string[];
   };
   setDiscovery: React.Dispatch<
     React.SetStateAction<{
       occasionIds: string[];
       recipientIds: string[];
-      colorIds: string[];
       traitKeys: string[];
     }>
   >;
   occasions: PickerOption[];
   holidays: PickerOption[];
   recipients: PickerOption[];
-  colors: ColorOption[];
   traitOptions: Array<{ key: string; name: string; description: string | null }>;
   onTaxonomyCreated: (
-    kind: 'occasions' | 'holidays' | 'recipients' | 'colors',
-    item: ColorOption,
+    kind: 'occasions' | 'holidays' | 'recipients',
+    item: PickerOption,
   ) => void;
   publication: {
     availability: CommercialAvailability;
@@ -118,7 +113,6 @@ export function ProductEditorMainTab(props: Props) {
     occasions,
     holidays,
     recipients,
-    colors,
     traitOptions,
     onTaxonomyCreated,
     publication,
@@ -468,22 +462,6 @@ export function ProductEditorMainTab(props: Props) {
             </ul>
           </div>
         ) : null}
-
-        <div className="sf-pe-block sf-pe-picks__wide">
-          <TaxonomyQuickPick
-            kind="colors"
-            legend="Цвета"
-            options={colors}
-            selectedIds={discovery.colorIds}
-            canCreate={canCreate}
-            canUpdate={canUpdate}
-            onChange={(ids) => {
-              setDiscovery((prev) => ({ ...prev, colorIds: ids }));
-              touch();
-            }}
-            onCreated={(item) => onTaxonomyCreated('colors', item)}
-          />
-        </div>
         </div>
       </section>
       ) : null}

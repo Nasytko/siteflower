@@ -20,7 +20,6 @@ export type ProductListQuery = {
   bestsellerGroupIds?: string | readonly string[];
   occasionIds?: string | readonly string[];
   recipientIds?: string | readonly string[];
-  colorIds?: string | readonly string[];
   /** Kept for gift subtype / legacy bookmarks — not primary IA. */
   catalogCategoryId?: string;
   flowerTypeId?: string;
@@ -52,7 +51,6 @@ export function buildProductListQueryParams(
     bestsellerGroupIds: query.bestsellerGroupIds,
     occasionIds: query.occasionIds,
     recipientIds: query.recipientIds,
-    colorIds: query.colorIds,
     catalogCategoryId: query.catalogCategoryId,
     flowerTypeId: query.flowerTypeId,
     flowerVarietyId: query.flowerVarietyId,

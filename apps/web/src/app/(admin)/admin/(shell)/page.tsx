@@ -46,7 +46,7 @@ const SHORTCUTS = [
   {
     href: '/admin/storefront/hero',
     label: 'Баннер',
-    hint: 'Фото на главной',
+    hint: 'Одно фото на главной',
     permission: 'CONTENT_READ' as const,
   },
   {

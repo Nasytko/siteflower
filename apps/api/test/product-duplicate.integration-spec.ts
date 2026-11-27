@@ -73,7 +73,6 @@ describe('Product duplicate (integration)', () => {
     await pool.query('DELETE FROM product_components');
     await pool.query('DELETE FROM product_occasions');
     await pool.query('DELETE FROM product_recipients');
-    await pool.query('DELETE FROM product_colors');
     await pool.query('DELETE FROM product_family_members');
     await pool.query('DELETE FROM product_families');
     await pool.query('DELETE FROM products');
@@ -170,11 +169,6 @@ describe('Product duplicate (integration)', () => {
       .set('Origin', origin)
       .send({ name: `Recipient ${stamp}`, slug: `rec-dup-${stamp}` })
       .expect(201);
-    const color = await http
-      .post('/api/v1/admin/catalog/colors')
-      .set('Origin', origin)
-      .send({ name: `Color ${stamp}`, slug: `col-dup-${stamp}`, swatch: '#cc3344' })
-      .expect(201);
     const flowerType = await http
       .post('/api/v1/admin/catalog/flower-refs/types')
       .set('Origin', origin)
@@ -196,7 +190,6 @@ describe('Product duplicate (integration)', () => {
         description: 'Полное описание',
         occasionIds: [occasion.body.id],
         recipientIds: [recipient.body.id],
-        colorIds: [color.body.id],
         seoTitle: opts?.seoTitle ?? 'SEO title for roses',
         seoDescription: 'SEO description for roses',
         noIndex: false,
@@ -281,7 +274,6 @@ describe('Product duplicate (integration)', () => {
         media: Array<{ id: string; mediaAssetId: string }>;
         occasions: Array<{ id: string }>;
         recipients: Array<{ id: string }>;
-        colors: Array<{ id: string }>;
         promotion: unknown;
         bestsellerGroupIds: string[];
         seoTitle: string | null;
@@ -344,9 +336,6 @@ describe('Product duplicate (integration)', () => {
     );
     expect(copy.recipients.map((o: { id: string }) => o.id).sort()).toEqual(
       source.recipients.map((o) => o.id).sort(),
-    );
-    expect(copy.colors.map((o: { id: string }) => o.id).sort()).toEqual(
-      source.colors.map((o) => o.id).sort(),
     );
     expect(copy.components[0].flowerItemId).toBe(source.components[0].flowerItemId);
 

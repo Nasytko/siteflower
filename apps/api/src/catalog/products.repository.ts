@@ -30,12 +30,6 @@ export type ProductListFilters = {
   occasionSlugs?: string[];
   recipientIds?: string[];
   recipientSlugs?: string[];
-  /** Product-level visual palette (ProductColor). */
-  colorIds?: string[];
-  colorSlugs?: string[];
-  /** Composition-line color — ANDed with other composition facets on the same component. */
-  componentColorIds?: string[];
-  componentColorSlugs?: string[];
   /** /cvety rewrite: flower-type slug matched via FlowerItem.flowerType.slug. */
   flowerSlugs?: string[];
   budgetRanges?: BudgetBound[];
@@ -592,19 +586,6 @@ export class ProductsRepository {
     }
   }
 
-  async replaceColors(
-    productId: string,
-    colorIds: string[],
-    tx: Prisma.TransactionClient,
-  ): Promise<void> {
-    await tx.productColor.deleteMany({ where: { productId } });
-    if (colorIds.length > 0) {
-      await tx.productColor.createMany({
-        data: colorIds.map((colorId) => ({ productId, colorId })),
-      });
-    }
-  }
-
   async replaceTraits(
     productId: string,
     traitIds: string[],
@@ -660,32 +641,6 @@ export function buildProductWhere(
     }
   }
 
-  // «Цвет» matches product palette OR a composition FlowerItem color.
-  // Manual ProductColor is often empty; composition is the live SSoT for most bouquets.
-  const colorIds = nonEmpty(filters.colorIds);
-  if (colorIds) {
-    and.push({
-      OR: [
-        { colors: { some: { colorId: { in: colorIds } } } },
-        { components: { some: { flowerItem: { colorId: { in: colorIds } } } } },
-      ],
-    });
-  } else {
-    const colorSlugs = nonEmpty(filters.colorSlugs);
-    if (colorSlugs) {
-      and.push({
-        OR: [
-          { colors: { some: { color: { slug: { in: colorSlugs } } } } },
-          {
-            components: {
-              some: { flowerItem: { color: { slug: { in: colorSlugs } } } },
-            },
-          },
-        ],
-      });
-    }
-  }
-
   const bestsellerGroupIds = nonEmpty(filters.bestsellerGroupIds);
   if (bestsellerGroupIds) {
     and.push({ bestsellerLinks: { some: { groupId: { in: bestsellerGroupIds } } } });
@@ -702,9 +657,8 @@ export function buildProductWhere(
     and.push({ productKind: { in: productKinds } });
   }
 
-  // Composition facets: same-component AND (type ∧ form ∧ variety ∧ origin ∧ color ∧ stem).
+  // Composition facets: same-component AND (type ∧ form ∧ variety ∧ origin ∧ stem).
   // Multi-values within one facet stay OR (`in`).
-  // Composition line color = FlowerItem.colorId (dictionary SSoT).
   const flowerTypeIds = nonEmpty(filters.flowerTypeIds);
   const flowerTypeSlugs = nonEmpty([
     ...(filters.flowerTypeSlugs ?? []),
@@ -716,9 +670,6 @@ export function buildProductWhere(
   const flowerFormSlugs = nonEmpty(filters.flowerFormSlugs);
   const flowerOriginIds = nonEmpty(filters.flowerOriginIds);
   const flowerOriginSlugs = nonEmpty(filters.flowerOriginSlugs);
-  const componentColorIds = nonEmpty(filters.componentColorIds);
-  const componentColorSlugs = nonEmpty(filters.componentColorSlugs);
-
   const flowerItemWhere: Prisma.FlowerItemWhereInput = {};
   if (flowerTypeIds) flowerItemWhere.flowerTypeId = { in: flowerTypeIds };
   else if (flowerTypeSlugs) flowerItemWhere.flowerType = { slug: { in: flowerTypeSlugs } };
@@ -737,20 +688,8 @@ export function buildProductWhere(
   }
 
   const hasFlowerItemPredicate = Object.keys(flowerItemWhere).length > 0;
-  const hasComponentColor = Boolean(componentColorIds || componentColorSlugs);
-  if (hasFlowerItemPredicate || hasComponentColor) {
-    const andParts: Prisma.ProductComponentWhereInput[] = [];
-    if (hasFlowerItemPredicate) andParts.push({ flowerItem: flowerItemWhere });
-    if (componentColorIds) {
-      andParts.push({ flowerItem: { colorId: { in: componentColorIds } } });
-    } else if (componentColorSlugs) {
-      andParts.push({ flowerItem: { color: { slug: { in: componentColorSlugs } } } });
-    }
-    and.push({
-      components: {
-        some: andParts.length === 1 ? andParts[0]! : { AND: andParts },
-      },
-    });
+  if (hasFlowerItemPredicate) {
+    and.push({ components: { some: { flowerItem: flowerItemWhere } } });
   }
 
   // onlyFlowerType («Букеты из X»): cached MONO + target BLOOM + no other BLOOM + no unclassified.

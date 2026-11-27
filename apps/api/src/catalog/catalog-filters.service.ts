@@ -42,7 +42,6 @@ const PUBLIC_RUNTIME_FILTER_KEYS = new Set<CatalogFilterKey>([
   'variety',
   'origin',
   'stem_height',
-  'color',
   'occasion',
   'recipient',
   'composition_kind',
@@ -349,32 +348,6 @@ export class CatalogFiltersService {
           select: { id: true, slug: true, name: true },
         });
         return rows.length > 0 ? rows : null;
-      }
-      case 'color': {
-        // Product palette and/or composition FlowerItem.color — same as listing WHERE.
-        const rows = await this.prisma.client.color.findMany({
-          where: {
-            visibility: 'VISIBLE',
-            OR: [
-              { products: { some: { product: productWhere } } },
-              {
-                flowerItems: {
-                  some: { components: { some: { product: productWhere } } },
-                },
-              },
-            ],
-          },
-          orderBy: [{ sortOrder: 'asc' }, { name: 'asc' }],
-          select: { id: true, slug: true, name: true, swatch: true },
-        });
-        return rows.length > 0
-          ? rows.map((row) => ({
-              id: row.id,
-              slug: row.slug,
-              name: row.name,
-              swatch: row.swatch,
-            }))
-          : null;
       }
       case 'occasion': {
         // Personal поводы only — calendar holidays live under /k-prazdniku.

@@ -9,7 +9,6 @@ import type {
   BudgetRangeDto,
   CatalogCategoryAdminDto,
   CatalogCategoryTreeNodeDto,
-  ColorAdminDto,
   FlowerOriginAdminDto,
   FlowerTypeAdminDto,
   FlowerVarietyAdminDto,
@@ -63,7 +62,6 @@ export function fetchProduct(id: string): Promise<ProductAdminDto> {
   return adminFetch<ProductAdminDto>(adminEndpoints.product(id));
 }
 
-export function fetchTaxonomy(kind: 'colors'): Promise<ColorAdminDto[]>;
 export function fetchTaxonomy(kind: TaxonomyKind): Promise<TaxonomyAdminDto[]>;
 export function fetchTaxonomy(kind: TaxonomyKind): Promise<unknown[]> {
   return safeList(withQuery(adminEndpoints.taxonomy(kind), { page: 1, pageSize: 200 }));
@@ -73,17 +71,15 @@ export type ProductPickerTaxonomies = {
   occasions: TaxonomyAdminDto[];
   holidays: TaxonomyAdminDto[];
   recipients: TaxonomyAdminDto[];
-  colors: ColorAdminDto[];
 };
 
 export async function fetchProductTaxonomies(): Promise<ProductPickerTaxonomies> {
-  const [occasions, holidays, recipients, colors] = await Promise.all([
+  const [occasions, holidays, recipients] = await Promise.all([
     fetchTaxonomy('occasions'),
     fetchTaxonomy('holidays'),
     fetchTaxonomy('recipients'),
-    fetchTaxonomy('colors'),
   ]);
-  return { occasions, holidays, recipients, colors };
+  return { occasions, holidays, recipients };
 }
 
 export type CatalogStructurePickers = {

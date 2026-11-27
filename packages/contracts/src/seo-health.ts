@@ -11,7 +11,6 @@ export const SEO_ENTITY_TYPES = [
   'flower',
   'occasion',
   'recipient',
-  'color',
   'page',
 ] as const;
 export type SeoEntityType = (typeof SEO_ENTITY_TYPES)[number];
@@ -99,7 +98,7 @@ export type ProductSeoAnalysisInput = {
 
 export type TaxonomySeoAnalysisInput = {
   id: string;
-  entityType: Extract<SeoEntityType, 'flower' | 'occasion' | 'recipient' | 'color'>;
+  entityType: Extract<SeoEntityType, 'flower' | 'occasion' | 'recipient'>;
   name: string;
   slug: string;
   visibility: 'VISIBLE' | 'HIDDEN';
@@ -113,7 +112,6 @@ export type TaxonomySeoAnalysisInput = {
   path: string | null;
   adminHref: string;
   inSitemap: boolean;
-  /** Colors are catalog filters today — no dedicated landing. */
   hasPublicLanding: boolean;
 };
 

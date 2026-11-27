@@ -53,7 +53,6 @@ describe('Catalog match classification (integration)', () => {
       flowerTypes: buildTaxonomySlugIndex(types.rows),
       flowerForms: buildTaxonomySlugIndex(forms.rows),
       flowerVarieties: buildTaxonomySlugIndex([]),
-      colors: buildTaxonomySlugIndex([]),
       occasions: buildTaxonomySlugIndex([]),
       recipients: buildTaxonomySlugIndex([]),
       flowerTypeAliases: FLOWER_TYPE_SLUG_ALIASES,

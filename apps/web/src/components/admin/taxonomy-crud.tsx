@@ -29,13 +29,12 @@ import { unwrapAdminList } from '@/lib/admin-list';
 import { formatAdminDate, visibilityLabel } from '@/lib/admin-labels';
 import { FormSaveStatus, phaseFromAdminError, type FormSavePhase } from '@/components/admin/form-status';
 
-/** Shape shared by TaxonomyAdminDto and ColorAdminDto. */
+/** Shape of TaxonomyAdminDto rows (occasions / holidays / recipients). */
 export type TaxonomyRow = {
   id: string;
   slug: string;
   name: string;
   description?: string | null;
-  swatch?: string | null;
   sortOrder: number;
   visibility: TaxonomyVisibility;
   version: number;
@@ -44,8 +43,6 @@ export type TaxonomyRow = {
   seoDescription?: string | null;
   noIndex?: boolean;
   productsCount?: number;
-  flowerItemsCount?: number;
-  componentsCount?: number;
 };
 
 type Props = {
@@ -59,7 +56,6 @@ type Draft = {
   name: string;
   slug: string;
   description: string;
-  swatch: string;
   seoTitle: string;
   seoDescription: string;
   noIndex: boolean;
@@ -74,7 +70,6 @@ function toDraft(row: TaxonomyRow): Draft {
     name: row.name,
     slug: row.slug,
     description: row.description ?? '',
-    swatch: row.swatch ?? '',
     seoTitle: row.seoTitle ?? '',
     seoDescription: row.seoDescription ?? '',
     noIndex: row.noIndex ?? false,
@@ -82,18 +77,12 @@ function toDraft(row: TaxonomyRow): Draft {
 }
 
 function linksCount(row: TaxonomyRow): number {
-  return (row.productsCount ?? 0) + (row.flowerItemsCount ?? 0) + (row.componentsCount ?? 0);
-}
-
-/** Dense expand-row table for audience taxonomies; colors keep the card layout. */
-function usesExpandTable(meta: TaxonomyKindMeta): boolean {
-  return meta.kind === 'occasions' || meta.kind === 'holidays' || meta.kind === 'recipients';
+  return row.productsCount ?? 0;
 }
 
 export function TaxonomyCrud({ meta, initial, canCreate, canUpdate }: Props) {
   const router = useRouter();
   const listPath = withQuery(adminEndpoints.taxonomy(meta.kind), { page: 1, pageSize: 200 });
-  const expandTable = usesExpandTable(meta);
 
   const [rows, setRows] = useState<TaxonomyRow[]>(() => [...initial].sort(byOrder));
   const [search, setSearch] = useState('');
@@ -159,13 +148,11 @@ export function TaxonomyCrud({ meta, initial, canCreate, canUpdate }: Props) {
     const name = String(data.get('name') ?? '').trim();
     if (name.length === 0) return;
     const slug = String(data.get('slug') ?? '').trim();
-    const swatch = String(data.get('swatch') ?? '').trim();
 
     await run(async () => {
       await adminPost(adminEndpoints.taxonomy(meta.kind), {
         name,
         ...(slug.length > 0 ? { slug } : {}),
-        ...(meta.hasSwatch && swatch.length > 0 ? { swatch } : {}),
         sortOrder: (rows.at(-1)?.sortOrder ?? 0) + 10,
       });
       form.reset();
@@ -207,7 +194,6 @@ export function TaxonomyCrud({ meta, initial, canCreate, canUpdate }: Props) {
         name,
         slug: draft.slug.trim() || row.slug,
         ...(meta.hasDescription ? { description: draft.description.trim() || null } : {}),
-        ...(meta.hasSwatch ? { swatch: draft.swatch.trim() || null } : {}),
         ...(meta.hasSeo
           ? {
               seoTitle: draft.seoTitle.trim() || null,
@@ -385,26 +371,6 @@ export function TaxonomyCrud({ meta, initial, canCreate, canUpdate }: Props) {
               }}
             />
           </label>
-          {meta.hasSwatch ? (
-            <label className="admin-field admin-field--row">
-              <span>Оттенок</span>
-              <input
-                type="color"
-                className="admin-input admin-input--color"
-                value={draft.swatch || '#ffffff'}
-                onChange={(event) =>
-                  setDraft((prev) => (prev ? { ...prev, swatch: event.target.value } : prev))
-                }
-              />
-              <button
-                type="button"
-                className="admin-btn-ghost"
-                onClick={() => setDraft((prev) => (prev ? { ...prev, swatch: '' } : prev))}
-              >
-                Убрать
-              </button>
-            </label>
-          ) : null}
         </div>
         {meta.hasDescription ? (
           <label className="admin-field">
@@ -647,172 +613,6 @@ export function TaxonomyCrud({ meta, initial, canCreate, canUpdate }: Props) {
     );
   }
 
-  function renderCardTable() {
-    return (
-      <div className="admin-panel admin-table-wrap admin-table-wrap--cards">
-        <table className="admin-table admin-table--compact">
-          <thead>
-            <tr>
-              <th className="w-20">Порядок</th>
-              <th>Название</th>
-              <th className="w-40">Витрина</th>
-              <th className="w-28">Связи</th>
-              <th className="w-32">Обновлён</th>
-              <th className="w-52">Действия</th>
-            </tr>
-          </thead>
-          <tbody>
-            {visible.map((row) => {
-              const editing = editingId === row.id && draft !== null;
-              const index = rows.findIndex((item) => item.id === row.id);
-              return (
-                <tr key={row.id} className={row.visibility === 'HIDDEN' ? 'admin-row--muted' : ''}>
-                  <td data-hide-mobile>
-                    <div className="admin-row-actions">
-                      <button
-                        type="button"
-                        className="admin-icon-btn"
-                        aria-label="Выше"
-                        title={searching ? 'Очистите поиск, чтобы менять порядок' : 'Выше'}
-                        disabled={!canUpdate || pending || searching || index <= 0}
-                        onClick={() => void move(row, -1)}
-                      >
-                        ↑
-                      </button>
-                      <button
-                        type="button"
-                        className="admin-icon-btn"
-                        aria-label="Ниже"
-                        title={searching ? 'Очистите поиск, чтобы менять порядок' : 'Ниже'}
-                        disabled={
-                          !canUpdate || pending || searching || index === rows.length - 1
-                        }
-                        onClick={() => void move(row, 1)}
-                      >
-                        ↓
-                      </button>
-                    </div>
-                  </td>
-                  <td data-primary>
-                    {editing ? (
-                      renderEditFields()
-                    ) : (
-                      <div className="flex items-center gap-3">
-                        {meta.hasSwatch ? (
-                          <span
-                            aria-hidden
-                            className="admin-swatch"
-                            style={row.swatch ? { background: row.swatch } : undefined}
-                          />
-                        ) : null}
-                        <div>
-                          <p className="font-semibold text-[var(--admin-ink)]">{row.name}</p>
-                          <p className="mt-0.5 text-xs text-[var(--admin-muted)]">/{row.slug}</p>
-                        </div>
-                      </div>
-                    )}
-                  </td>
-                  <td data-label="Витрина">
-                    <span
-                      className={`admin-chip ${
-                        row.visibility === 'VISIBLE' ? '' : 'admin-chip--muted'
-                      }`}
-                    >
-                      {visibilityLabel(row.visibility)}
-                    </span>
-                  </td>
-                  <td data-label="Связи" className="text-sm tabular-nums">
-                    {linksCount(row)}
-                  </td>
-                  <td data-label="Обновлён" className="text-[var(--admin-muted)]">
-                    {formatAdminDate(row.updatedAt)}
-                  </td>
-                  <td data-label="Действия">
-                    {canUpdate ? (
-                      <div className="admin-row-actions">
-                        {editing ? (
-                          <>
-                            <button
-                              type="button"
-                              className="admin-btn-ghost"
-                              disabled={pending}
-                              onClick={() => void saveEdit(row)}
-                            >
-                              Сохранить
-                            </button>
-                            <button
-                              type="button"
-                              className="admin-btn-ghost"
-                              disabled={pending}
-                              onClick={cancelEdit}
-                            >
-                              Отмена
-                            </button>
-                            {(row.productsCount ?? 0) > 0 ? (
-                              <button
-                                type="button"
-                                className="admin-btn-ghost text-[var(--admin-danger)]"
-                                disabled={pending}
-                                title="Снять метку со всех товаров, чтобы можно было удалить запись"
-                                onClick={() => void unlinkAllProducts(row)}
-                              >
-                                Отвязать товары ({row.productsCount})
-                              </button>
-                            ) : null}
-                          </>
-                        ) : (
-                          <>
-                            <button
-                              type="button"
-                              className="admin-btn-ghost"
-                              disabled={pending}
-                              onClick={() => startEdit(row)}
-                            >
-                              Изменить
-                            </button>
-                            <button
-                              type="button"
-                              className="admin-btn-ghost"
-                              disabled={pending}
-                              onClick={() => void toggleVisibility(row)}
-                            >
-                              {row.visibility === 'VISIBLE' ? 'Скрыть' : 'Показать'}
-                            </button>
-                            {(row.productsCount ?? 0) > 0 ? (
-                              <button
-                                type="button"
-                                className="admin-btn-ghost text-[var(--admin-danger)]"
-                                disabled={pending}
-                                title="Снять метку со всех товаров, чтобы можно было удалить запись"
-                                onClick={() => void unlinkAllProducts(row)}
-                              >
-                                Отвязать ({row.productsCount})
-                              </button>
-                            ) : null}
-                            <button
-                              type="button"
-                              className="admin-btn-ghost text-[var(--admin-danger)]"
-                              disabled={pending}
-                              onClick={() => void removeRow(row)}
-                            >
-                              Удалить
-                            </button>
-                          </>
-                        )}
-                      </div>
-                    ) : (
-                      <span className="text-sm text-[var(--admin-muted)]">Только просмотр</span>
-                    )}
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      </div>
-    );
-  }
-
   return (
     <div className="space-y-6">
       <FormSaveStatus
@@ -839,7 +639,7 @@ export function TaxonomyCrud({ meta, initial, canCreate, canUpdate }: Props) {
         </label>
         <p className="admin-toolbar__hint">
           Всего: {rows.length} · показано: {visible.length}
-          {expandTable && canUpdate ? ' · нажмите строку, чтобы редактировать' : ''}
+          {canUpdate ? ' · нажмите строку, чтобы редактировать' : ''}
         </p>
       </div>
 
@@ -858,12 +658,6 @@ export function TaxonomyCrud({ meta, initial, canCreate, canUpdate }: Props) {
             <span>Адрес в ссылке</span>
             <input name="slug" className="admin-input w-48" placeholder="авто из названия" />
           </label>
-          {meta.hasSwatch ? (
-            <label className="admin-field">
-              <span>Оттенок</span>
-              <input name="swatch" type="color" className="admin-input admin-input--color" />
-            </label>
-          ) : null}
           <Button type="submit" disabled={pending} className="!rounded-lg !bg-[var(--admin-brand)]">
             Добавить
           </Button>
@@ -876,10 +670,8 @@ export function TaxonomyCrud({ meta, initial, canCreate, canUpdate }: Props) {
             {searching ? 'Ничего не найдено' : 'Справочник пока пуст'}
           </p>
         </div>
-      ) : expandTable ? (
-        renderExpandTable()
       ) : (
-        renderCardTable()
+        renderExpandTable()
       )}
 
       <p className="admin-help">

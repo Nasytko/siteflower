@@ -30,7 +30,6 @@ const TYPE_FILTERS: Array<{ id: 'all' | SeoEntityType; label: string }> = [
   { id: 'flower', label: 'Цветы' },
   { id: 'occasion', label: 'Поводы' },
   { id: 'recipient', label: 'Получатели' },
-  { id: 'color', label: 'Цвета' },
   { id: 'page', label: 'Страницы каталога' },
 ];
 
@@ -44,8 +43,6 @@ function entityTypeLabel(type: SeoEntityType): string {
       return 'Повод';
     case 'recipient':
       return 'Получатель';
-    case 'color':
-      return 'Цвет';
     case 'page':
       return 'Страница каталога';
   }

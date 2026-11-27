@@ -57,7 +57,6 @@ function row(
     },
     defaultVariant: null,
     primaryImageUrl: null,
-    colors: [],
     updatedAt: '2026-03-08T09:00:00.000Z',
     promotionAdmin: {
       enabled: true,

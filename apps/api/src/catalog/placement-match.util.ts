@@ -50,13 +50,6 @@ export function describeCatalogPageRules(rules: Prisma.JsonValue): string {
   const varieties = asList(record.flowerVarietySlugs) ?? asList(record.flowerVarietyIds);
   if (varieties?.length) parts.push(`сорт «${varieties.join(', ')}»`);
 
-  const colors =
-    asList(record.componentColorSlugs) ??
-    asList(record.componentColorIds) ??
-    asList(record.flowerColorSlugs) ??
-    (typeof record.flowerColor === 'string' ? [record.flowerColor] : undefined);
-  if (colors?.length) parts.push(`цвет «${colors.join(', ')}»`);
-
   const traits = asList(record.traitKeys);
   if (traits?.length) {
     parts.push(

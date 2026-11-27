@@ -546,19 +546,17 @@ test('formatCompositionSummaryLine hides mono label for STEM', () => {
     formatCompositionSummaryLine({
       kind: 'MONO',
       typeNames: ['Роза'],
-      colorNames: ['Красный'],
       productKind: 'STEM',
     }),
-    'Роза · Красный гамма',
+    'Роза',
   );
   assert.equal(
     formatCompositionSummaryLine({
       kind: 'MONO',
       typeNames: ['Роза'],
-      colorNames: ['Красный'],
       productKind: 'BOUQUET',
     }),
-    'Монобукет · Роза · Красный гамма',
+    'Монобукет · Роза',
   );
 });
 
@@ -645,8 +643,7 @@ test('deriveCompositionManagerSummary', () => {
   assert.equal(summary.stemLengthLabel, '60 см');
 });
 
-test('FlowerItemDto color is optional attribute (not identity)', () => {
-  // Identity ignores color — same stem can gain/lose color without forking SKU.
+test('flowerItemIdentityKey is stable for identical attributes', () => {
   const keyA = flowerItemIdentityKey({
     flowerTypeId: 't',
     flowerVarietyId: 'v',
@@ -1005,15 +1002,11 @@ test('resolveRelatedProductLink is mutual and rejects family merge', () => {
 
 test('evaluateTaxonomyDeleteImpact allows unused rows and blocks live links', () => {
   assert.equal(evaluateTaxonomyDeleteImpact({ productsCount: 0 }).canDelete, true);
-  const blocked = evaluateTaxonomyDeleteImpact({
-    productsCount: 2,
-    flowerItemsCount: 1,
-    componentsCount: 3,
-  });
+  const blocked = evaluateTaxonomyDeleteImpact({ productsCount: 2 });
   assert.equal(blocked.canDelete, false);
   assert.deepEqual(
     blocked.blockers.map((row) => row.code),
-    ['PRODUCTS', 'FLOWER_ITEMS', 'COMPONENTS'],
+    ['PRODUCTS'],
   );
 });
 

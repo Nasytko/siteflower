@@ -53,7 +53,6 @@ export type CatalogTaxonomyLookup = {
   flowerTypes: TaxonomySlugIndex;
   flowerForms: TaxonomySlugIndex;
   flowerVarieties: TaxonomySlugIndex;
-  colors: TaxonomySlugIndex;
   occasions: TaxonomySlugIndex;
   recipients: TaxonomySlugIndex;
   /** Optional page-slug → flower-type-slug aliases (defaults include rozy→roza). */
@@ -72,10 +71,6 @@ export type ResolvedCatalogPageFilters = {
   flowerFormSlugs?: string[];
   flowerVarietyIds?: string[];
   flowerVarietySlugs?: string[];
-  colorIds?: string[];
-  colorSlugs?: string[];
-  componentColorIds?: string[];
-  componentColorSlugs?: string[];
   occasionIds?: string[];
   occasionSlugs?: string[];
   recipientIds?: string[];
@@ -89,7 +84,7 @@ export type CatalogPageRulesResolution = {
   filters: ResolvedCatalogPageFilters;
   diagnostics: CatalogRulesDiagnostic[];
   /**
-   * When true, flower/form/variety/color slug rules could not be safely resolved.
+   * When true, flower/form/variety slug rules could not be safely resolved.
    * Callers must not widen the product set — typically force an empty match.
    */
   blocking: boolean;
@@ -286,22 +281,6 @@ export function parseCatalogPageRules(rules: unknown): ResolvedCatalogPageFilter
   const flowerVarietySlugs = asStringArray(record.flowerVarietySlugs);
   if (flowerVarietySlugs) filters.flowerVarietySlugs = flowerVarietySlugs;
 
-  const colorIds = asStringArray(record.colorIds);
-  if (colorIds) filters.colorIds = colorIds;
-  const colorSlugs = asStringArray(record.colorSlugs);
-  if (colorSlugs) filters.colorSlugs = colorSlugs;
-
-  const componentColorIds = asStringArray(record.componentColorIds);
-  if (componentColorIds) filters.componentColorIds = componentColorIds;
-  const componentColorSlugs = [
-    ...(asStringArray(record.componentColorSlugs) ?? []),
-    ...(asStringOrArray(record.flowerColor) ?? []),
-    ...(asStringArray(record.flowerColorSlugs) ?? []),
-  ];
-  if (componentColorSlugs.length > 0) {
-    filters.componentColorSlugs = [...new Set(componentColorSlugs)];
-  }
-
   const occasionIds = asStringArray(record.occasionIds);
   if (occasionIds) filters.occasionIds = occasionIds;
   const occasionSlugs = asStringArray(record.occasionSlugs);
@@ -356,12 +335,10 @@ export function resolveCatalogPageRules(
     minPriceMinor: parsed.minPriceMinor,
     maxPriceMinor: parsed.maxPriceMinor,
     traitKeys: parsed.traitKeys,
-    colorIds: parsed.colorIds,
     occasionIds: parsed.occasionIds,
     recipientIds: parsed.recipientIds,
     flowerVarietyIds: parsed.flowerVarietyIds,
     flowerFormIds: parsed.flowerFormIds,
-    componentColorIds: parsed.componentColorIds,
     flowerTypeIds: parsed.flowerTypeIds,
     onlyFlowerTypeIds: parsed.onlyFlowerTypeIds,
   };
@@ -453,32 +430,6 @@ export function resolveCatalogPageRules(
     else if (parsed.flowerVarietySlugs) {
       filters.flowerVarietySlugs = parsed.flowerVarietySlugs;
     }
-  }
-
-  {
-    const r = resolveOrKeep({
-      existingIds: parsed.componentColorIds,
-      slugs: parsed.componentColorSlugs,
-      index: lookup.colors,
-      field: 'componentColorSlugs',
-    });
-    if (r.fieldBlocking) blocking = true;
-    else if (r.ids) filters.componentColorIds = r.ids;
-    else if (parsed.componentColorSlugs) {
-      filters.componentColorSlugs = parsed.componentColorSlugs;
-    }
-  }
-
-  {
-    const r = resolveOrKeep({
-      existingIds: parsed.colorIds,
-      slugs: parsed.colorSlugs,
-      index: lookup.colors,
-      field: 'colorSlugs',
-    });
-    if (r.fieldBlocking) blocking = true;
-    else if (r.ids) filters.colorIds = r.ids;
-    else if (parsed.colorSlugs) filters.colorSlugs = parsed.colorSlugs;
   }
 
   {
@@ -586,17 +537,6 @@ export function migrateCatalogPageRulesJson(
     idKey: 'flowerVarietyIds',
     slugKeys: ['flowerVarietySlugs'],
     index: lookup.flowerVarieties,
-  });
-  enrich({
-    idKey: 'componentColorIds',
-    slugKeys: ['componentColorSlugs', 'flowerColorSlugs'],
-    singularKey: 'flowerColor',
-    index: lookup.colors,
-  });
-  enrich({
-    idKey: 'colorIds',
-    slugKeys: ['colorSlugs'],
-    index: lookup.colors,
   });
   enrich({
     idKey: 'occasionIds',

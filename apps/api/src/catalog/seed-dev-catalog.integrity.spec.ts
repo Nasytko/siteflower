@@ -8,7 +8,7 @@ import {
 
 /**
  * Static seed integrity (no DB):
- * - flowerTypeSlug / occasion / recipient / color links
+ * - flowerTypeSlug / occasion / recipient links
  * - no legacy component fields
  * - MONO / MIXED / UNKNOWN + DECORATIVE / unclassified classes
  * - idempotent deleteMany→createMany restore pattern for join tables
@@ -37,15 +37,12 @@ describe('seed-dev-catalog integrity', () => {
   const occasionsBody = requireBlock(/const OCCASIONS[\s\S]*?= \[([\s\S]*?)\];/, 'OCCASIONS');
   const holidaysBody = requireBlock(/const HOLIDAYS[\s\S]*?= \[([\s\S]*?)\];/, 'HOLIDAYS');
   const recipientsBody = requireBlock(/const RECIPIENTS[\s\S]*?= \[([\s\S]*?)\];/, 'RECIPIENTS');
-  const colorsBody = requireBlock(/const COLORS[\s\S]*?= \[([\s\S]*?)\];/, 'COLORS');
   const bouquetsBody = requireBlock(/const BOUQUETS[\s\S]*?= \[([\s\S]*?)\n\];/, 'BOUQUETS');
 
   const flowerTypeSet = new Set(slugsIn(flowerTypesBody));
   /** Product.occasionIds may point at personal occasions or calendar holidays. */
   const occasionSet = new Set([...slugsIn(occasionsBody), ...slugsIn(holidaysBody)]);
   const recipientSet = new Set(slugsIn(recipientsBody));
-  const colorSet = new Set(slugsIn(colorsBody));
-
   function bouquetSlice(slug: string): string {
     const idx = bouquetsBody.indexOf(`slug: '${slug}'`);
     if (idx < 0) throw new Error(`bouquet ${slug} not found`);
@@ -110,9 +107,6 @@ describe('seed-dev-catalog integrity', () => {
       for (const recipient of listField(slice, 'recipients')) {
         expect(recipientSet.has(recipient)).toBe(true);
       }
-      for (const color of listField(slice, 'colors')) {
-        expect(colorSet.has(color)).toBe(true);
-      }
     }
   });
 
@@ -122,10 +116,8 @@ describe('seed-dev-catalog integrity', () => {
     );
     expect(source).toMatch(/productOccasion\.deleteMany[\s\S]*productOccasion\.createMany/);
     expect(source).toMatch(/productRecipient\.deleteMany[\s\S]*productRecipient\.createMany/);
-    expect(source).toMatch(/productColor\.deleteMany[\s\S]*productColor\.createMany/);
     expect(source).toMatch(/Missing occasion slug/);
     expect(source).toMatch(/Missing recipient slug/);
-    expect(source).toMatch(/Missing color slug/);
     expect(source).toMatch(/ensureProductMedia/);
     expect(source).toMatch(/existingPrimary/);
   });

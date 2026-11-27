@@ -99,7 +99,7 @@ import {
 } from './erp-sku-registry';
 import { SlugRedirectsService } from './slug-redirects.service';
 
-type CatalogReference = 'occasion' | 'recipient' | 'color';
+type CatalogReference = 'occasion' | 'recipient';
 
 export type UploadedImage = {
   buffer: Buffer;
@@ -279,10 +279,6 @@ export class ProductsService {
         occasionSlugs: query.occasionSlugs,
         recipientIds: query.recipientIds,
         recipientSlugs: query.recipientSlugs,
-        colorIds: query.colorIds,
-        colorSlugs: query.colorSlugs,
-        componentColorIds: query.componentColorIds,
-        componentColorSlugs: query.componentColorSlugs,
         compositionKinds: query.compositionKind,
         flowerSlugs: query.flowerSlugs,
         bestsellerGroupIds: query.bestsellerGroupIds,
@@ -388,8 +384,6 @@ export class ProductsService {
     const created = await this.prisma.client.$transaction(async (tx) => {
       await this.assertReferencesExist(tx, 'occasion', input.occasionIds ?? []);
       await this.assertReferencesExist(tx, 'recipient', input.recipientIds ?? []);
-      await this.assertReferencesExist(tx, 'color', input.colorIds ?? []);
-
       const kind: ProductKind = input.productKind ?? 'BOUQUET';
       const hubCategoryId = await this.resolveEditorCatalogCategoryId(tx, kind, null);
 
@@ -447,10 +441,6 @@ export class ProductsService {
       if (input.recipientIds?.length) {
         await this.products.replaceRecipients(product.id, input.recipientIds, tx);
       }
-      if (input.colorIds?.length) {
-        await this.products.replaceColors(product.id, input.colorIds, tx);
-      }
-
       await this.recordAudit(tx, actor, 'PRODUCT_CREATED', product.id, { slug, name });
       return product;
     });
@@ -611,12 +601,6 @@ export class ProductsService {
         source.recipients.map((row) => row.recipientId),
         tx,
       );
-      await this.products.replaceColors(
-        product.id,
-        source.colors.map((row) => row.colorId),
-        tx,
-      );
-
       // Shared MediaAsset references — new ProductMedia rows only (Restrict FK).
       if (source.media.length > 0) {
         const sharedAssetIds = [...new Set(source.media.map((item) => item.mediaAssetId))];
@@ -838,7 +822,6 @@ export class ProductsService {
       };
       await this.assertReferencesExist(tx, 'occasion', input.occasionIds);
       await this.assertReferencesExist(tx, 'recipient', input.recipientIds);
-      await this.assertReferencesExist(tx, 'color', input.colorIds);
 
       if (nextSlug !== product.slug) {
         await this.slugRedirects.record(tx, 'PRODUCT', product.slug, nextSlug);
@@ -921,7 +904,6 @@ export class ProductsService {
 
       await this.products.replaceOccasions(id, input.occasionIds, tx);
       await this.products.replaceRecipients(id, input.recipientIds, tx);
-      await this.products.replaceColors(id, input.colorIds, tx);
       if (input.traitKeys !== undefined) {
         await this.replaceTraitsByKeys(tx, id, input.traitKeys);
       }
@@ -1034,11 +1016,6 @@ export class ProductsService {
         await this.assertReferencesExist(tx, 'recipient', input.recipientIds);
         await this.products.replaceRecipients(id, input.recipientIds, tx);
       }
-      if (input.colorIds) {
-        await this.assertReferencesExist(tx, 'color', input.colorIds);
-        await this.products.replaceColors(id, input.colorIds, tx);
-      }
-
       await this.recordAudit(tx, actor, 'PRODUCT_UPDATED', id, { taxonomies: true });
     });
 
@@ -2038,7 +2015,6 @@ export class ProductsService {
     const counters: Record<CatalogReference, () => Promise<number>> = {
       occasion: () => tx.occasion.count({ where }),
       recipient: () => tx.recipient.count({ where }),
-      color: () => tx.color.count({ where }),
     };
     if ((await counters[kind]()) !== unique.length) {
       throw new BadRequestException(`Unknown ${kind} reference`);

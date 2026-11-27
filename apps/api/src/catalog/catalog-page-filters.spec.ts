@@ -12,15 +12,16 @@ describe('catalog page rules → ProductListFilters', () => {
     expect(filters.compositionKinds).toEqual(['MONO']);
   });
 
-  it('maps white roses as same-component type + component color', () => {
+  it('ignores legacy color keys in stored rules', () => {
     const filters = rulesToFilters({
       productKinds: ['BOUQUET'],
       flowerTypeSlugs: ['rozy'],
       componentColorSlugs: ['belyy'],
+      colorSlugs: ['belyy'],
     });
     expect(filters.flowerTypeSlugs).toEqual(['rozy']);
-    expect(filters.componentColorSlugs).toEqual(['belyy']);
-    expect(filters.colorSlugs).toBeUndefined();
+    expect(filters).not.toHaveProperty('componentColorSlugs');
+    expect(filters).not.toHaveProperty('colorSlugs');
   });
 
   it('maps dominant flower type and recipients', () => {
@@ -34,16 +35,14 @@ describe('catalog page rules → ProductListFilters', () => {
     expect(filters.occasionSlugs).toEqual(['den-rozhdeniya']);
   });
 
-  it('maps product-facing aliases contains/only/compositionType/flowerColor', () => {
+  it('maps product-facing aliases contains/only/compositionType', () => {
     const contains = rulesToFilters({
       containsFlowerType: 'roza',
       compositionType: 'MIXED',
-      flowerColor: 'krasnyy',
       productKinds: ['BOUQUET'],
     });
     expect(contains.flowerTypeSlugs).toEqual(['roza']);
     expect(contains.compositionKinds).toEqual(['MIXED']);
-    expect(contains.componentColorSlugs).toEqual(['krasnyy']);
 
     const only = rulesToFilters({
       onlyFlowerType: 'roza',

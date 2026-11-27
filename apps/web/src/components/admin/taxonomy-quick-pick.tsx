@@ -4,7 +4,7 @@ import { useMemo, useState } from 'react';
 import { adminPost, AdminRequestError, errorMessage } from '@/lib/admin-client';
 import { adminEndpoints, type TaxonomyKind } from '@/lib/admin-endpoints';
 
-type Option = { id: string; name: string; swatch?: string | null };
+type Option = { id: string; name: string };
 
 type Props = {
   kind: TaxonomyKind;
@@ -21,7 +21,6 @@ const KIND_LABEL: Record<TaxonomyKind, string> = {
   occasions: 'повод',
   holidays: 'праздник',
   recipients: 'получателя',
-  colors: 'цвет',
 };
 
 export function TaxonomyQuickPick({
@@ -72,15 +71,11 @@ export function TaxonomyQuickPick({
     setCreating(true);
     setError(null);
     try {
-      const created = await adminPost<Option & { swatch?: string | null }>(
+      const created = await adminPost<Option>(
         adminEndpoints.taxonomy(kind),
         { name },
       );
-      const item: Option = {
-        id: created.id,
-        name: created.name,
-        ...(kind === 'colors' ? { swatch: created.swatch ?? null } : {}),
-      };
+      const item: Option = { id: created.id, name: created.name };
       onCreated(item);
       if (!selectedIds.includes(item.id)) {
         onChange([...selectedIds, item.id]);
@@ -114,7 +109,6 @@ export function TaxonomyQuickPick({
                 disabled={!canUpdate}
                 onClick={() => toggleId(option.id)}
               >
-                {kind === 'colors' ? <Swatch swatch={option.swatch} /> : null}
                 {option.name}
                 <span className="sf-pe-chip__x" aria-hidden>
                   ×
@@ -147,7 +141,6 @@ export function TaxonomyQuickPick({
                 disabled={!canUpdate}
                 onClick={() => toggleId(option.id)}
               >
-                {kind === 'colors' ? <Swatch swatch={option.swatch} /> : null}
                 {option.name}
               </button>
             </li>
@@ -172,12 +165,3 @@ export function TaxonomyQuickPick({
   );
 }
 
-function Swatch({ swatch }: { swatch?: string | null }) {
-  return (
-    <span
-      aria-hidden
-      className="admin-swatch admin-swatch--sm"
-      style={swatch ? { background: swatch } : undefined}
-    />
-  );
-}

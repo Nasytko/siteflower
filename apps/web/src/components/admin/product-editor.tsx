@@ -92,7 +92,6 @@ type Props = {
     occasions: PickerOption[];
     holidays: PickerOption[];
     recipients: PickerOption[];
-    colors: Array<PickerOption & { swatch?: string | null }>;
     categories: CategoryPickerOption[];
     packagingAddons: PackagingAddonDto[];
   };
@@ -231,7 +230,6 @@ export function ProductEditor({
     occasions: options.occasions,
     holidays: options.holidays,
     recipients: options.recipients,
-    colors: options.colors,
   });
   const [familyId, setFamilyId] = useState(product.family?.id ?? '');
   const [familyMemberSortOrder, setFamilyMemberSortOrder] = useState<number | undefined>(() =>
@@ -243,9 +241,8 @@ export function ProductEditor({
       occasions: options.occasions,
       holidays: options.holidays,
       recipients: options.recipients,
-      colors: options.colors,
     });
-  }, [options.occasions, options.holidays, options.recipients, options.colors]);
+  }, [options.occasions, options.holidays, options.recipients]);
 
   useEffect(() => {
     let cancelled = false;
@@ -278,7 +275,6 @@ export function ProductEditor({
   const [discovery, setDiscovery] = useState({
     occasionIds: product.occasions.map((item) => item.id),
     recipientIds: product.recipients.map((item) => item.id),
-    colorIds: product.colors.map((item) => item.id),
     traitKeys: product.traitKeys ?? [],
   });
   const [traitOptions, setTraitOptions] = useState<
@@ -329,7 +325,6 @@ export function ProductEditor({
     setDiscovery({
       occasionIds: updated.occasions.map((item) => item.id),
       recipientIds: updated.recipients.map((item) => item.id),
-      colorIds: updated.colors.map((item) => item.id),
       traitKeys: updated.traitKeys ?? [],
     });
     setSeo({
@@ -424,8 +419,8 @@ export function ProductEditor({
   }
 
   function onTaxonomyCreated(
-    kind: 'occasions' | 'holidays' | 'recipients' | 'colors',
-    item: PickerOption & { swatch?: string | null },
+    kind: 'occasions' | 'holidays' | 'recipients',
+    item: PickerOption,
   ) {
     setTaxonomyOptions((prev) => {
       const list = prev[kind];
@@ -717,7 +712,6 @@ export function ProductEditor({
         optionGroups: optionGroupsToPayload(optionGroups, variants),
         occasionIds: discovery.occasionIds,
         recipientIds: discovery.recipientIds,
-        colorIds: discovery.colorIds,
         traitKeys: discovery.traitKeys,
         // Non-gifts: null → server assigns canonical hub. Gifts: subtype or null → gifts hub.
         catalogCategoryId: productKindNeedsGiftSubtype(productKind)
@@ -1073,7 +1067,6 @@ export function ProductEditor({
     occasions: taxonomyOptions.occasions,
     holidays: taxonomyOptions.holidays,
     recipients: taxonomyOptions.recipients,
-    colors: taxonomyOptions.colors,
     traitOptions,
     onTaxonomyCreated,
     publication,

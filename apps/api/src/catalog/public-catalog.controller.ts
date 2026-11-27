@@ -97,12 +97,6 @@ export class PublicCatalogController {
   }
 
   @Public()
-  @Get('colors')
-  listColors() {
-    return this.catalog.listColors();
-  }
-
-  @Public()
   @Get('budget-ranges')
   listBudgetRanges() {
     return this.catalog.listBudgetRanges();

@@ -46,7 +46,7 @@ import { PromotionsService } from './promotions.service';
 import { SlugRedirectsService } from './slug-redirects.service';
 
 /** Public landing-page taxonomies (flower types use /cvety via listFlowerTypes). */
-const PUBLIC_TAXONOMY_KINDS = ['occasion', 'holiday', 'recipient', 'color'] as const;
+const PUBLIC_TAXONOMY_KINDS = ['occasion', 'holiday', 'recipient'] as const;
 
 type PublicTaxonomyKind = (typeof PUBLIC_TAXONOMY_KINDS)[number];
 
@@ -58,8 +58,6 @@ const OCCASION_TABLE_KIND: Partial<Record<PublicTaxonomyKind, 'OCCASION' | 'HOLI
   occasion: 'OCCASION',
   holiday: 'HOLIDAY',
 };
-
-type ColorPublicDto = TaxonomyRefDto & { swatch: string | null };
 
 @Injectable()
 export class PublicCatalogService {
@@ -171,10 +169,6 @@ export class PublicCatalogService {
       occasionSlugs: query.occasionSlugs,
       recipientIds: query.recipientIds,
       recipientSlugs: query.recipientSlugs,
-      colorIds: query.colorIds,
-      colorSlugs: query.colorSlugs,
-      componentColorIds: query.componentColorIds,
-      componentColorSlugs: query.componentColorSlugs,
       promotionalOnly: query.promotionalOnly,
       minPriceMinor: query.minPriceMinor,
       maxPriceMinor: query.maxPriceMinor,
@@ -247,11 +241,6 @@ export class PublicCatalogService {
               budgetRanges,
               ...listingFilters,
               excludeProductIds: excludeFromRules.length ? excludeFromRules : undefined,
-              // Facet color overrides only when page rules did not set component color.
-              componentColorIds:
-                listingFilters.componentColorIds ?? gatedFacet.componentColorIds,
-              componentColorSlugs:
-                listingFilters.componentColorSlugs ?? gatedFacet.componentColorSlugs,
             },
             skip: pinWindow.ruleSkip,
             take: pinWindow.ruleTake,
@@ -268,10 +257,6 @@ export class PublicCatalogService {
                 budgetRanges,
                 ...listingFilters,
                 excludeProductIds: excludeFromRules.length ? excludeFromRules : undefined,
-                componentColorIds:
-                  listingFilters.componentColorIds ?? gatedFacet.componentColorIds,
-                componentColorSlugs:
-                  listingFilters.componentColorSlugs ?? gatedFacet.componentColorSlugs,
               },
               skip: 0,
               take: 1,
@@ -379,7 +364,6 @@ export class PublicCatalogService {
 
     const occasionIds = product.occasions.map((link) => link.occasionId);
     const recipientIds = product.recipients.map((link) => link.recipientId);
-    const colorIds = product.colors.map((link) => link.colorId);
     const flowerTypeIds = product.components
       .map((component) => component.flowerItem?.flowerTypeId)
       .filter((id): id is string => Boolean(id));
@@ -394,9 +378,6 @@ export class PublicCatalogService {
     }
     if (recipientIds.length > 0) {
       overlap.push({ recipients: { some: { recipientId: { in: recipientIds } } } });
-    }
-    if (colorIds.length > 0) {
-      overlap.push({ colors: { some: { colorId: { in: colorIds } } } });
     }
     if (flowerItemIds.length > 0) {
       overlap.push({ components: { some: { flowerItemId: { in: flowerItemIds } } } });
@@ -432,16 +413,6 @@ export class PublicCatalogService {
 
   listRecipients(): Promise<TaxonomyRefDto[]> {
     return this.listVisibleTaxonomyRefs('recipient');
-  }
-
-  /** Colors carry an optional swatch so filter chips can render a dot. */
-  async listColors(): Promise<ColorPublicDto[]> {
-    const rows = await this.prisma.client.color.findMany({
-      where: { visibility: 'VISIBLE' },
-      orderBy: [{ sortOrder: 'asc' }, { name: 'asc' }],
-      select: { id: true, slug: true, name: true, swatch: true },
-    });
-    return rows.map((row) => ({ ...toTaxonomyRef(row), swatch: row.swatch }));
   }
 
   listBudgetRanges(): Promise<BudgetRangePublicDto[]> {
@@ -589,7 +560,6 @@ export class PublicCatalogService {
       occasion: db.occasion,
       holiday: db.occasion,
       recipient: db.recipient,
-      color: db.color,
     };
     return delegates[kind] as unknown as PublicTaxonomyDelegate;
   }

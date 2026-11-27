@@ -2,7 +2,6 @@ import {
   flowerItemDisplayName,
   flowerItemIdentityKey,
   normalizeSlug,
-  type ColorRefDto,
   type FlowerItemAdminDto,
   type FlowerItemDto,
   type FlowerTypeCompositionClass,
@@ -17,7 +16,6 @@ export type FlowerItemRow = {
   flowerFormId: string | null;
   flowerVarietyId: string | null;
   flowerOriginId: string | null;
-  colorId: string | null;
   stemLengthCm: number | null;
   imageUrl: string | null;
   identityKey: string;
@@ -30,7 +28,6 @@ export type FlowerItemRow = {
   flowerForm: { id: string; slug: string; name: string } | null;
   flowerVariety: { id: string; slug: string; name: string } | null;
   flowerOrigin: { id: string; slug: string; name: string } | null;
-  color: { id: string; slug: string; name: string; swatch: string | null } | null;
   _count?: { components: number };
 };
 
@@ -45,13 +42,6 @@ function toFlowerTypeRef(row: FlowerItemRow['flowerType']): FlowerTypeRefDto {
   };
 }
 
-function toColorRef(
-  row: { id: string; slug: string; name: string; swatch: string | null } | null,
-): ColorRefDto | null {
-  if (!row) return null;
-  return { id: row.id, slug: row.slug, name: row.name, swatch: row.swatch };
-}
-
 export function toFlowerItemDto(row: FlowerItemRow): FlowerItemDto {
   return {
     id: row.id,
@@ -59,7 +49,6 @@ export function toFlowerItemDto(row: FlowerItemRow): FlowerItemDto {
     flowerFormId: row.flowerFormId,
     flowerVarietyId: row.flowerVarietyId,
     flowerOriginId: row.flowerOriginId,
-    colorId: row.colorId,
     stemLengthCm: row.stemLengthCm,
     imageUrl: row.imageUrl ?? null,
     slug: row.slug,
@@ -70,7 +59,6 @@ export function toFlowerItemDto(row: FlowerItemRow): FlowerItemDto {
     flowerForm: row.flowerForm ? toRef(row.flowerForm) : null,
     flowerVariety: row.flowerVariety ? toRef(row.flowerVariety) : null,
     flowerOrigin: row.flowerOrigin ? toRef(row.flowerOrigin) : null,
-    color: toColorRef(row.color),
   };
 }
 
@@ -132,5 +120,4 @@ export const FLOWER_ITEM_INCLUDE = {
   flowerForm: { select: { id: true, slug: true, name: true } },
   flowerVariety: { select: { id: true, slug: true, name: true } },
   flowerOrigin: { select: { id: true, slug: true, name: true } },
-  color: { select: { id: true, slug: true, name: true, swatch: true } },
 } as const;

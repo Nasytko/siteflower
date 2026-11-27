@@ -51,7 +51,6 @@ export class SeoHealthService {
       flowerTypes,
       occasions,
       recipients,
-      colors,
       sitemapProducts,
       sitemapFlowerTypes,
       sitemapOccasions,
@@ -108,19 +107,6 @@ export class SeoHealthService {
         orderBy: [{ sortOrder: 'asc' }, { name: 'asc' }],
       }),
       this.prisma.client.recipient.findMany({
-        select: {
-          id: true,
-          name: true,
-          slug: true,
-          visibility: true,
-          description: true,
-          noIndex: true,
-          seoTitle: true,
-          seoDescription: true,
-        },
-        orderBy: [{ sortOrder: 'asc' }, { name: 'asc' }],
-      }),
-      this.prisma.client.color.findMany({
         select: {
           id: true,
           name: true,
@@ -237,7 +223,7 @@ export class SeoHealthService {
         seoTitle: string | null;
         seoDescription: string | null;
       }>,
-      entityType: 'flower' | 'occasion' | 'recipient' | 'color',
+      entityType: 'flower' | 'occasion' | 'recipient',
       pathFor: (slug: string) => string | null,
       adminKind: string,
       hasPublicLanding: boolean,
@@ -286,8 +272,6 @@ export class SeoHealthService {
     );
     pushTaxonomy(occasions, 'occasion', (slug) => `/povod/${slug}`, 'occasions', true);
     pushTaxonomy(recipients, 'recipient', (slug) => `/komu/${slug}`, 'recipients', true);
-    pushTaxonomy(colors, 'color', () => null, 'colors', false);
-
     for (const pageRow of catalogPages) {
       const path = `/catalog/${pageRow.slug}`;
       const rules =

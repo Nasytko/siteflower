@@ -5,7 +5,7 @@
 
 const ADMIN = '/api/v1/admin';
 
-export const TAXONOMY_KINDS = ['colors', 'occasions', 'holidays', 'recipients'] as const;
+export const TAXONOMY_KINDS = ['occasions', 'holidays', 'recipients'] as const;
 export type TaxonomyKind = (typeof TAXONOMY_KINDS)[number];
 
 export type TaxonomyKindMeta = {
@@ -14,28 +14,17 @@ export type TaxonomyKindMeta = {
   lead: string;
   /** Singular for the "add" form. */
   itemLabel: string;
-  hasSwatch: boolean;
   hasDescription: boolean;
-  /** Colors/occasions/holidays/recipients expose SEO overrides. */
+  /** Occasions/holidays/recipients expose SEO overrides. */
   hasSeo: boolean;
 };
 
 export const TAXONOMY_KIND_META: Record<TaxonomyKind, TaxonomyKindMeta> = {
-  colors: {
-    kind: 'colors',
-    title: 'Цвета',
-    lead: 'Палитра для позиций в справочнике цветов и фильтров на витрине. Не путать со страницами каталога.',
-    itemLabel: 'цвет',
-    hasSwatch: true,
-    hasDescription: true,
-    hasSeo: true,
-  },
   occasions: {
     kind: 'occasions',
     title: 'Поводы',
     lead: 'Личные поводы в карточке товара (день рождения, свадьба). Помогают клиенту найти букет на витрине.',
     itemLabel: 'повод',
-    hasSwatch: false,
     hasDescription: true,
     hasSeo: true,
   },
@@ -44,7 +33,6 @@ export const TAXONOMY_KIND_META: Record<TaxonomyKind, TaxonomyKindMeta> = {
     title: 'К празднику',
     lead: 'Календарные праздники (8 марта, Новый год, 14 февраля). Ставятся в карточке товара и открывают страницы /k-prazdniku/…',
     itemLabel: 'праздник',
-    hasSwatch: false,
     hasDescription: true,
     hasSeo: true,
   },
@@ -53,7 +41,6 @@ export const TAXONOMY_KIND_META: Record<TaxonomyKind, TaxonomyKindMeta> = {
     title: 'Кому',
     lead: 'Для кого букет (маме, девушке, коллеге). Ставятся в карточке товара и в фильтрах.',
     itemLabel: 'получателя',
-    hasSwatch: false,
     hasDescription: true,
     hasSeo: true,
   },
@@ -180,7 +167,6 @@ export const adminEndpoints = {
   homepage: `${ADMIN}/storefront/homepage`,
   homepageSeo: `${ADMIN}/storefront/homepage/seo`,
   homepageHeroSlides: `${ADMIN}/storefront/homepage/hero-slides`,
-  homepageDiscoveryTiles: `${ADMIN}/storefront/homepage/discovery-tiles`,
 } as const;
 
 export type QueryValue = string | number | boolean | null | undefined | ReadonlyArray<string | number>;

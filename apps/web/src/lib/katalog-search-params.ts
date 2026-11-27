@@ -28,13 +28,9 @@ export {
 export const KATALOG_PAGE_SIZE = 24;
 
 export type KatalogSearchState = {
-  /** FlowerType slugs — filter "Цветы" (not Color). */
+  /** FlowerType slugs — filter "Цветы". */
   flowerTypes: string[];
   varieties: string[];
-  /** Product-level visual palette. */
-  colors: string[];
-  /** Composition-line colors (same-component AND with flower type). */
-  componentColors: string[];
   compositionKinds: CompositionKind[];
   /** Single stem-height band id (HEIGHT_BANDS → FlowerItem.heightCm). */
   height: HeightBandId | null;
@@ -53,8 +49,6 @@ export type KatalogSearchState = {
 export const KATALOG_QUERY_KEYS = {
   flowerTypes: 'flower',
   varieties: 'var',
-  colors: 'color',
-  componentColors: 'ccolor',
   compositionKinds: 'kind',
   height: 'h',
   origins: 'orig',
@@ -99,8 +93,6 @@ export function emptyKatalogSearchState(): KatalogSearchState {
   return {
     flowerTypes: [],
     varieties: [],
-    colors: [],
-    componentColors: [],
     compositionKinds: [],
     height: null,
     origins: [],
@@ -125,8 +117,6 @@ export function gateKatalogSearchState(
     ...state,
     flowerTypes: keys.has('flower_type') ? state.flowerTypes : [],
     varieties: keys.has('variety') ? state.varieties : [],
-    colors: keys.has('color') ? state.colors : [],
-    componentColors: keys.has('color') ? state.componentColors : [],
     compositionKinds: keys.has('composition_kind') ? state.compositionKinds : [],
     height: keys.has('stem_height') ? state.height : null,
     origins: keys.has('origin') ? state.origins : [],
@@ -155,8 +145,6 @@ export function parseKatalogSearchParams(
   return {
     flowerTypes: parseSlugListParam(raw[KATALOG_QUERY_KEYS.flowerTypes]),
     varieties: parseSlugListParam(raw[KATALOG_QUERY_KEYS.varieties]),
-    colors: parseSlugListParam(raw[KATALOG_QUERY_KEYS.colors]),
-    componentColors: parseSlugListParam(raw[KATALOG_QUERY_KEYS.componentColors]),
     compositionKinds: parseCompositionKinds(raw[KATALOG_QUERY_KEYS.compositionKinds]),
     height,
     origins: parseSlugListParam(raw[KATALOG_QUERY_KEYS.origins]),
@@ -182,8 +170,6 @@ export function katalogStateToListParams(
     categorySlug,
     flowerTypeSlug: joinSlugList(state.flowerTypes),
     flowerVarietySlug: joinSlugList(state.varieties),
-    color: joinSlugList(state.colors),
-    componentColor: joinSlugList(state.componentColors),
     compositionKind: joinSlugList(state.compositionKinds.map((k) => KIND_ENUM_TO_SLUG[k])),
     flowerOriginSlug: joinSlugList(state.origins),
     occasion: joinSlugList(state.occasions),
@@ -200,8 +186,6 @@ export function katalogHasActiveFilters(state: KatalogSearchState): boolean {
   return (
     state.flowerTypes.length > 0 ||
     state.varieties.length > 0 ||
-    state.colors.length > 0 ||
-    state.componentColors.length > 0 ||
     state.compositionKinds.length > 0 ||
     state.origins.length > 0 ||
     state.occasions.length > 0 ||
@@ -241,12 +225,6 @@ export function katalogStateToQuery(state: Partial<KatalogSearchState>): string 
 
   const varietyJoined = joinSlugList(state.varieties);
   if (varietyJoined) params.set(KATALOG_QUERY_KEYS.varieties, varietyJoined);
-
-  const colorJoined = joinSlugList(state.colors);
-  if (colorJoined) params.set(KATALOG_QUERY_KEYS.colors, colorJoined);
-
-  const componentColorJoined = joinSlugList(state.componentColors);
-  if (componentColorJoined) params.set(KATALOG_QUERY_KEYS.componentColors, componentColorJoined);
 
   const kindJoined = joinSlugList(
     (state.compositionKinds ?? []).map((k) => KIND_ENUM_TO_SLUG[k]),
