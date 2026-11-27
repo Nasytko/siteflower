@@ -3,20 +3,9 @@ import { FavoritesProvider } from '@/components/storefront/favorites-provider';
 import { MobileCallChip } from '@/components/storefront/mobile-call-chip';
 import { StorefrontFooter } from '@/components/storefront/footer';
 import { StorefrontHeader } from '@/components/storefront/header';
-import {
-  listCatalogCategoryTree,
-  listFlowerTypes,
-  listHolidays,
-  listOccasions,
-  listRecipients,
-} from '@/lib/public-api';
 import { getFixedLegalSeller } from '@/lib/legal-content';
-import { getFixedStorefrontSettings } from '@/lib/storefront-content';
-import {
-  buildSmartPrimaryNav,
-  shortShopAddress,
-  yandexMapsHref,
-} from '@/lib/smart-nav';
+import { getFixedPrimaryNav, getFixedStorefrontSettings } from '@/lib/storefront-content';
+import { shortShopAddress, yandexMapsHref } from '@/lib/smart-nav';
 import { HOMEPAGE_BRAND_ALTERNATE_NAMES } from '@bouquet-one/contracts';
 import { buildOrganizationJsonLd, serializeJsonLd } from '@/lib/seo/json-ld';
 import { getSiteUrl } from '@/lib/seo/site-url';
@@ -27,20 +16,7 @@ export const dynamic = 'force-dynamic';
 export default async function StorefrontLayout({ children }: { children: ReactNode }) {
   const settings = getFixedStorefrontSettings();
   const seller = getFixedLegalSeller(settings);
-  const [flowers, occasions, holidays, recipients, categoryTree] = await Promise.all([
-    listFlowerTypes().catch(() => []),
-    listOccasions().catch(() => []),
-    listHolidays().catch(() => []),
-    listRecipients().catch(() => []),
-    listCatalogCategoryTree().catch(() => []),
-  ]);
-  const navItems = buildSmartPrimaryNav({
-    flowers,
-    occasions,
-    holidays,
-    recipients,
-    categoryTree,
-  });
+  const navItems = getFixedPrimaryNav();
 
   const addressLabel = shortShopAddress(settings.address) ?? settings.city;
   const mapsHref = settings.address ? yandexMapsHref(settings.address) : null;

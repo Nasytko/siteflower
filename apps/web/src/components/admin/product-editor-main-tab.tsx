@@ -3,6 +3,7 @@
 import {
   COMMERCIAL_AVAILABILITIES,
   PRIMARY_PRODUCT_KINDS,
+  WINTER_COLLECTION_TRAIT_KEY,
   normalizeSlug,
   productKindNeedsGiftSubtype,
   PRODUCT_CARD_LEAD_MAX_LENGTH,
@@ -430,11 +431,41 @@ export function ProductEditorMainTab(props: Props) {
             onCreated={(item) => onTaxonomyCreated('recipients', item)}
           />
 
-        {traitOptions.length > 0 ? (
+        <div className="sf-pe-block sf-pe-picks__wide" data-section="winter">
+          <label className="inline-flex items-center gap-2 text-sm">
+            <input
+              type="checkbox"
+              checked={discovery.traitKeys.includes(WINTER_COLLECTION_TRAIT_KEY)}
+              disabled={!canUpdate}
+              onChange={(event) => {
+                const on = event.target.checked;
+                setDiscovery((prev) => ({
+                  ...prev,
+                  traitKeys: on
+                    ? prev.traitKeys.includes(WINTER_COLLECTION_TRAIT_KEY)
+                      ? prev.traitKeys
+                      : [...prev.traitKeys, WINTER_COLLECTION_TRAIT_KEY]
+                    : prev.traitKeys.filter((k) => k !== WINTER_COLLECTION_TRAIT_KEY),
+                }));
+                touch();
+              }}
+            />
+            <span>
+              Зимняя коллекция
+              <span className="ml-1 text-[var(--admin-muted)]">
+                — показывать на /zimnyaya-kollekciya
+              </span>
+            </span>
+          </label>
+        </div>
+
+        {traitOptions.filter((trait) => trait.key !== WINTER_COLLECTION_TRAIT_KEY).length > 0 ? (
           <div className="sf-pe-block sf-pe-picks__wide" data-section="traits">
             <p className="sf-pe-label">Особенности</p>
             <ul className="sf-pe-chips">
-              {traitOptions.map((trait) => {
+              {traitOptions
+                .filter((trait) => trait.key !== WINTER_COLLECTION_TRAIT_KEY)
+                .map((trait) => {
                 const checked = discovery.traitKeys.includes(trait.key);
                 return (
                   <li key={trait.key}>

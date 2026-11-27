@@ -4,6 +4,7 @@ import { Type } from 'class-transformer';
 import {
   IsArray,
   IsBoolean,
+  IsIn,
   IsInt,
   IsOptional,
   IsString,
@@ -88,6 +89,22 @@ class HeroSlideBodyDto {
   @IsInt()
   @Min(0)
   sortOrder!: number;
+
+  @IsOptional()
+  @IsIn(['compact', 'regular', 'tall'])
+  layoutHeight?: 'compact' | 'regular' | 'tall' | null;
+
+  @IsOptional()
+  @IsIn(['compact', 'regular', 'tall'])
+  layoutHeightMobile?: 'compact' | 'regular' | 'tall' | null;
+
+  @IsOptional()
+  @IsIn(['left', 'center'])
+  textAlign?: 'left' | 'center' | null;
+
+  @IsOptional()
+  @IsIn(['soft', 'medium', 'strong'])
+  overlayStrength?: 'soft' | 'medium' | 'strong' | null;
 }
 
 class UpdateHomepageHeroSlidesBodyDto {
@@ -153,6 +170,10 @@ export class AdminHomepageController {
           sortOrder: slide.sortOrder ?? (index + 1) * 10,
           startsAt: null,
           endsAt: null,
+          layoutHeight: slide.layoutHeight ?? 'regular',
+          layoutHeightMobile: slide.layoutHeightMobile ?? 'regular',
+          textAlign: slide.textAlign ?? 'left',
+          overlayStrength: slide.overlayStrength ?? 'medium',
         })),
       },
       actorFrom(admin, req),

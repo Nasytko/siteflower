@@ -9,12 +9,12 @@ type Props = {
 };
 
 const CATALOG_LINKS = [
-  { href: '/catalog/bouquets', label: 'Букеты' },
-  { href: '/catalog/stems', label: 'Цветы' },
-  { href: '/catalog/compositions', label: 'Композиции' },
-  { href: '/catalog/gifts', label: 'Подарки' },
-  { href: '/povod', label: 'Поводы' },
   { href: '/akcii', label: 'Акции' },
+  { href: '/zimnyaya-kollekciya', label: 'Зимняя коллекция' },
+  { href: '/catalog/roses', label: 'Розы' },
+  { href: '/catalog/bouquets', label: 'Букеты' },
+  { href: '/catalog/gifts', label: 'Подарки' },
+  { href: '/catalog/otkrytki', label: 'Открытки' },
 ] as const;
 
 const BUYER_LINKS = [

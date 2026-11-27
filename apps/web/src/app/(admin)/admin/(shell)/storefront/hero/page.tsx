@@ -15,7 +15,7 @@ export default async function AdminHeroSlidesPage() {
     <main id="main-content" className="space-y-6">
       <AdminPageHeader
         title="Баннер на главной"
-        lead="Одно фото слева на главной: своя картинка, короткий текст и кнопка. Справа витрина показывает акционные товары."
+        lead="Полноширинный баннер: фото, текст, кнопка и пресеты высоты/затемнения. Акции идут отдельной полкой ниже."
       />
       <HeroSlidesManager
         initial={homepage}

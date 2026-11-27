@@ -9,6 +9,10 @@ import {
 } from '@/components/storefront/katalog-filters-panel';
 import { ProductGrid } from '@/components/storefront/product-grid';
 import {
+  RosesCatalogConfigurator,
+  type RosePackagingOption,
+} from '@/components/storefront/roses-catalog-configurator';
+import {
   gateKatalogSearchState,
   katalogCanonicalPath,
   katalogHref,
@@ -19,6 +23,7 @@ import {
 import {
   EMPTY_PRODUCT_PAGE,
   getCatalogCategory,
+  getProductBySlug,
   listCatalogCategoryTree,
   listCategoryFilters,
   listProducts,
@@ -26,6 +31,39 @@ import {
 } from '@/lib/public-api';
 import { buildPageMetadata } from '@/lib/seo/metadata';
 import { categoryNavHref, findCategoryInTree } from '@/lib/storefront-nav';
+
+const ROSES_SLUGS = new Set(['roses', 'rozy']);
+
+function isPackagingGroupName(name: string): boolean {
+  const lower = name.trim().toLowerCase();
+  return /упаков|обёрт|оберт|декор|лёнт|лент|paper|wrap/i.test(lower);
+}
+
+async function loadRosePackagingOptions(
+  products: Array<{ slug: string }>,
+): Promise<RosePackagingOption[]> {
+  for (const item of products.slice(0, 6)) {
+    try {
+      const resolved = await getProductBySlug(item.slug);
+      const groups = resolved.product.optionGroups ?? [];
+      const group =
+        groups.find((row) => isPackagingGroupName(row.name)) ??
+        groups.find((row) => row.values.some((value) => value.active));
+      if (!group) continue;
+      const options = group.values
+        .filter((value) => value.active)
+        .map((value) => ({
+          id: value.id,
+          label: value.name,
+          priceMinorDelta: value.surchargeMinor,
+        }));
+      if (options.length > 0) return options;
+    } catch {
+      /* try next product */
+    }
+  }
+  return [];
+}
 
 type Params = Promise<{ slug: string }>;
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
@@ -132,6 +170,10 @@ export default async function KatalogCategoryPage({
   breadcrumbItems.push({ name: category.name });
 
   const hasFilters = filters.length > 0;
+  const isRosesCatalog = ROSES_SLUGS.has(slug);
+  const rosePackaging = isRosesCatalog
+    ? await loadRosePackagingOptions(products.items)
+    : [];
 
   return (
     <main id="main-content" className="sf-container-wide py-5 sm:py-7">
@@ -157,46 +199,53 @@ export default async function KatalogCategoryPage({
         </nav>
       ) : null}
 
-      <div className={hasFilters ? 'sf-catalog-layout' : undefined}>
-        {hasFilters ? (
-          <aside className="sf-catalog-aside">
-            <KatalogFiltersPanel
+      {isRosesCatalog ? (
+        <RosesCatalogConfigurator
+          products={products.items}
+          packagingOptions={rosePackaging}
+        />
+      ) : (
+        <div className={hasFilters ? 'sf-catalog-layout' : undefined}>
+          {hasFilters ? (
+            <aside className="sf-catalog-aside">
+              <KatalogFiltersPanel
+                categorySlug={slug}
+                state={state}
+                total={products.total}
+                filters={filters}
+                listingKind={category.listingKind}
+                hideToolbar
+              />
+            </aside>
+          ) : null}
+
+          <div className="sf-catalog-main">
+            <KatalogToolbar
               categorySlug={slug}
               state={state}
               total={products.total}
-              filters={filters}
               listingKind={category.listingKind}
-              hideToolbar
             />
-          </aside>
-        ) : null}
 
-        <div className="sf-catalog-main">
-          <KatalogToolbar
-            categorySlug={slug}
-            state={state}
-            total={products.total}
-            listingKind={category.listingKind}
-          />
+            {products.items.length === 0 ? (
+              <p className="sf-body text-muted">По выбранным фильтрам ничего не найдено.</p>
+            ) : (
+              <ProductGrid products={products.items} />
+            )}
 
-          {products.items.length === 0 ? (
-            <p className="sf-body text-muted">По выбранным фильтрам ничего не найдено.</p>
-          ) : (
-            <ProductGrid products={products.items} />
-          )}
-
-          <CatalogPager
-            page={state.page}
-            totalPages={totalPages}
-            prevHref={
-              state.page > 1 ? katalogHref(slug, state, { page: state.page - 1 }) : null
-            }
-            nextHref={
-              state.page < totalPages ? katalogHref(slug, state, { page: state.page + 1 }) : null
-            }
-          />
+            <CatalogPager
+              page={state.page}
+              totalPages={totalPages}
+              prevHref={
+                state.page > 1 ? katalogHref(slug, state, { page: state.page - 1 }) : null
+              }
+              nextHref={
+                state.page < totalPages ? katalogHref(slug, state, { page: state.page + 1 }) : null
+              }
+            />
+          </div>
         </div>
-      </div>
+      )}
     </main>
   );
 }

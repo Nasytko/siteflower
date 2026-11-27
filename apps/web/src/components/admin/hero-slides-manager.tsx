@@ -3,6 +3,12 @@
 import { useState, useTransition } from 'react';
 import {
   homepageHeroSlidesForDisplay,
+  HOMEPAGE_BANNER_HEIGHTS,
+  HOMEPAGE_BANNER_OVERLAYS,
+  HOMEPAGE_BANNER_TEXT_ALIGNS,
+  type HomepageBannerHeight,
+  type HomepageBannerOverlay,
+  type HomepageBannerTextAlign,
   type HomepageConfigAdminDto,
   type HomepageHeroSlideDto,
 } from '@bouquet-one/contracts';
@@ -13,10 +19,17 @@ import { adminEndpoints } from '@/lib/admin-endpoints';
 const LINK_OPTIONS = [
   { href: '/catalog/bouquets', label: 'Букеты' },
   { href: '/akcii', label: 'Акции' },
-  { href: '/catalog/stems', label: 'Цветы поштучно' },
+  { href: '/catalog/roses', label: 'Розы' },
+  { href: '/zimnyaya-kollekciya', label: 'Зимняя коллекция' },
   { href: '/catalog/gifts', label: 'Подарки' },
   { href: '/povod', label: 'Повод' },
 ] as const;
+
+const HEIGHT_HINTS: Record<HomepageBannerHeight, string> = {
+  compact: 'компактный ≈ 16rem',
+  regular: 'обычный ≈ 20rem',
+  tall: 'высокий ≈ 26rem',
+};
 
 type DraftBanner = {
   id: string;
@@ -28,6 +41,10 @@ type DraftBanner = {
   ctaLabel: string;
   ctaHref: string;
   enabled: boolean;
+  layoutHeight: HomepageBannerHeight;
+  layoutHeightMobile: HomepageBannerHeight;
+  textAlign: HomepageBannerTextAlign;
+  overlayStrength: HomepageBannerOverlay;
 };
 
 type Props = {
@@ -46,12 +63,16 @@ function toDraft(slide: HomepageHeroSlideDto): DraftBanner {
     ctaLabel: slide.ctaLabel,
     ctaHref: slide.ctaHref,
     enabled: slide.enabled,
+    layoutHeight: slide.layoutHeight ?? 'regular',
+    layoutHeightMobile: slide.layoutHeightMobile ?? 'regular',
+    textAlign: slide.textAlign ?? 'left',
+    overlayStrength: slide.overlayStrength ?? 'medium',
   };
 }
 
 /**
- * Single homepage banner editor (left half of the storefront hero).
- * The API still stores `heroSlides` as a one-item array for config compat.
+ * Single full-width homepage banner editor.
+ * API still stores `heroSlides` as a one-item array for config compat.
  */
 export function HeroSlidesManager({ initial, canUpdate }: Props) {
   const [version, setVersion] = useState(initial.version);
@@ -92,6 +113,10 @@ export function HeroSlidesManager({ initial, canUpdate }: Props) {
               ctaHref: banner.ctaHref.trim() || '/catalog/bouquets',
               enabled: banner.enabled,
               sortOrder: 10,
+              layoutHeight: banner.layoutHeight,
+              layoutHeightMobile: banner.layoutHeightMobile,
+              textAlign: banner.textAlign,
+              overlayStrength: banner.overlayStrength,
             },
           ],
         });
@@ -109,12 +134,14 @@ export function HeroSlidesManager({ initial, canUpdate }: Props) {
   }
 
   const knownLink = LINK_OPTIONS.some((option) => option.href === banner.ctaHref);
+  const previewHeight =
+    banner.layoutHeight === 'compact' ? '4.5rem' : banner.layoutHeight === 'tall' ? '8rem' : '6rem';
 
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <p className="max-w-2xl text-sm text-[var(--admin-muted)]">
-          Одно фото слева на главной. Справа витрина сама показывает акционные товары.
+          Полноширинный баннер на главной: фото на всю ширину контейнера, текст и кнопка поверх.
         </p>
         <button type="button" className="admin-btn" disabled={!canUpdate || pending} onClick={save}>
           {pending ? 'Сохранение…' : 'Сохранить'}
@@ -234,6 +261,109 @@ export function HeroSlidesManager({ initial, canUpdate }: Props) {
               </label>
             )}
           </div>
+        </div>
+      </div>
+
+      <div className="admin-card space-y-4 p-4">
+        <div>
+          <p className="text-sm font-semibold">Размер и вид</p>
+          <p className="mt-1 text-xs text-[var(--admin-muted)]">
+            Высота задаётся пресетами — не произвольными пикселями.
+          </p>
+        </div>
+
+        <div
+          className="overflow-hidden rounded-md border border-[var(--admin-border)] bg-[linear-gradient(135deg,#1b2820_0%,#3d4f44_55%,#8aa396_100%)]"
+          style={{ height: previewHeight }}
+          aria-hidden
+        >
+          <div
+            className={`flex h-full flex-col justify-end p-3 text-white ${
+              banner.textAlign === 'center' ? 'items-center text-center' : 'items-start'
+            }`}
+            style={{
+              background:
+                banner.overlayStrength === 'soft'
+                  ? 'linear-gradient(to top, rgba(0,0,0,.35), transparent 55%)'
+                  : banner.overlayStrength === 'strong'
+                    ? 'linear-gradient(to top, rgba(0,0,0,.72), transparent 70%)'
+                    : 'linear-gradient(to top, rgba(0,0,0,.55), transparent 60%)',
+            }}
+          >
+            <span className="text-[0.65rem] uppercase tracking-wide opacity-80">Превью</span>
+            <span className="text-sm font-semibold">{banner.title || 'Заголовок'}</span>
+          </div>
+        </div>
+
+        <div className="grid gap-3 sm:grid-cols-2">
+          <label className="grid gap-1 text-sm">
+            <span>Высота на десктопе</span>
+            <select
+              className="admin-input"
+              value={banner.layoutHeight}
+              disabled={!canUpdate || pending}
+              onChange={(event) =>
+                patch({ layoutHeight: event.target.value as HomepageBannerHeight })
+              }
+            >
+              {HOMEPAGE_BANNER_HEIGHTS.map((value) => (
+                <option key={value} value={value}>
+                  {HEIGHT_HINTS[value]}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="grid gap-1 text-sm">
+            <span>Высота на телефоне</span>
+            <select
+              className="admin-input"
+              value={banner.layoutHeightMobile}
+              disabled={!canUpdate || pending}
+              onChange={(event) =>
+                patch({ layoutHeightMobile: event.target.value as HomepageBannerHeight })
+              }
+            >
+              {HOMEPAGE_BANNER_HEIGHTS.map((value) => (
+                <option key={value} value={value}>
+                  {HEIGHT_HINTS[value]}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="grid gap-1 text-sm">
+            <span>Выравнивание текста</span>
+            <select
+              className="admin-input"
+              value={banner.textAlign}
+              disabled={!canUpdate || pending}
+              onChange={(event) =>
+                patch({ textAlign: event.target.value as HomepageBannerTextAlign })
+              }
+            >
+              {HOMEPAGE_BANNER_TEXT_ALIGNS.map((value) => (
+                <option key={value} value={value}>
+                  {value === 'left' ? 'Слева' : 'По центру'}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="grid gap-1 text-sm">
+            <span>Затемнение фото</span>
+            <select
+              className="admin-input"
+              value={banner.overlayStrength}
+              disabled={!canUpdate || pending}
+              onChange={(event) =>
+                patch({ overlayStrength: event.target.value as HomepageBannerOverlay })
+              }
+            >
+              {HOMEPAGE_BANNER_OVERLAYS.map((value) => (
+                <option key={value} value={value}>
+                  {value === 'soft' ? 'Мягкое' : value === 'strong' ? 'Сильное' : 'Среднее'}
+                </option>
+              ))}
+            </select>
+          </label>
         </div>
       </div>
     </div>

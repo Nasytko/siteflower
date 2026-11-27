@@ -45,7 +45,58 @@ export type HomepageHeroDto = {
   ctaHref: string;
 };
 
-/** Multi-slide hero banner (admin-managed). */
+/** Full-width homepage banner height presets (CSS maps these to rem heights). */
+export const HOMEPAGE_BANNER_HEIGHTS = ['compact', 'regular', 'tall'] as const;
+export type HomepageBannerHeight = (typeof HOMEPAGE_BANNER_HEIGHTS)[number];
+
+export function isHomepageBannerHeight(value: string): value is HomepageBannerHeight {
+  return (HOMEPAGE_BANNER_HEIGHTS as readonly string[]).includes(value);
+}
+
+export const HOMEPAGE_BANNER_TEXT_ALIGNS = ['left', 'center'] as const;
+export type HomepageBannerTextAlign = (typeof HOMEPAGE_BANNER_TEXT_ALIGNS)[number];
+
+export function isHomepageBannerTextAlign(value: string): value is HomepageBannerTextAlign {
+  return (HOMEPAGE_BANNER_TEXT_ALIGNS as readonly string[]).includes(value);
+}
+
+export const HOMEPAGE_BANNER_OVERLAYS = ['soft', 'medium', 'strong'] as const;
+export type HomepageBannerOverlay = (typeof HOMEPAGE_BANNER_OVERLAYS)[number];
+
+export function isHomepageBannerOverlay(value: string): value is HomepageBannerOverlay {
+  return (HOMEPAGE_BANNER_OVERLAYS as readonly string[]).includes(value);
+}
+
+/** Trait key for the winter collection catalog flag on products. */
+export const WINTER_COLLECTION_TRAIT_KEY = 'winter_collection' as const;
+
+/** Homepage rose/bouquet budget chips (half-open, minor units). */
+export const HOME_BUDGET_BANDS = [
+  { id: 'all', label: 'Все', minMinor: null, maxMinor: null },
+  { id: 'lt50', label: 'До 50 BYN', minMinor: null, maxMinor: 5000 },
+  { id: '50-100', label: '50–100 BYN', minMinor: 5000, maxMinor: 10000 },
+  { id: '100-200', label: '100–200 BYN', minMinor: 10000, maxMinor: 20000 },
+  { id: 'gte200', label: 'От 200 BYN', minMinor: 20000, maxMinor: null },
+] as const;
+
+export type HomeBudgetBandId = (typeof HOME_BUDGET_BANDS)[number]['id'];
+
+export function isHomeBudgetBandId(value: string): value is HomeBudgetBandId {
+  return HOME_BUDGET_BANDS.some((band) => band.id === value);
+}
+
+export function priceInBudgetBand(priceMinor: bigint, bandId: HomeBudgetBandId): boolean {
+  const band = HOME_BUDGET_BANDS.find((row) => row.id === bandId);
+  if (!band) return true;
+  if (band.minMinor !== null && priceMinor < BigInt(band.minMinor)) return false;
+  if (band.maxMinor !== null && priceMinor >= BigInt(band.maxMinor)) return false;
+  return true;
+}
+
+/** Rose stem qty chips used on the homepage and roses catalog. */
+export const ROSE_QTY_CHIPS = [11, 15, 21, 25, 51] as const;
+
+/** Single homepage banner (admin-managed; stored as heroSlides[0]). */
 export type HomepageHeroSlideDto = {
   id: string;
   title: string;
@@ -65,8 +116,13 @@ export type HomepageHeroSlideDto = {
   /** ISO date — optional schedule window. */
   startsAt?: string | null;
   endsAt?: string | null;
+  /** Desktop banner height preset. */
+  layoutHeight?: HomepageBannerHeight | null;
+  /** Mobile banner height preset. */
+  layoutHeightMobile?: HomepageBannerHeight | null;
+  textAlign?: HomepageBannerTextAlign | null;
+  overlayStrength?: HomepageBannerOverlay | null;
 };
-
 export type HomepageSectionTheme = 'default' | 'autumn';
 
 export type HomepageSectionDto = {
@@ -358,6 +414,10 @@ export function defaultHomepageHeroSlides(): HomepageHeroSlideDto[] {
       sortOrder: 10,
       startsAt: null,
       endsAt: null,
+      layoutHeight: 'regular',
+      layoutHeightMobile: 'regular',
+      textAlign: 'left',
+      overlayStrength: 'medium',
     },
   ];
 }

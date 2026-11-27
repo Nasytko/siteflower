@@ -203,6 +203,10 @@ describe('homepage config parse/migrate', () => {
 
   it('parses legacy production config without destinations/sources (compat)', () => {
     const parsed = parseHomepageConfig(LEGACY_HOMEPAGE_CONFIG, 'read');
+    expect(parsed.heroSlides[0]?.layoutHeight).toBe('regular');
+    expect(parsed.heroSlides[0]?.layoutHeightMobile).toBe('regular');
+    expect(parsed.heroSlides[0]?.textAlign).toBe('left');
+    expect(parsed.heroSlides[0]?.overlayStrength).toBe('medium');
     expect(parsed.heroSlides).toHaveLength(1);
     expect(parsed.heroSlides[0]?.ctaHref).toBe('/catalog/bouquets');
     expect(parsed.discoveryTiles).toHaveLength(2);

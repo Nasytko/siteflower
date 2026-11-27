@@ -180,6 +180,7 @@ export class PublicCatalogService {
       flowerOriginSlugs: catalogFilters.flowerOriginSlugs,
       heightCm: catalogFilters.heightCm,
       compositionKinds: query.compositionKind,
+      traitKeys: query.traitKeys,
     };
     if (query.categorySlug) {
       try {

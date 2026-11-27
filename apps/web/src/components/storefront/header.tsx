@@ -231,7 +231,11 @@ export function StorefrontHeader({
                     <Link
                       href={item.href}
                       className={`sf-mobile-menu__link flex-1 px-2 py-3 text-base font-semibold transition-colors ${
-                        item.accent ? 'text-accent' : 'text-foreground'
+                        item.winter
+                          ? 'sf-nav-link--winter'
+                          : item.accent
+                            ? 'text-accent'
+                            : 'text-foreground'
                       }`}
                       onClick={() => setMenuOpen(false)}
                     >

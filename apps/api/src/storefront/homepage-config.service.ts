@@ -72,6 +72,10 @@ const heroSchema = z
   })
   .strict();
 
+const bannerHeightSchema = z.enum(['compact', 'regular', 'tall']).nullable().optional();
+const bannerTextAlignSchema = z.enum(['left', 'center']).nullable().optional();
+const bannerOverlaySchema = z.enum(['soft', 'medium', 'strong']).nullable().optional();
+
 const heroSlideSchema = z
   .object({
     id: z.string().trim().min(1).max(80),
@@ -93,6 +97,10 @@ const heroSlideSchema = z
     sortOrder: z.number().int().min(0).max(10_000),
     startsAt: z.string().trim().max(40).nullable().optional(),
     endsAt: z.string().trim().max(40).nullable().optional(),
+    layoutHeight: bannerHeightSchema,
+    layoutHeightMobile: bannerHeightSchema,
+    textAlign: bannerTextAlignSchema,
+    overlayStrength: bannerOverlaySchema,
   })
   .strict();
 
@@ -449,6 +457,10 @@ export function parseHomepageConfig(
       sortOrder: slide.sortOrder,
       startsAt: slide.startsAt ?? null,
       endsAt: slide.endsAt ?? null,
+      layoutHeight: slide.layoutHeight ?? 'regular',
+      layoutHeightMobile: slide.layoutHeightMobile ?? 'regular',
+      textAlign: slide.textAlign ?? 'left',
+      overlayStrength: slide.overlayStrength ?? 'medium',
     };
   });
 

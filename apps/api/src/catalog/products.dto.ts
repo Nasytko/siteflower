@@ -839,6 +839,14 @@ class ProductFacetQueryDto {
   @IsOptional()
   @IsIn(PRODUCT_KINDS)
   productKind?: ProductKind;
+
+  /** Managed product traits, e.g. winter_collection. */
+  @IsOptional()
+  @Transform(toStringList)
+  @IsArray()
+  @ArrayMaxSize(FACET_LIST_MAX)
+  @MaxLength(80, { each: true })
+  traitKeys?: string[];
 }
 
 export class ProductListQueryDto extends ProductFacetQueryDto {

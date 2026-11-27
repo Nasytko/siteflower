@@ -100,6 +100,8 @@ export type CatalogListParams = {
   maxPriceMinor?: string;
   /** Only products with an effective promotion (powers /akcii). */
   promotion?: boolean;
+  /** Managed product traits, e.g. winter_collection. */
+  traitKeys?: string | string[];
   sort?: ProductSort;
 };
 
@@ -125,8 +127,12 @@ export function listProducts(params: CatalogListParams = {}) {
     heightBand,
     minPriceMinor,
     maxPriceMinor,
+    traitKeys,
     ...rest
   } = params;
+  const traitKeysParam = Array.isArray(traitKeys)
+    ? traitKeys.filter(Boolean).join(',') || undefined
+    : traitKeys;
   return publicFetch<PaginatedResponse<ProductListItemDto>>('/catalog/products', {
     searchParams: {
       ...rest,
@@ -143,6 +149,7 @@ export function listProducts(params: CatalogListParams = {}) {
       heightBand,
       minPriceMinor,
       maxPriceMinor,
+      traitKeys: traitKeysParam,
       // API field is `promotionalOnly` (not `promotion`).
       promotionalOnly: promotion === true ? true : undefined,
     },

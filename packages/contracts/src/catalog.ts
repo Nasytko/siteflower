@@ -2030,6 +2030,14 @@ export type ProductListItemDto = {
   updatedAt: string;
   /** Admin list helpers */
   bestsellerGroupIds?: string[];
+  /** Visible recipients — storefront homepage facets. */
+  recipients?: TaxonomyRefDto[];
+  /** Visible occasions — storefront homepage facets. */
+  occasions?: TaxonomyRefDto[];
+  /** Active variants; quick-add is safe only when exactly one. */
+  activeVariantCount?: number;
+  /** Required option group exists — buyer must choose on the product page. */
+  requiresOptionChoice?: boolean;
 };
 
 export type ProductAdminDto = {

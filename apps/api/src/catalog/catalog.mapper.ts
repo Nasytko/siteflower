@@ -639,6 +639,16 @@ export function toProductListItemDto(
       : null,
     updatedAt: product.updatedAt.toISOString(),
     bestsellerGroupIds: product.bestsellerLinks.map((link) => link.groupId),
+    recipients: product.recipients
+      .filter((link) => link.recipient.visibility === 'VISIBLE')
+      .map((link) => toTaxonomyRef(link.recipient)),
+    occasions: product.occasions
+      .filter((link) => link.occasion.visibility === 'VISIBLE')
+      .map((link) => toTaxonomyRef(link.occasion)),
+    activeVariantCount: product.variants.filter((variant) => variant.status === 'ACTIVE').length,
+    requiresOptionChoice: (product.optionGroups ?? []).some(
+      (group) => group.required && group.values.some((value) => value.active),
+    ),
   };
 }
 

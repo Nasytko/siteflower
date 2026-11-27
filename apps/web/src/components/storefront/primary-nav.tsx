@@ -26,6 +26,8 @@ export type PrimaryNavItem = {
   href: string;
   /** Promotional emphasis — used once, for Акции. */
   accent?: boolean;
+  /** Cold seasonal accent for winter collection. */
+  winter?: boolean;
   panelLayout?: NavigationPanelLayout;
   /** Flat links when there are no groups (COLUMNS) or TILES grid. */
   children?: PrimaryNavChild[];
@@ -35,14 +37,15 @@ export type PrimaryNavItem = {
 
 /**
  * Minimal fallback if FIXED_PRIMARY_NAV is not passed from the layout.
- * Full smart menu lives in `@/lib/storefront-content`.
+ * Canonical list lives in `@/lib/storefront-content`.
  */
 export const PRIMARY_NAV: PrimaryNavItem[] = [
-  { id: 'bukety', label: 'Букеты', href: '/catalog/bouquets', panelLayout: 'COLUMNS' },
-  { id: 'cvety', label: 'Цветы', href: '/catalog/stems', panelLayout: 'COLUMNS' },
-  { id: 'povod', label: 'Повод', href: '/povod', panelLayout: 'COLUMNS' },
-  { id: 'podarki', label: 'Подарки', href: '/catalog/gifts', panelLayout: 'COLUMNS' },
-  { id: 'akcii', label: 'Акции', href: '/akcii', accent: true, panelLayout: 'COLUMNS' },
+  { id: 'akcii', label: 'Акции', href: '/akcii', accent: true },
+  { id: 'winter', label: 'Зимняя коллекция', href: '/zimnyaya-kollekciya', winter: true },
+  { id: 'rozy', label: 'Розы', href: '/catalog/roses' },
+  { id: 'bukety', label: 'Букеты', href: '/catalog/bouquets' },
+  { id: 'podarki', label: 'Подарки', href: '/catalog/gifts' },
+  { id: 'otkrytki', label: 'Открытки', href: '/catalog/otkrytki' },
 ];
 
 function isCurrent(pathname: string, href: string): boolean {
@@ -177,8 +180,12 @@ export function PrimaryNav({ items = PRIMARY_NAV, inline = false }: Props) {
                     aria-haspopup={dropdown ? 'true' : undefined}
                     aria-controls={dropdown && open ? panelId : undefined}
                     className={`sf-nav-link relative ${inline ? 'sf-nav-link--dense' : ''} ${
-                      item.accent ? 'text-accent hover:text-accent' : 'hover:text-brand'
-                    } ${current || open ? 'text-brand' : ''}`}
+                      item.winter
+                        ? 'sf-nav-link--winter'
+                        : item.accent
+                          ? 'text-accent hover:text-accent'
+                          : 'hover:text-brand'
+                    } ${!item.winter && (current || open) ? 'text-brand' : ''}`}
                     onFocus={() => {
                       if (dropdown) openNow(item.id);
                     }}

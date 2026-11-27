@@ -24,9 +24,11 @@ import {
 import { buildWebSiteJsonLd, serializeJsonLd } from '@/lib/seo/json-ld';
 import { buildPageMetadata } from '@/lib/seo/metadata';
 import { getSiteUrl } from '@/lib/seo/site-url';
-import { HomeSplitHero } from '@/components/storefront/home-split-hero';
+import { HomeBanner } from '@/components/storefront/home-banner';
 import { HomeAnalytics } from '@/components/storefront/home-analytics';
+import { HomeBouquetsShelf } from '@/components/storefront/home-bouquets-shelf';
 import { HomePerks } from '@/components/storefront/home-perks';
+import { HomeRosesShelf } from '@/components/storefront/home-roses-shelf';
 import { HomeSectionHead } from '@/components/storefront/home-section-head';
 import { PopularShelf } from '@/components/storefront/popular-shelf';
 import { ProductRow } from '@/components/storefront/product-row';
@@ -151,6 +153,10 @@ export default async function StorefrontHomePage() {
             sortOrder: 10,
             startsAt: null,
             endsAt: null,
+            layoutHeight: 'regular',
+            layoutHeightMobile: 'regular',
+            textAlign: 'left',
+            overlayStrength: 'medium',
           } satisfies HomepageHeroSlideDto,
         ],
   );
@@ -168,6 +174,10 @@ export default async function StorefrontHomePage() {
         imageUrl: firstSlide.imageUrl || '/categories/hero.jpg',
         mobileImageUrl: firstSlide.mobileImageUrl,
         kicker: firstSlide.kicker,
+        layoutHeight: firstSlide.layoutHeight,
+        layoutHeightMobile: firstSlide.layoutHeightMobile,
+        textAlign: firstSlide.textAlign,
+        overlayStrength: firstSlide.overlayStrength,
       }
     : {
         title: homepage.hero.title,
@@ -177,19 +187,21 @@ export default async function StorefrontHomePage() {
         imageUrl: homepage.hero.imageUrl || '/categories/hero.jpg',
         mobileImageUrl: null,
         kicker: null,
+        layoutHeight: 'regular' as const,
+        layoutHeightMobile: 'regular' as const,
+        textAlign: 'left' as const,
+        overlayStrength: 'medium' as const,
       };
 
-  const heroPromoLimit = 6;
-  const promoLimit = promoSection?.limit ?? 5;
+  const promoLimit = promoSection?.limit ?? 8;
   const autumnLimit = autumnSection?.limit ?? 5;
   const popularLimit = popularSection?.limit ?? 10;
-  const rosesLimit = rosesSection?.limit ?? 5;
+  const rosesLimit = Math.max(rosesSection?.limit ?? 24, 24);
+  const bouquetsLimit = 32;
 
-  const promoFetchLimit = Math.max(promoLimit, heroPromoLimit);
-
-  const [promoProducts, autumnProducts, popularProducts, authorialProducts, rosesProducts] =
+  const [promoProducts, autumnProducts, popularProducts, authorialProducts, rosesProducts, bouquetProducts] =
     await Promise.all([
-      listPromotionalProducts(promoFetchLimit).catch(() => [] as ProductListItemDto[]),
+      listPromotionalProducts(promoLimit).catch(() => [] as ProductListItemDto[]),
       autumnSection?.enabled
         ? loadShelfProducts({
             sourceSlug: autumnSection.sourceSlug,
@@ -220,25 +232,24 @@ export default async function StorefrontHomePage() {
             .then((page) => page.items)
             .catch(() => [] as ProductListItemDto[])
         : Promise.resolve([] as ProductListItemDto[]),
-      rosesSection?.enabled
-        ? loadShelfProducts({
-            sourceSlug: rosesSection.sourceSlug ?? 'rozy',
-            limit: rosesLimit,
-            productKind: 'STEM',
-            fallback: async () => {
-              const page = await listProducts({
-                flowerTypeSlug: 'roza',
-                pageSize: KIND_FILTER_PAGE_SIZE,
-              });
-              return page.items;
-            },
-          }).catch(() => [])
-        : Promise.resolve([] as ProductListItemDto[]),
+      loadShelfProducts({
+        sourceSlug: rosesSection?.sourceSlug ?? 'roses',
+        limit: rosesLimit,
+        productKind: 'STEM',
+        fallback: async () => {
+          const page = await listProducts({
+            flowerTypeSlug: 'roza',
+            pageSize: KIND_FILTER_PAGE_SIZE,
+          });
+          return page.items;
+        },
+      }).catch(() => [] as ProductListItemDto[]),
+      listProducts({ categorySlug: 'bouquets', pageSize: bouquetsLimit })
+        .then((page) => page.items.filter((item) => item.productKind === 'BOUQUET'))
+        .catch(() => [] as ProductListItemDto[]),
     ]);
 
-  const heroPromoProducts = promoProducts.slice(0, heroPromoLimit);
-  const shelfPromoProducts = promoSection?.enabled ? promoProducts.slice(0, promoLimit) : [];
-
+  const shelfPromoProducts = promoSection?.enabled === false ? [] : promoProducts.slice(0, promoLimit);
   const promoBadgePercent = maxPromoPercent(promoProducts);
   const hasMessenger = Boolean(settings.telegramUrl || settings.instagramUrl);
   const helpPoints: Array<{ id: HelpIconName; label: string }> = [
@@ -267,11 +278,8 @@ export default async function StorefrontHomePage() {
       {/* Stable SEO H1 — not tied to promo slides; visually hidden so the hero stays clean. */}
       <h1 className="sr-only">{seo.h1}</h1>
 
-      <HomeSplitHero
-        banner={heroBanner}
-        products={heroPromoProducts}
-        moreHref={promoSection?.viewAllHref || '/akcii'}
-        moreLabel="Посмотреть больше"
+      <HomeBanner
+        {...heroBanner}
         deliveryNote={
           settings.deliverySummary?.trim()
             ? `Бесплатная доставка в черте ${settings.city}`
@@ -279,14 +287,12 @@ export default async function StorefrontHomePage() {
         }
       />
 
-      <HomePerks items={homepage.perks ?? []} />
-
-      {promoSection?.enabled ? (
+      {promoSection?.enabled === false ? null : (
         <section className="sf-home-shelf">
           <div className="sf-container-wide">
             <HomeSectionHead
-              title={promoSection.heading || 'Товары на акции'}
-              href={promoSection.viewAllHref || '/akcii'}
+              title={promoSection?.heading || 'Товары на акции'}
+              href={promoSection?.viewAllHref || '/akcii'}
               badge={promoBadgePercent ? `Скидки до −${promoBadgePercent}%` : null}
             />
             {shelfPromoProducts.length > 0 ? (
@@ -302,7 +308,27 @@ export default async function StorefrontHomePage() {
             )}
           </div>
         </section>
+      )}
+
+      {rosesProducts.length > 0 ? (
+        <HomeRosesShelf
+          title={rosesSection?.heading || 'Розы'}
+          subtitle={rosesSection?.body || 'Подберите количество и бюджет'}
+          viewAllHref={rosesSection?.viewAllHref || '/catalog/roses'}
+          products={rosesProducts}
+        />
       ) : null}
+
+      {bouquetProducts.length > 0 ? (
+        <HomeBouquetsShelf
+          title="Букеты"
+          subtitle="Фильтр по бюджету, поводу и получателю"
+          viewAllHref="/catalog/bouquets"
+          products={bouquetProducts}
+        />
+      ) : null}
+
+      <HomePerks items={homepage.perks ?? []} />
 
       {autumnSection?.enabled && autumnProducts.length > 0 ? (
         <section
@@ -344,19 +370,6 @@ export default async function StorefrontHomePage() {
           authorialProducts={authorialProducts}
           limit={popularLimit}
         />
-      ) : null}
-
-      {rosesSection?.enabled && rosesProducts.length > 0 ? (
-        <section className="sf-home-shelf">
-          <div className="sf-container-wide">
-            <HomeSectionHead
-              title={rosesSection.heading || 'Розы'}
-              href={rosesSection.viewAllHref || '/catalog/roses'}
-              subtitle={rosesSection.body || 'Классика, которая всегда актуальна'}
-            />
-            <ProductRow products={rosesProducts.slice(0, rosesLimit)} />
-          </div>
-        </section>
       ) : null}
 
       {helpSection?.enabled ? (
