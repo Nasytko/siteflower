@@ -144,6 +144,7 @@ export class OrdersService {
           lifecycle: product.lifecycle,
           availability: product.availability,
           currency: product.currency,
+          productKind: product.productKind,
           publishAt: product.publishAt,
           publishedAt: product.publishedAt,
           unpublishAt: product.unpublishAt,

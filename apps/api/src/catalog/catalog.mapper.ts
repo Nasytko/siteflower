@@ -22,6 +22,7 @@ import {
   type ProductFamilyMemberDto,
   type ProductListItemDto,
   type ProductMediaDto,
+  type ProductOptionGroupDto,
   type ProductOptionValueDto,
   type ProductPromotionAdminDto,
   type ProductPublicDto,
@@ -118,6 +119,23 @@ function mapOptionValueDto(
       value.variantPrices.map((row) => [row.variantId, row.surchargeMinor.toString()]),
     ),
   };
+}
+
+/** Active add-on groups for storefront pricing (ERP SKUs stripped; checkout re-resolves). */
+function toPublicOptionGroups(product: ProductWithRelations): ProductOptionGroupDto[] {
+  return (product.optionGroups ?? [])
+    .map((group) => ({
+      id: group.id,
+      productId: group.productId,
+      name: group.name,
+      selection: group.selection,
+      required: group.required,
+      sortOrder: group.sortOrder,
+      values: group.values
+        .filter((value) => value.active)
+        .map((value) => ({ ...mapOptionValueDto(value), erpSku: null })),
+    }))
+    .filter((group) => group.values.length > 0);
 }
 
 /** Shared shape of the SEO-bearing taxonomy tables (occasions, recipients). */
@@ -533,26 +551,7 @@ export function toProductPublicDto(
       flowerSlug: component.flowerItem?.flowerType?.slug ?? null,
       imageUrl: component.flowerItem?.imageUrl ?? null,
     })),
-    optionGroups: (product.optionGroups ?? [])
-      .map((group) => ({
-        id: group.id,
-        productId: group.productId,
-        name: group.name,
-        selection: group.selection,
-        required: group.required,
-        sortOrder: group.sortOrder,
-        values: group.values
-          .filter((value) => value.active)
-          .map((value) => {
-            const mapped = mapOptionValueDto(value);
-            return {
-              ...mapped,
-              // Storefront does not need ERP SKUs; checkout resolves from DB.
-              erpSku: null,
-            };
-          }),
-      }))
-      .filter((group) => group.values.length > 0),
+    optionGroups: toPublicOptionGroups(product),
     media: product.media.map((media) => {
       const dto = toProductMediaDto(media, urlFor);
       return {
@@ -649,6 +648,7 @@ export function toProductListItemDto(
     requiresOptionChoice: (product.optionGroups ?? []).some(
       (group) => group.required && group.values.some((value) => value.active),
     ),
+    optionGroups: toPublicOptionGroups(product),
   };
 }
 

@@ -2038,6 +2038,8 @@ export type ProductListItemDto = {
   activeVariantCount?: number;
   /** Required option group exists — buyer must choose on the product page. */
   requiresOptionChoice?: boolean;
+  /** Active add-ons (ribbon, wrapping) for shelf quick-buy pricing. */
+  optionGroups?: ProductOptionGroupDto[];
 };
 
 export type ProductAdminDto = {

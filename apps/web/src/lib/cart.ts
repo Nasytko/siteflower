@@ -7,10 +7,11 @@
  * (7 roses + ribbon = one cart composition, not seven bouquets).
  */
 
-import type { ProductKind } from '@bouquet-one/contracts';
+import { MAX_LINE_QUANTITY, maxLineQuantity, type ProductKind } from '@bouquet-one/contracts';
 
 export const CART_STORAGE_KEY = 'bouquet-one:cart:v1';
-export const MAX_LINE_QTY = 20;
+export const MAX_LINE_QTY = MAX_LINE_QUANTITY;
+export { maxLineQuantity };
 export const CARD_MESSAGE_MAX = 200;
 
 export type CartLine = {
@@ -124,7 +125,8 @@ export function cartItemCount(state: CartState): number {
 export { cartCompositionCount } from '@/lib/cart-labels';
 
 export function addToCart(state: CartState, line: CartLine): CartState {
-  const qty = Math.min(MAX_LINE_QTY, Math.max(1, line.quantity));
+  const max = maxLineQuantity(line.productKind);
+  const qty = Math.min(max, Math.max(1, line.quantity));
   const optionValueIds = normalizeOptionValueIds(line.optionValueIds);
   const key = cartLineKey({ variantId: line.variantId, optionValueIds });
   const existing = state.items.find((i) => cartLineKey(i) === key);
@@ -137,7 +139,7 @@ export function addToCart(state: CartState, line: CartLine): CartState {
               ...i,
               ...line,
               optionValueIds,
-              quantity: Math.min(MAX_LINE_QTY, i.quantity + qty),
+              quantity: Math.min(max, i.quantity + qty),
             }
           : i,
       ),
@@ -164,7 +166,7 @@ export function setCartQuantity(
     version: 1,
     items: state.items.map((i) =>
       cartLineKey(i) === lineKey
-        ? { ...i, quantity: Math.min(MAX_LINE_QTY, quantity) }
+        ? { ...i, quantity: Math.min(maxLineQuantity(i.productKind), quantity) }
         : i,
     ),
   };

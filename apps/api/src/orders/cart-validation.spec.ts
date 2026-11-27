@@ -96,6 +96,23 @@ describe('validateCartLines', () => {
     ).toBe(false);
   });
 
+  it('allows large stem counts for STEM lines only', () => {
+    const stem = source();
+    stem.product.productKind = 'STEM';
+    expect(
+      validateCartLines({
+        lines: [{ productId: 'p1', variantId: 'v1', quantity: 51 }],
+        resolve: () => stem,
+      }).ok,
+    ).toBe(true);
+    expect(
+      validateCartLines({
+        lines: [{ productId: 'p1', variantId: 'v1', quantity: 102 }],
+        resolve: () => stem,
+      }).ok,
+    ).toBe(false);
+  });
+
   it('allows PREORDER and SEASONAL', () => {
     for (const availability of ['PREORDER', 'SEASONAL'] as const) {
       const result = validateCartLines({

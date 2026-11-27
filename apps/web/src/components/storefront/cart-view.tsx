@@ -9,6 +9,7 @@ import {
   clearCart,
   readCart,
   cartLineKey,
+  maxLineQuantity,
   removeFromCart,
   setCartQuantity,
   syncCardDraftWithCart,
@@ -167,9 +168,9 @@ export function CartView() {
                     <button
                       type="button"
                       aria-label="Больше"
-                      disabled={line.quantity >= 20}
+                      disabled={line.quantity >= maxLineQuantity(line.productKind)}
                       onClick={() =>
-                        update(setCartQuantity(cart, key, Math.min(20, line.quantity + 1)))
+                        update(setCartQuantity(cart, key, Math.min(maxLineQuantity(line.productKind), line.quantity + 1)))
                       }
                     >
                       +

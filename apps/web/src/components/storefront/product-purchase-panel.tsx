@@ -14,7 +14,7 @@ import {
   addToCart,
   CARD_MESSAGE_MAX,
   cartLineKey,
-  MAX_LINE_QTY,
+  maxLineQuantity,
   readCardDraft,
   readCart,
   writeCart,
@@ -27,6 +27,7 @@ import {
 } from '@/lib/product-options';
 import { categoryNavHref } from '@/lib/storefront-nav';
 import { HomeSectionHead } from '@/components/storefront/home-section-head';
+import { useCartAddedDialog } from '@/components/storefront/cart-added-dialog';
 
 type Variant = ProductPublicDto['variants'][number];
 
@@ -112,6 +113,7 @@ export function ProductPurchaseProvider({
   const [selectedId, setSelectedId] = useState(sorted[0]?.id ?? '');
   const [qty, setQty] = useState(1);
   const [feedback, setFeedback] = useState<string | null>(null);
+  const { showAdded } = useCartAddedDialog();
   const [cartCount, setCartCount] = useState(0);
   const [hydrated, setHydrated] = useState(false);
   const [cardEnabled, setCardEnabledState] = useState(false);
@@ -168,6 +170,29 @@ export function ProductPurchaseProvider({
       return { ...prev, [groupId]: [valueId] };
     });
   }
+
+  useEffect(() => {
+    // Shelf/catalog links carry the buyer's choice: ?qty=15&opt=<optionValueId>.
+    const params = new URLSearchParams(window.location.search);
+    const qtyParam = Number.parseInt(params.get('qty') ?? '', 10);
+    if (Number.isInteger(qtyParam) && qtyParam > 0) {
+      setQty(Math.min(maxLineQuantity(product.productKind), qtyParam));
+    }
+    const optIds = params.getAll('opt').flatMap((raw) => raw.split(',')).filter(Boolean);
+    if (optIds.length > 0) {
+      const preset: Record<string, string[]> = {};
+      for (const group of optionGroups) {
+        const hits = group.values
+          .filter((value) => value.active && optIds.includes(value.id))
+          .map((value) => value.id);
+        if (hits.length > 0) {
+          preset[group.id] = group.selection === 'MULTI' ? hits : hits.slice(0, 1);
+        }
+      }
+      if (Object.keys(preset).length > 0) setSelectedByGroup(preset);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   useEffect(() => {
     setHydrated(true);
@@ -259,6 +284,28 @@ export function ProductPurchaseProvider({
     const stemFeedback = isStem ? `Букет · ${stemCountLabel(qty)}` : 'Добавлено в корзину';
     setFeedback(postcard ? `${stemFeedback} + открытка` : stemFeedback);
     window.setTimeout(() => setFeedback(null), 2800);
+    const chosen = new Set(estimate.optionValueIds);
+    const addOnNames = optionGroups.flatMap((group) =>
+      group.values.filter((value) => chosen.has(value.id)).map((value) => value.name),
+    );
+    showAdded({
+      name: product.name,
+      imageUrl: primary,
+      detail: [
+        isStem ? stemCountLabel(qty) : qty > 1 ? `${selected.name} × ${qty}` : selected.name,
+        ...addOnNames,
+        postcard ? 'открытка' : null,
+      ]
+        .filter(Boolean)
+        .join(' · '),
+      totalLabel: formatPriceFromMinor(
+        (
+          BigInt(estimate.lineTotalMinor) +
+          (postcard?.defaultVariant ? BigInt(postcard.defaultVariant.priceMinor) : 0n)
+        ).toString(),
+        product.currency,
+      ),
+    });
   }
 
   const value: PurchaseState = {
@@ -266,7 +313,7 @@ export function ProductPurchaseProvider({
     selected,
     setSelectedId,
     qty,
-    setQty: (n) => setQty(Math.min(MAX_LINE_QTY, Math.max(1, n))),
+    setQty: (n) => setQty(Math.min(maxLineQuantity(product.productKind), Math.max(1, n))),
     optionGroups,
     selectedByGroup,
     toggleOptionValue,
@@ -624,7 +671,7 @@ function QtyStepper({
       <button
         type="button"
         aria-label="Больше"
-        disabled={disabled || qty >= MAX_LINE_QTY}
+        disabled={disabled || qty >= maxLineQuantity(stemMode ? 'STEM' : undefined)}
         onClick={() => setQty(qty + 1)}
       >
         +

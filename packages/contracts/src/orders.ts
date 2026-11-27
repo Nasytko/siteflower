@@ -3,7 +3,16 @@
  * Prices are always server-authoritative minor-unit strings.
  */
 
-import type { CommercialAvailability } from './catalog';
+import type { CommercialAvailability, ProductKind } from './catalog';
+
+/** Per-line cap for bouquets, gifts and other unit products. */
+export const MAX_LINE_QUANTITY = 20;
+/** STEM lines are stems inside one bouquet (e.g. 51 roses). */
+export const MAX_STEM_LINE_QUANTITY = 101;
+
+export function maxLineQuantity(productKind: ProductKind | null | undefined): number {
+  return productKind === 'STEM' ? MAX_STEM_LINE_QUANTITY : MAX_LINE_QUANTITY;
+}
 
 export const FULFILLMENT_TYPES = ['DELIVERY', 'PICKUP'] as const;
 export type FulfillmentType = (typeof FULFILLMENT_TYPES)[number];

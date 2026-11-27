@@ -19,6 +19,7 @@ import {
 import {
   ERP_SYNC_STATUSES,
   FULFILLMENT_TYPES,
+  MAX_STEM_LINE_QUANTITY,
   ORDER_STATUSES,
   PAYMENT_METHODS,
   PAYMENT_STATUSES,
@@ -35,7 +36,7 @@ export class CartLineDto {
   @Type(() => Number)
   @IsInt()
   @Min(1)
-  @Max(20)
+  @Max(MAX_STEM_LINE_QUANTITY)
   quantity!: number;
 
   @IsOptional()
@@ -64,7 +65,7 @@ export class ConfirmedQuoteLineDto {
   @Type(() => Number)
   @IsInt()
   @Min(1)
-  @Max(20)
+  @Max(MAX_STEM_LINE_QUANTITY)
   quantity!: number;
 
   @IsOptional()

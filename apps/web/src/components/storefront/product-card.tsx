@@ -3,9 +3,11 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { useState, type MouseEvent } from 'react';
-import type { ProductListItemDto } from '@bouquet-one/contracts';
-import { addToCart, readCart, writeCart } from '@/lib/cart';
+import { formatPriceFromMinor, type ProductListItemDto } from '@bouquet-one/contracts';
+import { trackEvent } from '@/lib/analytics';
 import { cardPriceUnitLabel } from '@/lib/cart-labels';
+import { addQuoteToCart, canQuickBuyBouquet, quoteQuickBuy } from '@/lib/quick-buy';
+import { useCartAddedDialog } from './cart-added-dialog';
 import { FavoriteButton } from './favorite-button';
 
 type Props = {
@@ -15,6 +17,8 @@ type Props = {
   sizes?: string;
   /** `compact` — homepage shelves: stock chip on the photo, stacked prices, round cart. */
   variant?: 'default' | 'compact';
+  /** `full` — wide «В корзину» button under the price instead of the round icon. */
+  cta?: 'icon' | 'full';
 };
 
 const DEFAULT_SIZES = '(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw';
@@ -42,12 +46,15 @@ export function ProductCard({
   priority = false,
   sizes = DEFAULT_SIZES,
   variant = 'default',
+  cta = 'icon',
 }: Props) {
   const [added, setAdded] = useState(false);
+  const { showAdded } = useCartAddedDialog();
   const compact = variant === 'compact';
 
   const availability = availabilityLabel(product.availability);
-  const canQuickAdd = product.availability === 'AVAILABLE' && product.defaultVariant != null;
+  // A single stem from a card is never what the buyer means; STEM goes to the PDP.
+  const canQuickAdd = product.productKind !== 'STEM' && canQuickBuyBouquet(product);
 
   // Promotion truth comes from the API only — never recomputed in the browser.
   const promotion = product.promotion;
@@ -60,21 +67,43 @@ export function ProductCard({
   function onAddToCart(event: MouseEvent) {
     event.preventDefault();
     event.stopPropagation();
-    if (!product.defaultVariant) return;
-    const next = addToCart(readCart(), {
+    const quote = quoteQuickBuy(product, 1, 'none');
+    if (!quote) return;
+    addQuoteToCart(product, quote);
+    trackEvent('add_to_cart', {
       productId: product.id,
-      variantId: product.defaultVariant.id,
-      quantity: 1,
-      productName: displayName,
-      productSlug: product.slug,
-      variantName: product.defaultVariant.name,
-      unitPriceMinor: product.defaultVariant.priceMinor,
-      primaryImageUrl: product.primaryImageUrl,
+      variantId: quote.variantId,
+      quantity: quote.qty,
+      productKind: product.productKind,
     });
-    writeCart(next);
+    showAdded({
+      name: displayName,
+      imageUrl: product.primaryImageUrl,
+      detail: product.cardSubtitle ?? null,
+      totalLabel: formatPriceFromMinor(quote.lineTotalMinor.toString()),
+    });
     setAdded(true);
     window.setTimeout(() => setAdded(false), 1600);
   }
+
+  const cartIcon = (
+    <svg
+      viewBox="0 0 24 24"
+      className="size-4 shrink-0"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      aria-hidden
+    >
+      <path
+        d="M6 7h15l-1.4 8.2a2 2 0 0 1-2 1.6H9.2a2 2 0 0 1-2-1.6L5.2 4H3"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <circle cx="10" cy="20" r="1.2" fill="currentColor" stroke="none" />
+      <circle cx="17" cy="20" r="1.2" fill="currentColor" stroke="none" />
+    </svg>
+  );
 
   const stock = availability ? (
     <p
@@ -189,7 +218,7 @@ export function ProductCard({
             {unitLabel ? <span className="sf-product-card__unit">{unitLabel}</span> : null}
           </p>
 
-          {canQuickAdd ? (
+          {cta === 'full' ? null : canQuickAdd ? (
             <button
               type="button"
               className="sf-product-card__cart"
@@ -197,22 +226,7 @@ export function ProductCard({
               aria-live="polite"
               aria-label={added ? 'Добавлено в корзину' : 'В корзину'}
             >
-              <svg
-                viewBox="0 0 24 24"
-                className="size-4 shrink-0"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.8"
-                aria-hidden
-              >
-                <path
-                  d="M6 7h15l-1.4 8.2a2 2 0 0 1-2 1.6H9.2a2 2 0 0 1-2-1.6L5.2 4H3"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-                <circle cx="10" cy="20" r="1.2" fill="currentColor" stroke="none" />
-                <circle cx="17" cy="20" r="1.2" fill="currentColor" stroke="none" />
-              </svg>
+              {cartIcon}
             </button>
           ) : (
             <Link
@@ -224,6 +238,31 @@ export function ProductCard({
             </Link>
           )}
         </div>
+
+        {cta === 'full' ? (
+          canQuickAdd ? (
+            <button
+              type="button"
+              className="sf-product-card__buy-full"
+              onClick={onAddToCart}
+              aria-live="polite"
+            >
+              {cartIcon}
+              {added ? 'Добавлено' : 'В корзину'}
+            </button>
+          ) : (
+            <Link
+              href={`/products/${product.slug}`}
+              className="sf-product-card__buy-full sf-product-card__buy-full--ghost"
+            >
+              {product.productKind === 'STEM'
+                ? 'Собрать букет'
+                : (product.activeVariantCount ?? 1) > 1
+                  ? 'Выбрать размер'
+                  : 'Подробнее'}
+            </Link>
+          )
+        ) : null}
       </div>
     </article>
   );

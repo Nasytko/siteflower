@@ -8,10 +8,7 @@ import {
   KatalogToolbar,
 } from '@/components/storefront/katalog-filters-panel';
 import { ProductGrid } from '@/components/storefront/product-grid';
-import {
-  RosesCatalogConfigurator,
-  type RosePackagingOption,
-} from '@/components/storefront/roses-catalog-configurator';
+import { RoseBouquetBuilder } from '@/components/storefront/rose-bouquet-builder';
 import {
   gateKatalogSearchState,
   katalogCanonicalPath,
@@ -23,7 +20,6 @@ import {
 import {
   EMPTY_PRODUCT_PAGE,
   getCatalogCategory,
-  getProductBySlug,
   listCatalogCategoryTree,
   listCategoryFilters,
   listProducts,
@@ -33,37 +29,8 @@ import { buildPageMetadata } from '@/lib/seo/metadata';
 import { categoryNavHref, findCategoryInTree } from '@/lib/storefront-nav';
 
 const ROSES_SLUGS = new Set(['roses', 'rozy']);
-
-function isPackagingGroupName(name: string): boolean {
-  const lower = name.trim().toLowerCase();
-  return /упаков|обёрт|оберт|декор|лёнт|лент|paper|wrap/i.test(lower);
-}
-
-async function loadRosePackagingOptions(
-  products: Array<{ slug: string }>,
-): Promise<RosePackagingOption[]> {
-  for (const item of products.slice(0, 6)) {
-    try {
-      const resolved = await getProductBySlug(item.slug);
-      const groups = resolved.product.optionGroups ?? [];
-      const group =
-        groups.find((row) => isPackagingGroupName(row.name)) ??
-        groups.find((row) => row.values.some((value) => value.active));
-      if (!group) continue;
-      const options = group.values
-        .filter((value) => value.active)
-        .map((value) => ({
-          id: value.id,
-          label: value.name,
-          priceMinorDelta: value.surchargeMinor,
-        }));
-      if (options.length > 0) return options;
-    } catch {
-      /* try next product */
-    }
-  }
-  return [];
-}
+/** Public list API ceiling; the builder filters client-side, so it needs every variety. */
+const ROSES_BUILDER_PAGE_SIZE = 48;
 
 type Params = Promise<{ slug: string }>;
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
@@ -157,7 +124,10 @@ export default async function KatalogCategoryPage({
     rawState,
     filters.map((row) => row.key),
   );
-  const listParams = katalogStateToListParams(slug, state);
+  const isRosesCatalog = ROSES_SLUGS.has(slug);
+  const listParams = isRosesCatalog
+    ? { categorySlug: slug, pageSize: ROSES_BUILDER_PAGE_SIZE }
+    : katalogStateToListParams(slug, state);
   const products = await listProducts(listParams).catch(() => EMPTY_PRODUCT_PAGE);
 
   const totalPages =
@@ -170,9 +140,8 @@ export default async function KatalogCategoryPage({
   breadcrumbItems.push({ name: category.name });
 
   const hasFilters = filters.length > 0;
-  const isRosesCatalog = ROSES_SLUGS.has(slug);
-  const rosePackaging = isRosesCatalog
-    ? await loadRosePackagingOptions(products.items)
+  const readyRoseBouquets = isRosesCatalog
+    ? products.items.filter((item) => item.productKind !== 'STEM')
     : [];
 
   return (
@@ -200,10 +169,15 @@ export default async function KatalogCategoryPage({
       ) : null}
 
       {isRosesCatalog ? (
-        <RosesCatalogConfigurator
-          products={products.items}
-          packagingOptions={rosePackaging}
-        />
+        <>
+          <RoseBouquetBuilder variant="catalog" products={products.items} />
+          {readyRoseBouquets.length > 0 ? (
+            <section className="mt-10">
+              <h2 className="sf-h2 mb-4">Готовые букеты из роз</h2>
+              <ProductGrid products={readyRoseBouquets} />
+            </section>
+          ) : null}
+        </>
       ) : (
         <div className={hasFilters ? 'sf-catalog-layout' : undefined}>
           {hasFilters ? (

@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { CartAddedDialogProvider } from '@/components/storefront/cart-added-dialog';
 import { FavoritesProvider } from '@/components/storefront/favorites-provider';
 import { MobileCallChip } from '@/components/storefront/mobile-call-chip';
 import { StorefrontFooter } from '@/components/storefront/footer';
@@ -34,6 +35,7 @@ export default async function StorefrontLayout({ children }: { children: ReactNo
 
   return (
     <FavoritesProvider>
+      <CartAddedDialogProvider>
       <div data-area="storefront" className="flex min-h-screen flex-col bg-background text-foreground">
         <StorefrontHeader
           brandName={settings.brandName}
@@ -52,6 +54,7 @@ export default async function StorefrontLayout({ children }: { children: ReactNo
           dangerouslySetInnerHTML={{ __html: serializeJsonLd(orgLd) }}
         />
       </div>
+      </CartAddedDialogProvider>
     </FavoritesProvider>
   );
 }

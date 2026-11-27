@@ -10,12 +10,19 @@ import type {
   FulfillmentType,
   OrderConfirmedQuote,
   PricedOptionSelection,
+  ProductKind,
   PromotionType,
 } from '@bouquet-one/contracts';
-import { computeLinePriceMinor, formatPriceFromMinor } from '@bouquet-one/contracts';
+import {
+  MAX_LINE_QUANTITY,
+  MAX_STEM_LINE_QUANTITY,
+  computeLinePriceMinor,
+  formatPriceFromMinor,
+  maxLineQuantity,
+} from '@bouquet-one/contracts';
 import { isEffectivelyPublished } from '../catalog/catalog.logic';
 
-export const MAX_LINE_QUANTITY = 20;
+export { MAX_LINE_QUANTITY };
 export const MAX_CART_LINES = 30;
 
 export type VariantPriceSource = {
@@ -27,6 +34,8 @@ export type VariantPriceSource = {
     lifecycle: string;
     availability: CommercialAvailability;
     currency: string;
+    /** STEM allows larger stem counts per line. */
+    productKind?: ProductKind;
     publishAt: Date | null;
     publishedAt: Date | null;
     unpublishAt: Date | null;
@@ -130,7 +139,11 @@ export function validateCartLines(input: {
   }
 
   for (const line of merged.values()) {
-    if (!Number.isInteger(line.quantity) || line.quantity < 1 || line.quantity > MAX_LINE_QUANTITY) {
+    if (
+      !Number.isInteger(line.quantity) ||
+      line.quantity < 1 ||
+      line.quantity > MAX_STEM_LINE_QUANTITY
+    ) {
       issues.push({
         code: 'QUANTITY_INVALID',
         productId: line.productId,
@@ -152,6 +165,17 @@ export function validateCartLines(input: {
     }
 
     const { product, variant } = resolved;
+
+    const lineMax = maxLineQuantity(product.productKind);
+    if (line.quantity > lineMax) {
+      issues.push({
+        code: 'QUANTITY_INVALID',
+        productId: product.id,
+        variantId: variant.id,
+        message: `Количество должно быть от 1 до ${lineMax}`,
+      });
+      continue;
+    }
 
     if (!isEffectivelyPublished(product, now) || product.lifecycle === 'ARCHIVED') {
       issues.push({

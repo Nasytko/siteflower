@@ -28,7 +28,7 @@ import { HomeBanner } from '@/components/storefront/home-banner';
 import { HomeAnalytics } from '@/components/storefront/home-analytics';
 import { HomeBouquetsShelf } from '@/components/storefront/home-bouquets-shelf';
 import { HomePerks } from '@/components/storefront/home-perks';
-import { HomeRosesShelf } from '@/components/storefront/home-roses-shelf';
+import { RoseBouquetBuilder } from '@/components/storefront/rose-bouquet-builder';
 import { HomeSectionHead } from '@/components/storefront/home-section-head';
 import { PopularShelf } from '@/components/storefront/popular-shelf';
 import { ProductRow } from '@/components/storefront/product-row';
@@ -311,11 +311,12 @@ export default async function StorefrontHomePage() {
       )}
 
       {rosesProducts.length > 0 ? (
-        <HomeRosesShelf
+        <RoseBouquetBuilder
           title={rosesSection?.heading || 'Розы'}
-          subtitle={rosesSection?.body || 'Подберите количество и бюджет'}
+          subtitle={rosesSection?.body || 'Соберите букет: количество, оформление — и сразу итоговая цена'}
           viewAllHref={rosesSection?.viewAllHref || '/catalog/roses'}
           products={rosesProducts}
+          limit={8}
         />
       ) : null}
 
