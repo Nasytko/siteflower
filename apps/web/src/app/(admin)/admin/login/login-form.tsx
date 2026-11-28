@@ -3,6 +3,7 @@
 import { useRouter, useSearchParams } from 'next/navigation';
 import { FormEvent, useId, useState } from 'react';
 import { BrandLogo } from '@/components/storefront/brand-logo';
+import { safeAdminNextPath } from '@/lib/admin-cookie.util';
 
 export default function AdminLoginForm() {
   const router = useRouter();
@@ -40,8 +41,7 @@ export default function AdminLoginForm() {
         return;
       }
 
-      const next = searchParams.get('next');
-      router.replace(next && next.startsWith('/admin') ? next : '/admin');
+      router.replace(safeAdminNextPath(searchParams.get('next')));
       router.refresh();
     } catch {
       setError('Неверный email или пароль.');

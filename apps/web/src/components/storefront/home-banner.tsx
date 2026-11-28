@@ -5,6 +5,7 @@ import type {
   HomepageBannerOverlay,
   HomepageBannerTextAlign,
 } from '@bouquet-one/contracts';
+import { safeStorefrontHref } from '@/lib/safe-href';
 
 export type HomeBannerProps = {
   title: string;
@@ -44,6 +45,7 @@ export function HomeBanner({
   const align = textAlign ?? 'left';
   const overlay = overlayStrength ?? 'medium';
   const kickerText = kicker?.trim();
+  const safeCtaHref = safeStorefrontHref(ctaHref);
 
   return (
     <section
@@ -96,7 +98,7 @@ export function HomeBanner({
               <HeadlineText title={title} />
             </p>
             {subtitle ? <p className="sf-home-banner__subtitle">{subtitle}</p> : null}
-            <Link href={ctaHref} className="sf-home-btn sf-home-banner__cta">
+            <Link href={safeCtaHref} className="sf-home-btn sf-home-banner__cta">
               {ctaLabel}
               <span aria-hidden>→</span>
             </Link>

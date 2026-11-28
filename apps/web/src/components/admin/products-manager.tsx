@@ -76,7 +76,7 @@ const CREATE_KINDS = PRIMARY_PRODUCT_KINDS;
 const CREATE_KIND_HINT: Record<(typeof CREATE_KINDS)[number], string> = {
   BOUQUET: 'Состав из цветов, цена за букет',
   COMPOSITION: 'Композиция в упаковке или корзине',
-  STEM: 'Продажа по ветке',
+  STEM: 'Продажа по ветке, цена с лентой/упаковкой',
   GIFT: 'Открытка, свеча и другие подарки',
 };
 

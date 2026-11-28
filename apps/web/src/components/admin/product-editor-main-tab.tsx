@@ -136,7 +136,7 @@ export function ProductEditorMainTab(props: Props) {
   const kindHint: Partial<Record<ProductKind, string>> = {
     BOUQUET: 'Состав из цветов, одна цена за весь букет.',
     COMPOSITION: 'Цветы в корзине, коробке или шляпной коробке.',
-    STEM: 'Один цветок, цена за ветку.',
+    STEM: 'Роза поштучно, цена за ветку.',
     GIFT: 'Открытка, свеча и всё, что не букет.',
   };
 

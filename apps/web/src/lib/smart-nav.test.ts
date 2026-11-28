@@ -36,3 +36,15 @@ test('buildSmartPrimaryNav is a flat accent-first menu without dropdowns', () =>
     assert.equal(item.groups, undefined);
   }
 });
+
+test('buildSmartPrimaryNav hides Акции when there are no live promotions', () => {
+  const nav = buildSmartPrimaryNav({ hasPromotions: false });
+  assert.equal(
+    nav.some((item) => item.id === 'akcii' || item.href === '/akcii'),
+    false,
+  );
+  assert.deepEqual(
+    nav.map((item) => item.label),
+    ['Зимняя коллекция', 'Розы', 'Букеты', 'Подарки', 'Открытки'],
+  );
+});

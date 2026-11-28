@@ -107,6 +107,11 @@ export function productKindNeedsComposition(kind: ProductKind | null | undefined
   return kind === 'BOUQUET' || kind === 'COMPOSITION' || kind === 'STEM';
 }
 
+/** Ribbon / packaging option groups — roses (STEM) only. */
+export function productKindAllowsOptionGroups(kind: ProductKind | null | undefined): boolean {
+  return kind === 'STEM';
+}
+
 /**
  * Mono/mixed are bouquet/composition classifications only.
  * STEM (поштучно), plants, gifts must never store or filter as mono bouquets.

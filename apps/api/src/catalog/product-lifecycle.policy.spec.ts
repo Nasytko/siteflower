@@ -25,6 +25,18 @@ describe('product lifecycle policy', () => {
     expect(body).not.toContain('salePriceMinor');
   });
 
+  it('editor save clears option groups for non-STEM kinds', () => {
+    const body = methodBody(products, 'async saveEditor(', 'async setVariants(');
+    expect(body).toContain('productKindAllowsOptionGroups');
+    expect(body).toContain('optionGroupsForSave');
+    expect(body).toMatch(/allowsOptionGroups\s*\?\s*input\.optionGroups\s*:\s*\[\]/);
+  });
+
+  it('duplicate copies option groups only for STEM', () => {
+    const body = methodBody(products, 'async duplicate(', 'async update(');
+    expect(body).toContain('productKindAllowsOptionGroups(source.productKind)');
+  });
+
   it('hard delete recounts orders only after the product row is locked', () => {
     const body = methodBody(products, 'async removePermanently(', 'async suggestRelatedProducts(');
     const lockAt = body.indexOf('lockProductRows');

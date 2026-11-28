@@ -5,8 +5,9 @@ import { MobileCallChip } from '@/components/storefront/mobile-call-chip';
 import { StorefrontFooter } from '@/components/storefront/footer';
 import { StorefrontHeader } from '@/components/storefront/header';
 import { getFixedLegalSeller } from '@/lib/legal-content';
-import { getFixedPrimaryNav, getFixedStorefrontSettings } from '@/lib/storefront-content';
-import { shortShopAddress, yandexMapsHref } from '@/lib/smart-nav';
+import { hasActivePromotions } from '@/lib/public-api';
+import { getFixedStorefrontSettings } from '@/lib/storefront-content';
+import { buildSmartPrimaryNav, shortShopAddress, yandexMapsHref } from '@/lib/smart-nav';
 import { HOMEPAGE_BRAND_ALTERNATE_NAMES } from '@bouquet-one/contracts';
 import { buildOrganizationJsonLd, serializeJsonLd } from '@/lib/seo/json-ld';
 import { getSiteUrl } from '@/lib/seo/site-url';
@@ -17,7 +18,8 @@ export const dynamic = 'force-dynamic';
 export default async function StorefrontLayout({ children }: { children: ReactNode }) {
   const settings = getFixedStorefrontSettings();
   const seller = getFixedLegalSeller(settings);
-  const navItems = getFixedPrimaryNav();
+  const promotionsLive = await hasActivePromotions();
+  const navItems = buildSmartPrimaryNav({ hasPromotions: promotionsLive });
 
   const addressLabel = shortShopAddress(settings.address) ?? settings.city;
   const mapsHref = settings.address ? yandexMapsHref(settings.address) : null;
@@ -47,7 +49,11 @@ export default async function StorefrontLayout({ children }: { children: ReactNo
           navItems={navItems}
         />
         <div className="flex-1">{children}</div>
-        <StorefrontFooter settings={settings} seller={seller} />
+        <StorefrontFooter
+          settings={settings}
+          seller={seller}
+          showPromotions={promotionsLive}
+        />
         {settings.phone ? <MobileCallChip phone={settings.phone} /> : null}
         <script
           type="application/ld+json"

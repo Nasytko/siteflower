@@ -11,6 +11,7 @@ import {
   isHeightBandId,
   normalizeErpSku,
   normalizeSlug,
+  productKindAllowsOptionGroups,
   productKindNeedsComposition,
   productKindNeedsGiftSubtype,
   CANONICAL_LISTING_HUB_SLUGS,
@@ -550,7 +551,10 @@ export class ProductsService {
         },
       });
 
-      if ((source.optionGroups?.length ?? 0) > 0) {
+      if (
+        productKindAllowsOptionGroups(source.productKind) &&
+        (source.optionGroups?.length ?? 0) > 0
+      ) {
         const newVariants = await tx.productVariant.findMany({
           where: { productId: product.id },
           select: { id: true, sortOrder: true, name: true },
@@ -755,23 +759,31 @@ export class ProductsService {
       }
     }
 
+    const previousFlowerItemIds = new Set(
+      product.components.map((component) => component.flowerItemId),
+    );
+    const nextKind: ProductKind = input.productKind ?? product.productKind;
+    const needsComposition = productKindNeedsComposition(nextKind);
+    const allowsOptionGroups = productKindAllowsOptionGroups(nextKind);
+    // Ribbon/packaging is STEM-only; clear leftover groups when saving another kind.
+    const optionGroupsForSave =
+      input.optionGroups === undefined
+        ? undefined
+        : allowsOptionGroups
+          ? input.optionGroups
+          : [];
     const nextErpSku =
       input.erpSku === undefined ? (product.erpSku ?? null) : normalizeErpSku(input.erpSku);
     const optionSkuPayload =
-      input.optionGroups === undefined
+      optionGroupsForSave === undefined
         ? null
-        : this.collectOptionErpSkusFromPayload(input.optionGroups);
+        : this.collectOptionErpSkusFromPayload(optionGroupsForSave);
     if (nextErpSku && optionSkuPayload?.has(nextErpSku)) {
       throw new ConflictException(
         `Артикул ERP «${nextErpSku}» нельзя одновременно назначить товару и опции`,
       );
     }
 
-    const previousFlowerItemIds = new Set(
-      product.components.map((component) => component.flowerItemId),
-    );
-    const nextKind: ProductKind = input.productKind ?? product.productKind;
-    const needsComposition = productKindNeedsComposition(nextKind);
     const componentsForSave = needsComposition ? input.components : [];
     const normalizedComposition = await this.normalizeCompositionComponents(componentsForSave, {
       previouslyAssignedFlowerItemIds: previousFlowerItemIds,
@@ -850,7 +862,7 @@ export class ProductsService {
 
       await this.products.replaceComponents(id, normalizedComposition.rows, tx);
 
-      if (input.optionGroups !== undefined) {
+      if (optionGroupsForSave !== undefined) {
         const previousOptionValueIds = product.optionGroups.flatMap((group) =>
           group.values.map((value) => value.id),
         );
@@ -865,7 +877,7 @@ export class ProductsService {
           ).map((row) => row.id),
         );
         const resolvedGroups = await Promise.all(
-          input.optionGroups.map(async (group, groupIndex) => {
+          optionGroupsForSave.map(async (group, groupIndex) => {
             const rawValues = group.values.map((value, valueIndex) => {
               const surchargeMinor = BigInt(value.surchargeMinor);
               const variantSurcharges = Object.entries(value.variantSurcharges ?? {})

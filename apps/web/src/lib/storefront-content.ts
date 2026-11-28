@@ -66,3 +66,12 @@ export function getFixedHomepageConfig(): HomepageConfigDto {
 export function getFixedPrimaryNav(): PrimaryNavItem[] {
   return FIXED_PRIMARY_NAV;
 }
+
+/** Drop «Акции» when there is nothing on sale right now. */
+export function filterPrimaryNavForPromotions(
+  items: PrimaryNavItem[],
+  hasPromotions: boolean,
+): PrimaryNavItem[] {
+  if (hasPromotions) return items;
+  return items.filter((item) => item.id !== 'akcii' && item.href !== '/akcii');
+}

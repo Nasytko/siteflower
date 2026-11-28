@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
+import { safeStorefrontHref } from '@/lib/safe-href';
 
 type Props = {
   title: string;
@@ -22,6 +23,7 @@ export function HomeSectionHead({
   href,
   linkLabel = 'Смотреть все',
 }: Props) {
+  const safeHref = href ? safeStorefrontHref(href) : null;
   return (
     <div className="sf-home-head">
       <div className="sf-home-head__main">
@@ -30,8 +32,8 @@ export function HomeSectionHead({
         {subtitle ? <p className="sf-home-head__subtitle">{subtitle}</p> : null}
         {children}
       </div>
-      {href ? (
-        <Link href={href} className="sf-home-head__link">
+      {safeHref ? (
+        <Link href={safeHref} className="sf-home-head__link">
           {linkLabel}
           <span aria-hidden>→</span>
         </Link>

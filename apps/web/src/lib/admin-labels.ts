@@ -50,7 +50,7 @@ const COMPOSITION_KIND: Record<CompositionKind, string> = {
 const PRODUCT_KIND: Record<ProductKind, string> = {
   BOUQUET: 'Букет',
   COMPOSITION: 'Композиция',
-  STEM: 'Цветок поштучно',
+  STEM: 'Роза',
   PLANT: 'Растение',
   GIFT: 'Подарок',
   OTHER: 'Другое',

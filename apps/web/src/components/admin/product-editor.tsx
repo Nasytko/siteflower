@@ -12,6 +12,7 @@ import {
   deriveProductEditorReadiness,
   parsePositivePriceMajor,
   productDescriptionHasLegacyConflict,
+  productKindAllowsOptionGroups,
   productKindNeedsComposition,
   productKindNeedsGiftSubtype,
   resolveProductMetaDescription,
@@ -281,6 +282,7 @@ export function ProductEditor({
     Array<{ key: string; name: string; description: string | null }>
   >([]);
   const needsComposition = productKindNeedsComposition(productKind);
+  const allowsOptionGroups = productKindAllowsOptionGroups(productKind);
   const [seo, setSeo] = useState({
     seoTitle: product.seoTitle ?? '',
     seoDescription: product.seoDescription ?? '',
@@ -387,6 +389,15 @@ export function ProductEditor({
       if (!ok) return;
       setComponents([]);
     }
+    const leavingOptions =
+      productKindAllowsOptionGroups(productKind) && !productKindAllowsOptionGroups(next);
+    if (leavingOptions && optionGroups.length > 0) {
+      const ok = window.confirm(
+        'Лента и упаковка доступны только у роз. Очистить эти опции в редакторе?',
+      );
+      if (!ok) return;
+      setOptionGroups([]);
+    }
     const leavingGift =
       productKindNeedsGiftSubtype(productKind) && !productKindNeedsGiftSubtype(next);
     if (leavingGift && catalogCategoryId) {
@@ -396,7 +407,7 @@ export function ProductEditor({
       if (!ok) return;
     }
     const hubWarning = window.confirm(
-      'Основной раздел каталога сменится по типу товара (например, «Букеты» → «Цветы поштучно»). Публичный адрес карточки не меняется автоматически. Продолжить?',
+      'Основной раздел каталога сменится по типу товара (например, «Букеты» → «Розы»). Публичный адрес карточки не меняется автоматически. Продолжить?',
     );
     if (!hubWarning) return;
     // Non-gifts: clear any leaf; gifts start without subtype until manager picks one.
@@ -622,11 +633,13 @@ export function ProductEditor({
     if (erpSkuNormalized && !isValidErpSkuFormat(erpSkuNormalized)) {
       return 'Артикул ERP: латиница/цифры, допускается . _ - (без пробелов)';
     }
-    for (const group of optionGroups) {
-      for (const value of group.values) {
-        const optSku = normalizeErpSku(value.erpSku);
-        if (optSku && !isValidErpSkuFormat(optSku)) {
-          return `Артикул ERP опции «${value.name || group.name}»: неверный формат`;
+    if (allowsOptionGroups) {
+      for (const group of optionGroups) {
+        for (const value of group.values) {
+          const optSku = normalizeErpSku(value.erpSku);
+          if (optSku && !isValidErpSkuFormat(optSku)) {
+            return `Артикул ERP опции «${value.name || group.name}»: неверный формат`;
+          }
         }
       }
     }
@@ -709,7 +722,9 @@ export function ProductEditor({
               sortOrder: index,
             }))
           : [],
-        optionGroups: optionGroupsToPayload(optionGroups, variants),
+        optionGroups: allowsOptionGroups
+          ? optionGroupsToPayload(optionGroups, variants)
+          : [],
         occasionIds: discovery.occasionIds,
         recipientIds: discovery.recipientIds,
         traitKeys: discovery.traitKeys,
@@ -1412,7 +1427,7 @@ export function ProductEditor({
 
         <ProductEditorMainTab {...mainTabShared} blocks={['copy']} />
 
-        {needsComposition ? (
+        {allowsOptionGroups ? (
           <ProductEditorOptionsTab
             canUpdate={canUpdate}
             optionGroups={optionGroups}

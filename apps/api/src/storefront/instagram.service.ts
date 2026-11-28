@@ -58,8 +58,13 @@ function requireUrl(value: string, field: string): string {
     throw new BadRequestException(`${field} is too long`);
   }
   try {
-    // Allow absolute http(s) or same-origin /api/v1/media paths.
-    if (trimmed.startsWith('/')) return trimmed;
+    // Same-origin media paths only — reject protocol-relative `//evil`.
+    if (trimmed.startsWith('/')) {
+      if (trimmed.startsWith('//') || trimmed.includes('\\')) {
+        throw new Error('bad path');
+      }
+      return trimmed;
+    }
     const parsed = new URL(trimmed);
     if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
       throw new Error('bad protocol');

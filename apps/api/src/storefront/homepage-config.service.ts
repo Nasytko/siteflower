@@ -392,9 +392,7 @@ export function parseHomepageConfig(
       }
     } else if (viewAllHref) {
       viewAllDestination = inferLinkDestinationFromHref(viewAllHref);
-      if (viewAllHref.startsWith('http')) {
-        assertCustomHref(viewAllHref, `sections.${section.id}.viewAllHref`);
-      }
+      assertCustomHref(viewAllHref, `sections.${section.id}.viewAllHref`);
     }
 
     return {

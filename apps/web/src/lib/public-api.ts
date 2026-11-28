@@ -1,13 +1,10 @@
+import { cache } from 'react';
 import type {
   BestsellerGroupPublicDto,
   BudgetRangePublicDto,
   CatalogCategoryDto,
   CatalogCategoryTreeNodeDto,
-  FlowerOriginDto,
-  FlowerTypeDto,
-  FlowerVarietyDto,
   HomepageConfigDto,
-  InstagramFeedPublicDto,
   PaginatedResponse,
   ProductListItemDto,
   ProductResolveDto,
@@ -71,6 +68,12 @@ async function publicFetch<T>(path: string, options: FetchOptions = {}): Promise
   }
 
   return (await response.json()) as T;
+}
+
+/** Keep Next cache tags ASCII-safe so junk slugs cannot fragment the tag space. */
+function cacheSlugTag(prefix: string, slug: string): string {
+  const safe = slug.toLowerCase().replace(/[^a-z0-9:_-]+/g, '').slice(0, 80);
+  return safe ? `${prefix}:${safe}` : prefix;
 }
 
 /**
@@ -167,34 +170,15 @@ export function getCatalogCategory(slug: string) {
   return publicFetch<
     CatalogCategoryDto & { redirectedFrom?: string | null; canonicalSlug?: string }
   >(`/catalog/categories/${encodeURIComponent(slug)}`, {
-    tags: ['catalog', 'categories', `category:${slug}`],
+    tags: ['catalog', 'categories', cacheSlugTag('category', slug)],
   });
 }
 
 export function listCategoryFilters(slug: string) {
   return publicFetch<import('@bouquet-one/contracts').CatalogCategoryFilterPublicDto[]>(
     `/catalog/categories/${encodeURIComponent(slug)}/filters`,
-    { tags: ['catalog', 'categories', `category:${slug}`] },
+    { tags: ['catalog', 'categories', cacheSlugTag('category', slug)] },
   );
-}
-
-export function listFlowerTypes() {
-  return publicFetch<FlowerTypeDto[]>('/catalog/flower-types', {
-    tags: ['catalog', 'flower-refs'],
-  });
-}
-
-export function listFlowerVarieties(flowerTypeId?: string) {
-  return publicFetch<FlowerVarietyDto[]>('/catalog/flower-varieties', {
-    searchParams: { flowerTypeId },
-    tags: ['catalog', 'flower-refs'],
-  });
-}
-
-export function listFlowerOrigins() {
-  return publicFetch<FlowerOriginDto[]>('/catalog/flower-origins', {
-    tags: ['catalog', 'flower-refs'],
-  });
 }
 
 /**
@@ -209,9 +193,15 @@ export function listPromotionalProducts(limit = 8) {
   });
 }
 
+/** Request-scoped: true when at least one live promo product exists. */
+export const hasActivePromotions = cache(async (): Promise<boolean> => {
+  const items = await listPromotionalProducts(1).catch(() => [] as ProductListItemDto[]);
+  return items.length > 0;
+});
+
 export function getProductBySlug(slug: string) {
   return publicFetch<ProductResolveDto>(`/catalog/products/${encodeURIComponent(slug)}`, {
-    tags: ['catalog', `product:${slug}`],
+    tags: ['catalog', cacheSlugTag('product', slug)],
   });
 }
 
@@ -220,7 +210,7 @@ export function listRelatedProducts(slug: string, limit = 8) {
     `/catalog/products/${encodeURIComponent(slug)}/related`,
     {
       searchParams: { limit },
-      tags: ['catalog', `product:${slug}`],
+      tags: ['catalog', cacheSlugTag('product', slug)],
     },
   );
 }
@@ -235,12 +225,6 @@ export function listHolidays() {
 
 export function listRecipients() {
   return publicFetch<TaxonomyRefDto[]>('/catalog/recipients', { tags: ['catalog', 'taxonomies'] });
-}
-
-/** Resolve a visible FlowerType by slug for /cvety/[slug] landings. */
-export async function getFlowerTypeBySlug(slug: string): Promise<FlowerTypeDto | null> {
-  const types = await listFlowerTypes();
-  return types.find((item) => item.slug === slug) ?? null;
 }
 
 /** Admin-managed budget bands — never hardcode price brackets in the UI. */
@@ -261,7 +245,7 @@ export function listBestsellerGroups() {
 export function getBestsellerGroup(slug: string) {
   return publicFetch<BestsellerGroupPublicDto>(
     `/catalog/bestsellers/${encodeURIComponent(slug)}`,
-    { tags: ['catalog', 'bestsellers', `bestseller:${slug}`] },
+    { tags: ['catalog', 'bestsellers', cacheSlugTag('bestseller', slug)] },
   );
 }
 
@@ -276,7 +260,7 @@ export function getFulfillmentOptions() {
 export function getTaxonomy(kind: string, slug: string) {
   return publicFetch<TaxonomyPublicDto>(
     `/catalog/taxonomies/${encodeURIComponent(kind)}/${encodeURIComponent(slug)}`,
-    { tags: ['catalog', 'taxonomies', `taxonomy:${kind}:${slug}`] },
+    { tags: ['catalog', 'taxonomies', cacheSlugTag('taxonomy', `${kind}:${slug}`)] },
   );
 }
 
@@ -298,8 +282,3 @@ export function getHomepageConfig(): Promise<HomepageConfigDto> {
   }).catch(() => getFixedHomepageConfig());
 }
 
-export function getInstagramFeed() {
-  return publicFetch<InstagramFeedPublicDto>('/storefront/instagram', {
-    tags: ['storefront', 'instagram'],
-  });
-}

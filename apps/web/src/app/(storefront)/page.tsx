@@ -287,7 +287,7 @@ export default async function StorefrontHomePage() {
         }
       />
 
-      {promoSection?.enabled === false ? null : (
+      {promoSection?.enabled !== false && shelfPromoProducts.length > 0 ? (
         <section className="sf-home-shelf">
           <div className="sf-container-wide">
             <HomeSectionHead
@@ -295,20 +295,10 @@ export default async function StorefrontHomePage() {
               href={promoSection?.viewAllHref || '/akcii'}
               badge={promoBadgePercent ? `Скидки до −${promoBadgePercent}%` : null}
             />
-            {shelfPromoProducts.length > 0 ? (
-              <ProductRow products={shelfPromoProducts} tone="promo" />
-            ) : (
-              <p className="sf-home-shelf__empty">
-                Сейчас тихий момент без скидок — загляните чуть позже или{' '}
-                <Link href="/catalog/bouquets" className="sf-link">
-                  выберите букет в каталоге
-                </Link>
-                .
-              </p>
-            )}
+            <ProductRow products={shelfPromoProducts} tone="promo" />
           </div>
         </section>
-      )}
+      ) : null}
 
       {rosesProducts.length > 0 ? (
         <RoseBouquetBuilder

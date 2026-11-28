@@ -6,6 +6,8 @@ import { StoreHoursStatus } from './store-hours-status';
 type Props = {
   settings: StorefrontSettingsPublicDto;
   seller?: LegalSellerPublicDto | null;
+  /** When false, hide «Акции» — no live promotional products. */
+  showPromotions?: boolean;
 };
 
 const CATALOG_LINKS = [
@@ -29,11 +31,18 @@ const COMPANY_LINKS = [
   { href: '/privacy', label: 'Персональные данные' },
 ] as const;
 
-export function StorefrontFooter({ settings, seller = null }: Props) {
+export function StorefrontFooter({
+  settings,
+  seller = null,
+  showPromotions = true,
+}: Props) {
   const telHref = settings.phone ? `tel:${settings.phone.replace(/\s+/g, '')}` : null;
   const year = new Date().getFullYear();
   const legalName = seller?.legalName?.trim() || null;
   const unp = seller?.unp?.trim() || null;
+  const catalogLinks = showPromotions
+    ? CATALOG_LINKS
+    : CATALOG_LINKS.filter((link) => link.href !== '/akcii');
   const socials = [
     settings.instagramUrl
       ? { id: 'instagram', href: settings.instagramUrl, label: 'Instagram' }
@@ -73,7 +82,7 @@ export function StorefrontFooter({ settings, seller = null }: Props) {
             ) : null}
           </div>
 
-          <FooterColumn title="Каталог" links={CATALOG_LINKS} />
+          <FooterColumn title="Каталог" links={catalogLinks} />
           <FooterColumn title="Покупателям" links={BUYER_LINKS} />
           <FooterColumn title="Компания" links={COMPANY_LINKS} />
 

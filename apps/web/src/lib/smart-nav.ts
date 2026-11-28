@@ -3,7 +3,10 @@
  */
 
 import type { PrimaryNavItem } from '@/components/storefront/primary-nav';
-import { getFixedPrimaryNav } from '@/lib/storefront-content';
+import {
+  filterPrimaryNavForPromotions,
+  getFixedPrimaryNav,
+} from '@/lib/storefront-content';
 
 /**
  * Short street line for the utility bar (drop postal / city suffix when present).
@@ -24,8 +27,13 @@ export function yandexMapsHref(address: string): string {
 
 /**
  * Primary header nav — fixed flat links from storefront-content.
- * Sources argument kept for call-site compat; ignored on purpose.
+ * Pass `hasPromotions: false` to hide «Акции» when the promo shelf is empty.
  */
-export function buildSmartPrimaryNav(_sources?: unknown): PrimaryNavItem[] {
-  return getFixedPrimaryNav();
+export function buildSmartPrimaryNav(options?: {
+  hasPromotions?: boolean;
+}): PrimaryNavItem[] {
+  return filterPrimaryNavForPromotions(
+    getFixedPrimaryNav(),
+    options?.hasPromotions !== false,
+  );
 }

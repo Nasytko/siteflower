@@ -194,7 +194,7 @@ function describeRulesDraft(
     const label = productKindLabel(rules.productKind).toLowerCase();
     if (rules.productKind === 'BOUQUET') parts.push('букеты');
     else if (rules.productKind === 'COMPOSITION') parts.push('композиции');
-    else if (rules.productKind === 'STEM') parts.push('цветы поштучно');
+    else if (rules.productKind === 'STEM') parts.push('розы');
     else if (rules.productKind === 'GIFT') parts.push('подарки');
     else parts.push(label);
   } else {

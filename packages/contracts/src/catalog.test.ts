@@ -42,6 +42,8 @@ import {
   isValidErpSkuFormat,
   normalizeErpSku,
   PRODUCT_KINDS,
+  productKindAllowsOptionGroups,
+  productKindNeedsComposition,
   productKindsForListingKind,
   resolveCatalogCategoryIdForProductKind,
   resolveCategoryListingScope,
@@ -1072,4 +1074,16 @@ test('resolvePackagingAddonSurchargeMinor: TIERED matches inclusive bounds and o
   assert.equal(resolvePackagingAddonSurchargeMinor(addon, 6001n), 1000n);
   assert.equal(resolvePackagingAddonSurchargeMinor(addon, 11000n), 1000n);
   assert.equal(resolvePackagingAddonSurchargeMinor(addon, 11001n), 1500n);
+});
+
+test('option groups are STEM-only; composition still covers floral kinds', () => {
+  assert.equal(productKindAllowsOptionGroups('STEM'), true);
+  assert.equal(productKindAllowsOptionGroups('BOUQUET'), false);
+  assert.equal(productKindAllowsOptionGroups('COMPOSITION'), false);
+  assert.equal(productKindAllowsOptionGroups('GIFT'), false);
+  assert.equal(productKindAllowsOptionGroups(null), false);
+
+  assert.equal(productKindNeedsComposition('STEM'), true);
+  assert.equal(productKindNeedsComposition('BOUQUET'), true);
+  assert.equal(productKindNeedsComposition('GIFT'), false);
 });

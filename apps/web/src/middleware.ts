@@ -1,3 +1,4 @@
+import { ADMIN_SESSION_COOKIE } from '@bouquet-one/contracts';
 import { NextResponse, type NextRequest } from 'next/server';
 
 export async function middleware(request: NextRequest) {
@@ -10,10 +11,9 @@ export async function middleware(request: NextRequest) {
   }
 
   const apiUrl = process.env.API_URL ?? 'http://127.0.0.1:3001';
+  const session = request.cookies.get(ADMIN_SESSION_COOKIE)?.value;
   const meResponse = await fetch(`${apiUrl}/api/v1/admin/auth/me`, {
-    headers: {
-      cookie: request.headers.get('cookie') ?? '',
-    },
+    headers: session ? { cookie: `${ADMIN_SESSION_COOKIE}=${session}` } : {},
     cache: 'no-store',
   });
 
