@@ -6,17 +6,20 @@ type Props = {
   telHref: string | null;
 };
 
-/** Consultation card next to bouquets — Telegram and phone only. */
+/**
+ * Consultation card next to bouquets.
+ * Telegram is the primary CTA when an official URL is configured; otherwise phone only.
+ */
 export function HomeFloristCard({ telegramUrl, telHref }: Props) {
   if (!telegramUrl && !telHref) return null;
   return (
     <aside className="sf-florist" aria-labelledby="florist-title">
       <span className="sf-florist__icon">{telegramUrl ? <TelegramIcon /> : <ChatIcon />}</span>
       <h3 id="florist-title" className="sf-florist__title">
-        Не знаете, какой букет выбрать?
+        Поможем выбрать букет
       </h3>
       <p className="sf-florist__text">
-        Расскажите о поводе и бюджете — флорист подберёт букет и ответит на вопросы.
+        Расскажите о поводе и бюджете. Подберём цветы специально для вас
       </p>
       <div className="sf-florist__actions">
         {telegramUrl ? (

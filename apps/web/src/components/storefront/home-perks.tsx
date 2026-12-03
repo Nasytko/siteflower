@@ -1,11 +1,10 @@
 import { HOME_PERKS, type HomePerkId } from '@/lib/home-content';
-import { CameraIcon, ChatIcon, TruckIcon, WalletIcon } from './site-icons';
+import { CameraIcon, TruckIcon, WalletIcon } from './site-icons';
 
 const ICONS: Record<HomePerkId, typeof TruckIcon> = {
-  nearby: TruckIcon,
+  delivery: TruckIcon,
   photo: CameraIcon,
   payment: WalletIcon,
-  help: ChatIcon,
 };
 
 /** Compact row of real service terms under the hero. */

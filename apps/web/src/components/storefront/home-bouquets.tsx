@@ -53,7 +53,7 @@ function BouquetCard({ product }: { product: ProductListItemDto }) {
     showAdded({
       name,
       imageUrl: product.primaryImageUrl,
-      detail: product.cardSubtitle ?? null,
+      detail: null,
       totalLabel: formatPriceFromMinor(quote.lineTotalMinor.toString()),
     });
   }
@@ -79,7 +79,6 @@ function BouquetCard({ product }: { product: ProductListItemDto }) {
         <h3 className="sf-pc__name">
           <Link href={href}>{name}</Link>
         </h3>
-        {product.cardSubtitle ? <p className="sf-pc__meta">{product.cardSubtitle}</p> : null}
         <div className="sf-pc__foot">
           {priceLabel ? (
             <p className="sf-pc__price">

@@ -7,8 +7,7 @@ type Props = {
 };
 
 /**
- * Reviews + FAQ side by side. There is no reviews integration yet, so the
- * reviews column points to public profiles instead of showing invented quotes.
+ * Reviews + FAQ. No invented quotes — only links to real public review channels.
  */
 export function HomeReviewsFaq({ mapsHref, instagramUrl }: Props) {
   return (
@@ -17,20 +16,27 @@ export function HomeReviewsFaq({ mapsHref, instagramUrl }: Props) {
         <div id="reviews" className="sf-rf__reviews sf-anchor">
           <h2 className="sf-home-h2">Отзывы покупателей</h2>
           <div className="sf-rf__empty">
-            <p>
-              Отзывы на сайте скоро появятся. Пока мнения покупателей о магазине можно посмотреть
-              и оставить в Яндекс Картах или в нашем Instagram.
-            </p>
+            <p>Мнения покупателей — в Яндекс Картах и Instagram магазина.</p>
             {mapsHref || instagramUrl ? (
               <div className="sf-rf__links">
                 {mapsHref ? (
-                  <a href={mapsHref} target="_blank" rel="noopener noreferrer" className="sf-btn sf-btn--outline sf-btn--sm">
+                  <a
+                    href={mapsHref}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="sf-btn sf-btn--outline sf-btn--sm"
+                  >
                     <PinIcon />
                     Яндекс Карты
                   </a>
                 ) : null}
                 {instagramUrl ? (
-                  <a href={instagramUrl} target="_blank" rel="noopener noreferrer" className="sf-btn sf-btn--outline sf-btn--sm">
+                  <a
+                    href={instagramUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="sf-btn sf-btn--outline sf-btn--sm"
+                  >
                     <InstagramIcon />
                     Instagram
                   </a>

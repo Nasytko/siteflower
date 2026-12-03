@@ -129,7 +129,7 @@ export default async function StorefrontHomePage() {
                     Розы
                   </h2>
                   <p className="sf-home-sub">
-                    Поштучно, от {MIN_STEM_LINE_QUANTITY} штук — цена за ветку, итог сразу
+                    От {MIN_STEM_LINE_QUANTITY} штук · цена за ветку
                   </p>
                 </div>
                 <TrackedLink

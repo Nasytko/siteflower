@@ -1,7 +1,13 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import type { ProductListItemDto } from '@bouquet-one/contracts';
-import { HOME_FAQ, HOME_PERKS, pickHomeBouquets, pickHomeRoses } from './home-content';
+import {
+  HOME_FAQ,
+  HOME_PERKS,
+  pickHomeBouquets,
+  pickHomeRoses,
+  stemLengthLabel,
+} from './home-content';
 
 function product(
   id: string,
@@ -73,11 +79,23 @@ test('bouquets: keep API order, orderable BOUQUET only, max 6', () => {
   );
 });
 
-test('benefits strip has at most 4 items; FAQ answers are filled', () => {
-  assert.ok(HOME_PERKS.length <= 4);
+test('benefits strip highlights free delivery, photo and payment', () => {
+  assert.equal(HOME_PERKS.length, 3);
+  assert.deepEqual(
+    HOME_PERKS.map((item) => item.id),
+    ['delivery', 'photo', 'payment'],
+  );
+  assert.match(HOME_PERKS[0]!.title, /бесплатн/i);
   for (const item of HOME_FAQ) {
     assert.ok(item.question.endsWith('?'));
     assert.ok(item.answer.length > 20);
   }
   assert.ok(HOME_FAQ.some((item) => item.answer.includes('от 3 штук')));
+});
+
+test('stemLengthLabel skips values already present in the product name', () => {
+  assert.equal(stemLengthLabel('Роза «Мондиаль», 50 см', 50), null);
+  assert.equal(stemLengthLabel('Кустовая Роза Жизель 60 см', 60), null);
+  assert.equal(stemLengthLabel('Роза «Мондиаль»', 50), '50 см');
+  assert.equal(stemLengthLabel('Роза', null), null);
 });

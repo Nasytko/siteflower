@@ -12,6 +12,7 @@ import {
 } from '@bouquet-one/contracts';
 import { trackEvent } from '@/lib/analytics';
 import { pluralRu } from '@/lib/cart-labels';
+import { stemLengthLabel } from '@/lib/home-content';
 import { addQuoteToCart, canQuickBuy, productHref, quoteQuickBuy } from '@/lib/quick-buy';
 import { useCartAddedDialog } from './cart-added-dialog';
 import { FavoriteButton } from './favorite-button';
@@ -43,6 +44,7 @@ function RoseCard({ product, eager }: { product: ProductListItemDto; eager: bool
   const [qty, setQtyState] = useState(MIN_STEM_LINE_QUANTITY);
   const [draft, setDraft] = useState(String(MIN_STEM_LINE_QUANTITY));
   const name = product.name?.trim() || 'Роза';
+  const stemMeta = stemLengthLabel(name, product.stemLengthCm);
   const quote = quoteQuickBuy(product, qty, 'none');
   const quickBuy = quote != null && canQuickBuy(product);
   const href = `/products/${product.slug}`;
@@ -98,13 +100,11 @@ function RoseCard({ product, eager }: { product: ProductListItemDto; eager: bool
         <h3 className="sf-pc__name">
           <Link href={href}>{name}</Link>
         </h3>
-        {product.stemLengthCm ? (
-          <p className="sf-pc__meta">Стебель {product.stemLengthCm} см</p>
-        ) : null}
+        {stemMeta ? <p className="sf-pc__meta">{stemMeta}</p> : null}
 
         {quote ? (
           <>
-            <p className="sf-pc__price">
+            <p className="sf-pc__price sf-pc__price--unit">
               <strong>{money(quote.unitMinor)}</strong>
               <span>/ ветка</span>
               {wasUnit ? <s>{money(wasUnit)}</s> : null}
@@ -155,10 +155,7 @@ function RoseCard({ product, eager }: { product: ProductListItemDto; eager: bool
                   </button>
                 </div>
                 <p className="sf-pc__total" aria-live="polite">
-                  {rosesLabel(quote.qty)} — <strong>{money(quote.lineTotalMinor)}</strong>
-                  {quote.decorNames.length > 0 ? (
-                    <span> с учётом: {quote.decorNames.join(', ')}</span>
-                  ) : null}
+                  Итого за {rosesLabel(quote.qty)}: <strong>{money(quote.lineTotalMinor)}</strong>
                 </p>
               </>
             ) : (

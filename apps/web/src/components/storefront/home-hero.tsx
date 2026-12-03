@@ -13,7 +13,7 @@ type Props = {
   telHref: string | null;
 };
 
-/** Static hero: one photo, one message, no slider. */
+/** Compact static hero: one photo, SEO H1, commercial CTAs. */
 export function HomeHero({ h1, city, imageUrl, productsAnchor, telegramUrl, telHref }: Props) {
   return (
     <section className="sf-hh" aria-labelledby="home-h1">
@@ -24,9 +24,7 @@ export function HomeHero({ h1, city, imageUrl, productsAnchor, telegramUrl, telH
             {h1}
           </h1>
           <p className="sf-hh__lead">
-            Розы поштучно — от {MIN_STEM_LINE_QUANTITY} штук и готовые букеты. Бесплатная
-            доставка по {city} ежедневно с 9:00 до 21:00, ближайшая —
-            от 1 часа после подтверждения заказа.
+            Розы от {MIN_STEM_LINE_QUANTITY} штук и готовые букеты. Бесплатная доставка по {city}.
           </p>
           <div className="sf-hh__actions">
             <ScrollToLink targetId={productsAnchor} className="sf-btn sf-btn--primary">
@@ -49,7 +47,7 @@ export function HomeHero({ h1, city, imageUrl, productsAnchor, telegramUrl, telH
                 track={{ event: 'contact_click', payload: { channel: 'phone', placement: 'hero' } }}
               >
                 <PhoneIcon />
-                Позвонить флористу
+                Позвонить нам
               </TrackedLink>
             ) : null}
           </div>
@@ -61,7 +59,7 @@ export function HomeHero({ h1, city, imageUrl, productsAnchor, telegramUrl, telH
             fill
             priority
             fetchPriority="high"
-            sizes="(max-width: 767px) 100vw, (max-width: 1199px) 45vw, 600px"
+            sizes="(max-width: 767px) 100vw, (max-width: 1199px) 42vw, 420px"
             className="object-cover"
           />
         </div>

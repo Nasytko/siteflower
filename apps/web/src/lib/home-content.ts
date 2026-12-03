@@ -7,15 +7,26 @@ import { MIN_STEM_LINE_QUANTITY, type ProductListItemDto } from '@bouquet-one/co
 export const HOME_ROSES_LIMIT = 5;
 export const HOME_BOUQUETS_LIMIT = 6;
 
-export type HomePerkId = 'nearby' | 'photo' | 'payment' | 'help';
+export type HomePerkId = 'delivery' | 'photo' | 'payment';
 
-/** Benefits strip — delivery terms live in the hero, so they are not repeated here. */
+/** Compact benefits under the hero — only verified storefront terms. */
 export const HOME_PERKS: ReadonlyArray<{ id: HomePerkId; title: string; text: string }> = [
-  { id: 'nearby', title: 'Ближайшие города', text: 'Доставка по согласованию' },
-  { id: 'photo', title: 'Фото букета', text: 'Пришлём перед отправкой' },
-  { id: 'payment', title: 'Оплата', text: 'Наличными или через ЕРИП' },
-  { id: 'help', title: 'Помощь с выбором', text: 'Подскажем по телефону' },
+  { id: 'delivery', title: 'Бесплатная доставка', text: 'По Гродно' },
+  { id: 'photo', title: 'Фото перед отправкой', text: 'Пришлём по запросу' },
+  { id: 'payment', title: 'Оплата', text: 'Наличными или ЕРИП' },
 ];
+
+/** Stem length for rose cards — omit when the name already contains it. */
+export function stemLengthLabel(
+  name: string,
+  stemLengthCm: number | null | undefined,
+): string | null {
+  if (stemLengthCm == null) return null;
+  const label = `${stemLengthCm} см`;
+  const lower = name.toLowerCase();
+  if (lower.includes(label) || lower.includes(String(stemLengthCm))) return null;
+  return label;
+}
 
 export const HOME_FAQ: ReadonlyArray<{ question: string; answer: string }> = [
   {
