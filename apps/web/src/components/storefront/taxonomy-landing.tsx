@@ -1,8 +1,8 @@
-import Link from 'next/link';
 import type { Metadata } from 'next';
 import { notFound, permanentRedirect } from 'next/navigation';
 import type { TaxonomyLandingKind } from '@bouquet-one/contracts';
 import { Breadcrumbs } from '@/components/storefront/breadcrumbs';
+import { CatalogEmptyState } from '@/components/storefront/catalog-empty-state';
 import { CatalogPager } from '@/components/storefront/catalog-filters';
 import {
   KatalogFiltersPanel,
@@ -21,12 +21,14 @@ import {
 } from '@/lib/katalog-search-params';
 import {
   EMPTY_PRODUCT_PAGE,
+  getStorefrontSettings,
   getTaxonomy,
   listCategoryFilters,
   listProducts,
   PublicApiError,
 } from '@/lib/public-api';
 import { buildPageMetadata } from '@/lib/seo/metadata';
+import { telHref as toTelHref } from '@/lib/smart-nav';
 
 const BOUQUETS_SLUG = 'bouquets';
 
@@ -155,7 +157,10 @@ export async function TaxonomyLandingPage({
     throw error;
   }
 
-  const filters = await listCategoryFilters(BOUQUETS_SLUG).catch(() => []);
+  const [filters, settings] = await Promise.all([
+    listCategoryFilters(BOUQUETS_SLUG).catch(() => []),
+    getStorefrontSettings().catch(() => null),
+  ]);
   const rawState = parseKatalogSearchParams(searchParams);
   const gated = gateKatalogSearchState(
     rawState,
@@ -166,6 +171,9 @@ export async function TaxonomyLandingPage({
   const products = await listProducts(listParams).catch(() => EMPTY_PRODUCT_PAGE);
   const totalPages =
     products.pageSize > 0 ? Math.max(1, Math.ceil(products.total / products.pageSize)) : 1;
+  const telegramUrl = settings?.telegramUrl?.trim() || null;
+  const phoneHref = toTelHref(settings?.phone ?? null);
+  const filtersBeyondLock = katalogHasFiltersBeyondLock(state, lock);
 
   const taxonomyRoute = {
     pathPrefix: meta.pathPrefix,
@@ -174,7 +182,6 @@ export async function TaxonomyLandingPage({
   } as const;
   const clearHref = `${meta.pathPrefix}/${encodeURIComponent(taxonomy.slug)}`;
   const hiddenFilterKeys = [lock.kind] as const;
-  const hasFilters = filters.length > 0;
   const prevHref =
     state.page > 1
       ? taxonomyKatalogHref(meta.pathPrefix, taxonomy.slug, lock, state, {
@@ -206,23 +213,19 @@ export async function TaxonomyLandingPage({
         ) : null}
       </header>
 
-      <div className={hasFilters ? 'sf-catalog-layout' : undefined}>
-        {hasFilters ? (
-          <aside className="sf-catalog-aside">
-            <KatalogFiltersPanel
-              categorySlug={BOUQUETS_SLUG}
-              state={state}
-              total={products.total}
-              filters={filters}
-              listingKind="BOUQUETS"
-              hideToolbar
-              taxonomyRoute={taxonomyRoute}
-              clearHref={clearHref}
-              hiddenFilterKeys={hiddenFilterKeys}
-              ignoreActiveKeys={hiddenFilterKeys}
-            />
-          </aside>
-        ) : null}
+      <div className="sf-catalog-stack">
+        <KatalogFiltersPanel
+          categorySlug={BOUQUETS_SLUG}
+          state={state}
+          total={products.total}
+          filters={filters}
+          listingKind="BOUQUETS"
+          hideToolbar
+          taxonomyRoute={taxonomyRoute}
+          clearHref={clearHref}
+          hiddenFilterKeys={hiddenFilterKeys}
+          ignoreActiveKeys={hiddenFilterKeys}
+        />
 
         <div className="sf-catalog-main">
           <KatalogToolbar
@@ -234,22 +237,12 @@ export async function TaxonomyLandingPage({
           />
 
           {products.items.length === 0 ? (
-            <div className="sf-panel flex flex-col items-center gap-3 px-6 py-14 text-center">
-              <p className="sf-h2">Пока здесь нет букетов</p>
-              <p className="sf-body max-w-md text-muted">
-                Витрина обновляется каждый день — загляните в полный каталог или сбросьте фильтры.
-              </p>
-              <div className="mt-2 flex flex-wrap justify-center gap-3">
-                {katalogHasFiltersBeyondLock(state, lock) ? (
-                  <Link href={clearHref} className="sf-cta">
-                    Сбросить фильтры
-                  </Link>
-                ) : null}
-                <Link href="/catalog/bouquets" className="sf-cta">
-                  Все букеты
-                </Link>
-              </div>
-            </div>
+            <CatalogEmptyState
+              filtered={filtersBeyondLock}
+              clearHref={filtersBeyondLock ? clearHref : null}
+              telegramUrl={telegramUrl}
+              telHref={phoneHref}
+            />
           ) : (
             <ProductGrid products={products.items} />
           )}

@@ -2,6 +2,7 @@ import Link from 'next/link';
 import type { Metadata } from 'next';
 import { notFound, permanentRedirect } from 'next/navigation';
 import { Breadcrumbs } from '@/components/storefront/breadcrumbs';
+import { CatalogEmptyState } from '@/components/storefront/catalog-empty-state';
 import { CatalogPager } from '@/components/storefront/catalog-filters';
 import {
   KatalogFiltersPanel,
@@ -12,6 +13,7 @@ import { RoseBouquetBuilder } from '@/components/storefront/rose-bouquet-builder
 import {
   gateKatalogSearchState,
   katalogCanonicalPath,
+  katalogHasActiveFilters,
   katalogHref,
   katalogIsFilteredOrSorted,
   katalogStateToListParams,
@@ -20,12 +22,14 @@ import {
 import {
   EMPTY_PRODUCT_PAGE,
   getCatalogCategory,
+  getStorefrontSettings,
   listCatalogCategoryTree,
   listCategoryFilters,
   listProducts,
   PublicApiError,
 } from '@/lib/public-api';
 import { buildPageMetadata } from '@/lib/seo/metadata';
+import { telHref as toTelHref } from '@/lib/smart-nav';
 import { categoryNavHref, findCategoryInTree } from '@/lib/storefront-nav';
 
 const ROSES_SLUGS = new Set(['roses', 'rozy']);
@@ -119,7 +123,10 @@ export default async function KatalogCategoryPage({
   const childCategories = located?.node.children?.filter((c) => c.visibility === 'VISIBLE') ?? [];
   const ancestors = located?.ancestors ?? [];
 
-  const filters = await listCategoryFilters(slug).catch(() => []);
+  const [filters, settings] = await Promise.all([
+    listCategoryFilters(slug).catch(() => []),
+    getStorefrontSettings().catch(() => null),
+  ]);
   const state = gateKatalogSearchState(
     rawState,
     filters.map((row) => row.key),
@@ -129,6 +136,9 @@ export default async function KatalogCategoryPage({
     ? { categorySlug: slug, pageSize: ROSES_BUILDER_PAGE_SIZE }
     : katalogStateToListParams(slug, state);
   const products = await listProducts(listParams).catch(() => EMPTY_PRODUCT_PAGE);
+  const telegramUrl = settings?.telegramUrl?.trim() || null;
+  const phoneHref = toTelHref(settings?.phone ?? null);
+  const filtersActive = katalogHasActiveFilters(state);
 
   const totalPages =
     products.pageSize > 0 ? Math.max(1, Math.ceil(products.total / products.pageSize)) : 1;
@@ -139,7 +149,6 @@ export default async function KatalogCategoryPage({
   }
   breadcrumbItems.push({ name: category.name });
 
-  const hasFilters = filters.length > 0;
   const readyRoseBouquets = isRosesCatalog
     ? products.items.filter((item) => item.productKind !== 'STEM')
     : [];
@@ -179,45 +188,44 @@ export default async function KatalogCategoryPage({
           ) : null}
         </>
       ) : (
-        <div className={hasFilters ? 'sf-catalog-layout' : undefined}>
-          {hasFilters ? (
-            <aside className="sf-catalog-aside">
-              <KatalogFiltersPanel
-                categorySlug={slug}
-                state={state}
-                total={products.total}
-                filters={filters}
-                listingKind={category.listingKind}
-                hideToolbar
-              />
-            </aside>
-          ) : null}
+        <div className="sf-catalog-stack">
+          <KatalogFiltersPanel
+            categorySlug={slug}
+            state={state}
+            total={products.total}
+            filters={filters}
+            listingKind={category.listingKind}
+            hideToolbar
+          />
 
-          <div className="sf-catalog-main">
-            <KatalogToolbar
-              categorySlug={slug}
-              state={state}
-              total={products.total}
-              listingKind={category.listingKind}
+          <KatalogToolbar
+            categorySlug={slug}
+            state={state}
+            total={products.total}
+            listingKind={category.listingKind}
+          />
+
+          {products.items.length === 0 ? (
+            <CatalogEmptyState
+              filtered={filtersActive}
+              clearHref={filtersActive ? `/catalog/${encodeURIComponent(slug)}` : null}
+              telegramUrl={telegramUrl}
+              telHref={phoneHref}
             />
+          ) : (
+            <ProductGrid products={products.items} />
+          )}
 
-            {products.items.length === 0 ? (
-              <p className="sf-body text-muted">По выбранным фильтрам ничего не найдено.</p>
-            ) : (
-              <ProductGrid products={products.items} />
-            )}
-
-            <CatalogPager
-              page={state.page}
-              totalPages={totalPages}
-              prevHref={
-                state.page > 1 ? katalogHref(slug, state, { page: state.page - 1 }) : null
-              }
-              nextHref={
-                state.page < totalPages ? katalogHref(slug, state, { page: state.page + 1 }) : null
-              }
-            />
-          </div>
+          <CatalogPager
+            page={state.page}
+            totalPages={totalPages}
+            prevHref={
+              state.page > 1 ? katalogHref(slug, state, { page: state.page - 1 }) : null
+            }
+            nextHref={
+              state.page < totalPages ? katalogHref(slug, state, { page: state.page + 1 }) : null
+            }
+          />
         </div>
       )}
     </main>

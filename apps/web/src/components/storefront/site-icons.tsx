@@ -150,6 +150,14 @@ export function CatalogIcon({ className = 'sf-icon' }: IconProps) {
   );
 }
 
+export function ArrowOutIcon({ className = 'sf-icon' }: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" className={className} {...stroke}>
+      <path d="M7 17 17 7M9 7h8v8" />
+    </svg>
+  );
+}
+
 export function CartGlyph({ className = 'sf-icon' }: IconProps) {
   return (
     <svg viewBox="0 0 24 24" className={className} {...stroke} strokeWidth={1.8}>
