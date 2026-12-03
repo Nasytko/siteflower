@@ -9,9 +9,24 @@ import type { CommercialAvailability, ProductKind } from './catalog';
 export const MAX_LINE_QUANTITY = 20;
 /** STEM lines are stems inside one bouquet (e.g. 51 roses). */
 export const MAX_STEM_LINE_QUANTITY = 101;
+/** Roses are sold from 3 stems per bouquet. */
+export const MIN_STEM_LINE_QUANTITY = 3;
 
 export function maxLineQuantity(productKind: ProductKind | null | undefined): number {
   return productKind === 'STEM' ? MAX_STEM_LINE_QUANTITY : MAX_LINE_QUANTITY;
+}
+
+export function minLineQuantity(productKind: ProductKind | null | undefined): number {
+  return productKind === 'STEM' ? MIN_STEM_LINE_QUANTITY : 1;
+}
+
+/** Clamp a requested quantity into the allowed range for the product kind. */
+export function clampLineQuantity(
+  productKind: ProductKind | null | undefined,
+  quantity: number,
+): number {
+  const n = Number.isFinite(quantity) ? Math.trunc(quantity) : 0;
+  return Math.min(maxLineQuantity(productKind), Math.max(minLineQuantity(productKind), n));
 }
 
 export const FULFILLMENT_TYPES = ['DELIVERY', 'PICKUP'] as const;

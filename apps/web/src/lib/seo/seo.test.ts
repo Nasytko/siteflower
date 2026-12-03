@@ -7,9 +7,43 @@ import {
   resolveHomepageSeo,
 } from '@bouquet-one/contracts';
 import { absoluteUrl } from './site-url';
-import { buildWebSiteJsonLd, serializeJsonLd } from './json-ld';
+import {
+  buildFaqJsonLd,
+  buildOrganizationJsonLd,
+  buildWebSiteJsonLd,
+  schemaOpeningHours,
+  serializeJsonLd,
+} from './json-ld';
 import { getIndexingPolicy } from './indexing';
 import { withBrandTitle } from './metadata';
+
+test('schemaOpeningHours normalizes «9:00–21:00» and drops unknown formats', () => {
+  assert.equal(schemaOpeningHours('9:00–21:00'), 'Mo-Su 09:00-21:00');
+  assert.equal(schemaOpeningHours('09:00 - 21:30'), 'Mo-Su 09:00-21:30');
+  assert.equal(schemaOpeningHours('по договорённости'), null);
+  assert.equal(schemaOpeningHours(null), null);
+});
+
+test('Florist JSON-LD keeps real profiles only and has no rating', () => {
+  const ld = buildOrganizationJsonLd({
+    name: 'BUKET №1',
+    url: 'https://example.by',
+    workingHours: '9:00–21:00',
+    sameAs: ['https://www.instagram.com/buket_n1/', null, ''],
+  });
+  assert.equal(ld['@type'], 'Florist');
+  assert.equal(ld.openingHours, 'Mo-Su 09:00-21:00');
+  assert.deepEqual(ld.sameAs, ['https://www.instagram.com/buket_n1/']);
+  assert.equal('aggregateRating' in ld, false);
+});
+
+test('FAQ JSON-LD maps questions to accepted answers', () => {
+  const ld = buildFaqJsonLd([{ question: 'Q?', answer: 'A.' }]);
+  assert.equal(ld['@type'], 'FAQPage');
+  assert.deepEqual(ld.mainEntity, [
+    { '@type': 'Question', name: 'Q?', acceptedAnswer: { '@type': 'Answer', text: 'A.' } },
+  ]);
+});
 
 test('absoluteUrl joins site origin and path', () => {
   process.env.NEXT_PUBLIC_SITE_URL = 'http://localhost:3000';

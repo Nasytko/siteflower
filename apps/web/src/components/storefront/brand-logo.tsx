@@ -1,8 +1,10 @@
 import Link from 'next/link';
 
 type Props = {
-  /** Smaller lockup for sticky header / dense chrome. */
+  /** Smaller lockup for dense chrome. */
   compact?: boolean;
+  /** `light` — white text on the brand-green menu and footer. */
+  tone?: 'default' | 'light';
   className?: string;
   /** Defaults to storefront home. */
   href?: string;
@@ -17,13 +19,18 @@ const MARK_DISPLAY_COMPACT = 28;
 /**
  * Brand lockup: green flower tile + «BUKET №1» with a short line under the name.
  */
-export function BrandLogo({ compact = false, className, href = '/' }: Props) {
+export function BrandLogo({ compact = false, tone = 'default', className, href = '/' }: Props) {
   const markPx = compact ? MARK_DISPLAY_COMPACT : MARK_DISPLAY;
 
   return (
     <Link
       href={href}
-      className={['sf-brand-logo', compact ? 'sf-brand-logo--compact' : null, className]
+      className={[
+        'sf-brand-logo',
+        compact ? 'sf-brand-logo--compact' : null,
+        tone === 'light' ? 'sf-brand-logo--light' : null,
+        className,
+      ]
         .filter(Boolean)
         .join(' ')}
       aria-label="BUKET №1 — на главную"

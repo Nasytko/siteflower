@@ -1,4 +1,5 @@
 import {
+  clampLineQuantity,
   maxLineQuantity,
   type ProductListItemDto,
   type ProductOptionGroupDto,
@@ -103,7 +104,7 @@ export function quoteQuickBuy(
   } catch {
     return null;
   }
-  const safeQty = Math.min(maxLineQuantity(product.productKind), Math.max(1, Math.trunc(qty)));
+  const safeQty = clampLineQuantity(product.productKind, qty);
   const groups = (product.optionGroups ?? []).filter((group) =>
     group.values.some((value) => value.active),
   );

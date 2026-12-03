@@ -19,6 +19,7 @@ import {
   computeLinePriceMinor,
   formatPriceFromMinor,
   maxLineQuantity,
+  minLineQuantity,
 } from '@bouquet-one/contracts';
 import { isEffectivelyPublished } from '../catalog/catalog.logic';
 
@@ -166,13 +167,17 @@ export function validateCartLines(input: {
 
     const { product, variant } = resolved;
 
+    const lineMin = minLineQuantity(product.productKind);
     const lineMax = maxLineQuantity(product.productKind);
-    if (line.quantity > lineMax) {
+    if (line.quantity < lineMin || line.quantity > lineMax) {
       issues.push({
         code: 'QUANTITY_INVALID',
         productId: product.id,
         variantId: variant.id,
-        message: `Количество должно быть от 1 до ${lineMax}`,
+        message:
+          product.productKind === 'STEM' && line.quantity < lineMin
+            ? `«${product.name}»: минимальный заказ — ${lineMin} шт.`
+            : `Количество должно быть от ${lineMin} до ${lineMax}`,
       });
       continue;
     }

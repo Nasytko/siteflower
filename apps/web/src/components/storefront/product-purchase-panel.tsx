@@ -14,7 +14,9 @@ import {
   addToCart,
   CARD_MESSAGE_MAX,
   cartLineKey,
+  clampLineQuantity,
   maxLineQuantity,
+  minLineQuantity,
   readCardDraft,
   readCart,
   writeCart,
@@ -111,7 +113,7 @@ export function ProductPurchaseProvider({
     [product.variants],
   );
   const [selectedId, setSelectedId] = useState(sorted[0]?.id ?? '');
-  const [qty, setQty] = useState(1);
+  const [qty, setQty] = useState(() => minLineQuantity(product.productKind));
   const [feedback, setFeedback] = useState<string | null>(null);
   const { showAdded } = useCartAddedDialog();
   const [cartCount, setCartCount] = useState(0);
@@ -176,7 +178,7 @@ export function ProductPurchaseProvider({
     const params = new URLSearchParams(window.location.search);
     const qtyParam = Number.parseInt(params.get('qty') ?? '', 10);
     if (Number.isInteger(qtyParam) && qtyParam > 0) {
-      setQty(Math.min(maxLineQuantity(product.productKind), qtyParam));
+      setQty(clampLineQuantity(product.productKind, qtyParam));
     }
     const optIds = params.getAll('opt').flatMap((raw) => raw.split(',')).filter(Boolean);
     if (optIds.length > 0) {
@@ -313,7 +315,7 @@ export function ProductPurchaseProvider({
     selected,
     setSelectedId,
     qty,
-    setQty: (n) => setQty(Math.min(maxLineQuantity(product.productKind), Math.max(1, n))),
+    setQty: (n) => setQty(clampLineQuantity(product.productKind, n)),
     optionGroups,
     selectedByGroup,
     toggleOptionValue,
@@ -662,7 +664,7 @@ function QtyStepper({
       <button
         type="button"
         aria-label="Меньше"
-        disabled={disabled || qty <= 1}
+        disabled={disabled || qty <= minLineQuantity(stemMode ? 'STEM' : undefined)}
         onClick={() => setQty(qty - 1)}
       >
         −

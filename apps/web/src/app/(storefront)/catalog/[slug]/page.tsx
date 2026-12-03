@@ -170,7 +170,7 @@ export default async function KatalogCategoryPage({
 
       {isRosesCatalog ? (
         <>
-          <RoseBouquetBuilder variant="catalog" products={products.items} />
+          <RoseBouquetBuilder products={products.items} />
           {readyRoseBouquets.length > 0 ? (
             <section className="mt-10">
               <h2 className="sf-h2 mb-4">Готовые букеты из роз</h2>

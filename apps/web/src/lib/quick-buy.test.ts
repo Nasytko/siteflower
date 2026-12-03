@@ -109,9 +109,10 @@ test('quote: missing decor is flagged, required group is auto-filled', () => {
   assert.equal(quote?.lineTotalMinor, 450n * 5n + 1000n);
 });
 
-test('quote: stem qty is clamped to the STEM line cap', () => {
+test('quote: stem qty is clamped to the STEM range 3…101', () => {
   assert.equal(quoteQuickBuy(rose(), 500, 'none')?.qty, 101);
-  assert.equal(quoteQuickBuy(rose(), 0, 'none')?.qty, 1);
+  assert.equal(quoteQuickBuy(rose(), 0, 'none')?.qty, 3);
+  assert.equal(quoteQuickBuy(rose(), 2, 'none')?.qty, 3);
 });
 
 test('decor kinds: ribbon is the default when offered', () => {

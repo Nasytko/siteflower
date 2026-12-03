@@ -2027,6 +2027,8 @@ export type ProductListItemDto = {
   family: { id: string; name: string } | null;
   /** Presentation helper for storefront cards. */
   cardSubtitle: string | null;
+  /** Roses (STEM) only: stem length from the composition FlowerItem. */
+  stemLengthCm?: number | null;
   price: PriceRangeDto | null;
   promotion: ProductPromotionPublicDto | null;
   /** Cheapest active variant for quick-add (effective promotional price). */

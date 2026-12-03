@@ -2,9 +2,22 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
   allowedOrderTransitions,
+  clampLineQuantity,
   isOrderTransitionAllowed,
+  minLineQuantity,
   orderStatusLabel,
 } from './orders';
+
+test('roses (STEM) start at 3 stems; other kinds at 1', () => {
+  assert.equal(minLineQuantity('STEM'), 3);
+  assert.equal(minLineQuantity('BOUQUET'), 1);
+  assert.equal(minLineQuantity(undefined), 1);
+  assert.equal(clampLineQuantity('STEM', 1), 3);
+  assert.equal(clampLineQuantity('STEM', 500), 101);
+  assert.equal(clampLineQuantity('BOUQUET', 0), 1);
+  assert.equal(clampLineQuantity('BOUQUET', 25), 20);
+  assert.equal(clampLineQuantity('STEM', Number.NaN), 3);
+});
 
 test('delivery status path includes DELIVERING then COMPLETED', () => {
   assert.deepEqual(allowedOrderTransitions('RECEIVED', 'DELIVERY'), [

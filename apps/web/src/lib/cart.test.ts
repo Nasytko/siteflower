@@ -74,6 +74,20 @@ test('quantity capped at 20', () => {
   assert.equal(cart.items[0]?.quantity, 20);
 });
 
+test('roses (STEM) never drop below 3 stems in the cart', () => {
+  let cart = addToCart(emptyCart(), {
+    productId: 'r1',
+    variantId: 'rv1',
+    quantity: 1,
+    productKind: 'STEM',
+  });
+  assert.equal(cart.items[0]?.quantity, 3);
+  cart = setCartQuantity(cart, cartLineKey(cart.items[0]!), 2);
+  assert.equal(cart.items[0]?.quantity, 3);
+  cart = setCartQuantity(cart, cartLineKey(cart.items[0]!), 0);
+  assert.equal(cart.items.length, 0);
+});
+
 test('setCartQuantity removes at zero', () => {
   let cart = addToCart(emptyCart(), {
     productId: 'p1',

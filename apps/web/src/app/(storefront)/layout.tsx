@@ -4,10 +4,16 @@ import { FavoritesProvider } from '@/components/storefront/favorites-provider';
 import { MobileCallChip } from '@/components/storefront/mobile-call-chip';
 import { StorefrontFooter } from '@/components/storefront/footer';
 import { StorefrontHeader } from '@/components/storefront/header';
+import type { SiteContacts } from '@/components/storefront/site-menu';
 import { getFixedLegalSeller } from '@/lib/legal-content';
 import { hasActivePromotions } from '@/lib/public-api';
 import { getFixedStorefrontSettings } from '@/lib/storefront-content';
-import { buildSmartPrimaryNav, shortShopAddress, yandexMapsHref } from '@/lib/smart-nav';
+import {
+  buildSmartPrimaryNav,
+  shortShopAddress,
+  telHref,
+  yandexMapsHref,
+} from '@/lib/smart-nav';
 import { HOMEPAGE_BRAND_ALTERNATE_NAMES } from '@bouquet-one/contracts';
 import { buildOrganizationJsonLd, serializeJsonLd } from '@/lib/seo/json-ld';
 import { getSiteUrl } from '@/lib/seo/site-url';
@@ -21,8 +27,15 @@ export default async function StorefrontLayout({ children }: { children: ReactNo
   const promotionsLive = await hasActivePromotions();
   const navItems = buildSmartPrimaryNav({ hasPromotions: promotionsLive });
 
-  const addressLabel = shortShopAddress(settings.address) ?? settings.city;
-  const mapsHref = settings.address ? yandexMapsHref(settings.address) : null;
+  const contacts: SiteContacts = {
+    phone: settings.phone,
+    telHref: telHref(settings.phone),
+    address: settings.address,
+    mapsHref: settings.address ? yandexMapsHref(settings.address) : null,
+    workingHours: settings.workingHours,
+    telegramUrl: settings.telegramUrl,
+    instagramUrl: settings.instagramUrl,
+  };
 
   const orgLd = buildOrganizationJsonLd({
     name: settings.brandName,
@@ -33,33 +46,32 @@ export default async function StorefrontLayout({ children }: { children: ReactNo
     address: settings.address,
     city: settings.city,
     workingHours: settings.workingHours,
+    sameAs: [settings.instagramUrl, settings.telegramUrl],
   });
 
   return (
     <FavoritesProvider>
       <CartAddedDialogProvider>
-      <div data-area="storefront" className="flex min-h-screen flex-col bg-background text-foreground">
-        <StorefrontHeader
-          brandName={settings.brandName}
-          city={settings.city}
-          addressLabel={addressLabel}
-          mapsHref={mapsHref}
-          phone={settings.phone}
-          workingHours={settings.workingHours}
-          navItems={navItems}
-        />
-        <div className="flex-1">{children}</div>
-        <StorefrontFooter
-          settings={settings}
-          seller={seller}
-          showPromotions={promotionsLive}
-        />
-        {settings.phone ? <MobileCallChip phone={settings.phone} /> : null}
-        <script
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: serializeJsonLd(orgLd) }}
-        />
-      </div>
+        <div data-area="storefront" className="flex min-h-screen flex-col bg-background text-foreground">
+          <StorefrontHeader
+            addressLabel={shortShopAddress(settings.address) ?? settings.city}
+            contacts={contacts}
+            navItems={navItems}
+          />
+          <div className="flex-1">{children}</div>
+          <StorefrontFooter
+            brandName={settings.brandName}
+            aboutSummary={settings.aboutSummary}
+            contacts={contacts}
+            seller={seller}
+            showPromotions={promotionsLive}
+          />
+          {settings.phone ? <MobileCallChip phone={settings.phone} /> : null}
+          <script
+            type="application/ld+json"
+            dangerouslySetInnerHTML={{ __html: serializeJsonLd(orgLd) }}
+          />
+        </div>
       </CartAddedDialogProvider>
     </FavoritesProvider>
   );

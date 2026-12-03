@@ -6,7 +6,9 @@ import { useMemo, useState } from 'react';
 import {
   HOME_BUDGET_BANDS,
   MAX_STEM_LINE_QUANTITY,
+  MIN_STEM_LINE_QUANTITY,
   ROSE_QTY_CHIPS,
+  clampLineQuantity,
   formatPriceFromMinor,
   priceInBudgetBand,
   type HomeBudgetBandId,
@@ -27,16 +29,10 @@ import {
   type QuickQuote,
 } from '@/lib/quick-buy';
 import { useCartAddedDialog } from './cart-added-dialog';
-import { HomeSectionHead } from './home-section-head';
+import { CartGlyph } from './site-icons';
 
 type Props = {
   products: ProductListItemDto[];
-  /** `home` — titled shelf with a card limit; `catalog` — full roses page. */
-  variant?: 'home' | 'catalog';
-  title?: string;
-  subtitle?: string | null;
-  viewAllHref?: string;
-  limit?: number;
 };
 
 type FacetOption = { slug: string; name: string };
@@ -59,17 +55,11 @@ function money(minor: bigint): string {
 
 function clampQty(n: number): number {
   if (!Number.isFinite(n)) return DEFAULT_QTY;
-  return Math.min(MAX_STEM_LINE_QUANTITY, Math.max(1, Math.trunc(n)));
+  return clampLineQuantity('STEM', n);
 }
 
-export function RoseBouquetBuilder({
-  products,
-  variant = 'home',
-  title = 'Розы',
-  subtitle = null,
-  viewAllHref = '/catalog/roses',
-  limit,
-}: Props) {
+/** Roses catalog page: quantity, decor and budget filters with live totals. */
+export function RoseBouquetBuilder({ products }: Props) {
   const stems = useMemo(
     () => products.filter((product) => product.productKind === 'STEM'),
     [products],
@@ -134,19 +124,14 @@ export function RoseBouquetBuilder({
     return best > 0 ? { qty: best, label: band.label } : null;
   }, [visible.length, budget, quoted, decor]);
 
-  const shown = limit ? visible.slice(0, limit) : visible;
   const filtersActive = budget !== 'all' || recipient !== 'all';
   const decorSummary = DECOR_SUMMARY[decor];
 
   if (stems.length === 0) return null;
 
   return (
-    <section className={variant === 'home' ? 'sf-home-shelf sf-rb' : 'sf-rb sf-rb--catalog'}>
-      <div className={variant === 'home' ? 'sf-container-wide' : undefined}>
-        {variant === 'home' ? (
-          <HomeSectionHead title={title} href={viewAllHref} subtitle={subtitle} />
-        ) : null}
-
+    <section className="sf-rb sf-rb--catalog">
+      <div>
         <div className="sf-rb__panel" aria-label="Соберите букет из роз">
           <div className="sf-rb__step sf-rb__step--qty">
             <p className="sf-rb__label">
@@ -173,7 +158,7 @@ export function RoseBouquetBuilder({
                 <button
                   type="button"
                   aria-label="Меньше"
-                  disabled={qty <= 1}
+                  disabled={qty <= MIN_STEM_LINE_QUANTITY}
                   onClick={() => setQty(qty - 1)}
                 >
                   −
@@ -203,7 +188,7 @@ export function RoseBouquetBuilder({
             <p className="sf-rb__note">
               {qty % 2 === 0
                 ? 'В подарок обычно дарят нечётное количество'
-                : `Своё число — от 1 до ${MAX_STEM_LINE_QUANTITY}`}
+                : `Своё число — от ${MIN_STEM_LINE_QUANTITY} до ${MAX_STEM_LINE_QUANTITY}`}
             </p>
           </div>
 
@@ -296,7 +281,7 @@ export function RoseBouquetBuilder({
           ) : null}
         </div>
 
-        {shown.length === 0 ? (
+        {visible.length === 0 ? (
           <div className="sf-rb__empty">
             {budgetHint ? (
               <>
@@ -326,21 +311,13 @@ export function RoseBouquetBuilder({
           </div>
         ) : (
           <ul className="sf-rb__grid">
-            {shown.map(({ product, quote }, index) => (
+            {visible.map(({ product, quote }, index) => (
               <li key={product.id}>
                 <RoseCard product={product} quote={quote} priority={index < 2} />
               </li>
             ))}
           </ul>
         )}
-
-        {variant === 'home' && visible.length > shown.length ? (
-          <div className="sf-rb__more">
-            <Link href={viewAllHref} className="sf-home-btn sf-home-btn--light">
-              Все розы ({visible.length}) <span aria-hidden>→</span>
-            </Link>
-          </div>
-        ) : null}
       </div>
     </section>
   );
@@ -441,7 +418,7 @@ function RoseCard({
 
         {quickBuy ? (
           <button type="button" className="sf-rose__buy" onClick={onBuy}>
-            <CartGlyph />
+            <CartGlyph className="sf-cart-glyph" />
             В корзину
           </button>
         ) : (
@@ -451,19 +428,5 @@ function RoseCard({
         )}
       </div>
     </article>
-  );
-}
-
-export function CartGlyph() {
-  return (
-    <svg viewBox="0 0 24 24" className="sf-cart-glyph" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden>
-      <path
-        d="M6 7h15l-1.4 8.2a2 2 0 0 1-2 1.6H9.2a2 2 0 0 1-2-1.6L5.2 4H3"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-      <circle cx="10" cy="20" r="1.2" fill="currentColor" stroke="none" />
-      <circle cx="17" cy="20" r="1.2" fill="currentColor" stroke="none" />
-    </svg>
   );
 }

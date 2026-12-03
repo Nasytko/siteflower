@@ -10,29 +10,28 @@ import {
 } from '@bouquet-one/contracts';
 import type { PrimaryNavItem } from '@/components/storefront/primary-nav';
 
-/** Shop contacts & PDP perk copy — edit in code / redeploy. */
+/**
+ * Shop contacts & PDP perk copy — edit in code / redeploy.
+ * Single source for phone, address, hours, Telegram and Instagram across header,
+ * menu, homepage and footer. `telegramUrl` stays null until the shop provides its
+ * official link — Telegram buttons are hidden while it is empty.
+ */
 export const FIXED_STOREFRONT_SETTINGS: StorefrontSettingsPublicDto = defaultStorefrontSettings();
 
 /** Homepage layout — shelves still load products dynamically by slug. */
 export const FIXED_HOMEPAGE_CONFIG: HomepageConfigDto = defaultHomepageConfig();
 
 /**
- * Flat primary nav — no dropdowns, not editable in admin.
- * Order: Акции → Зима → Розы → Букеты → Подарки → Открытки.
+ * Real photo of the shop for «Наш магазин». Keep null until an actual photo exists —
+ * generated images must not be presented as the shop.
+ */
+export const SHOP_PHOTO_URL: string | null = null;
+
+/**
+ * Catalog links for the side menu — not editable in admin.
+ * Order: Розы → Букеты → Подарки → Открытки → Зима → Акции.
  */
 export const FIXED_PRIMARY_NAV: PrimaryNavItem[] = [
-  {
-    id: 'akcii',
-    label: 'Акции',
-    href: '/akcii',
-    accent: true,
-  },
-  {
-    id: 'winter',
-    label: 'Зимняя коллекция',
-    href: '/zimnyaya-kollekciya',
-    winter: true,
-  },
   {
     id: 'rozy',
     label: 'Розы',
@@ -52,6 +51,17 @@ export const FIXED_PRIMARY_NAV: PrimaryNavItem[] = [
     id: 'otkrytki',
     label: 'Открытки',
     href: '/catalog/otkrytki',
+  },
+  {
+    id: 'winter',
+    label: 'Зимняя коллекция',
+    href: '/zimnyaya-kollekciya',
+  },
+  {
+    id: 'akcii',
+    label: 'Акции',
+    href: '/akcii',
+    accent: true,
   },
 ];
 

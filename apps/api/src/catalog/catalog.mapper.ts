@@ -616,6 +616,7 @@ export function toProductListItemDto(
       originName: displayFlower.originName,
       varietyName: displayFlower.varietyName,
     }),
+    stemLengthCm: product.productKind === 'STEM' ? displayFlower.stemHeightCm : null,
     price: activeVariantPrices(product.currency, product.variants),
     promotion: buildPublicPromotionDto(
       product.currency,

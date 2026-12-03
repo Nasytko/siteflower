@@ -21,6 +21,10 @@ export type AnalyticsEventMap = {
   begin_checkout: { itemCount: number };
   select_fulfillment: { type: string };
   order_created: { orderNumber: string; fulfillmentType: string };
+  menu_open: Record<string, never>;
+  home_choose_bouquet: Record<string, never>;
+  catalog_link: { target: 'roses' | 'bouquets'; placement: string };
+  contact_click: { channel: 'telegram' | 'phone' | 'route'; placement: string };
 };
 
 export type AnalyticsEventName = keyof AnalyticsEventMap;

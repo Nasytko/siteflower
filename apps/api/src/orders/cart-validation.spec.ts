@@ -113,6 +113,46 @@ describe('validateCartLines', () => {
     ).toBe(false);
   });
 
+  it('rejects roses (STEM) below 3 stems; bouquets stay at 1+', () => {
+    const stem = source();
+    stem.product.productKind = 'STEM';
+    for (const quantity of [1, 2]) {
+      const result = validateCartLines({
+        lines: [{ productId: 'p1', variantId: 'v1', quantity }],
+        resolve: () => stem,
+      });
+      expect(result.ok).toBe(false);
+      expect(result.issues[0]?.code).toBe('QUANTITY_INVALID');
+      expect(result.issues[0]?.message).toMatch(/минимальный заказ — 3/);
+    }
+    expect(
+      validateCartLines({
+        lines: [{ productId: 'p1', variantId: 'v1', quantity: 3 }],
+        resolve: () => stem,
+      }).ok,
+    ).toBe(true);
+    expect(
+      validateCartLines({
+        lines: [{ productId: 'p1', variantId: 'v1', quantity: 1 }],
+        resolve: () => source(),
+      }).ok,
+    ).toBe(true);
+  });
+
+  it('merges split STEM lines before the 3-stem minimum check', () => {
+    const stem = source();
+    stem.product.productKind = 'STEM';
+    expect(
+      validateCartLines({
+        lines: [
+          { productId: 'p1', variantId: 'v1', quantity: 2 },
+          { productId: 'p1', variantId: 'v1', quantity: 1 },
+        ],
+        resolve: () => stem,
+      }).ok,
+    ).toBe(true);
+  });
+
   it('allows PREORDER and SEASONAL', () => {
     for (const availability of ['PREORDER', 'SEASONAL'] as const) {
       const result = validateCartLines({

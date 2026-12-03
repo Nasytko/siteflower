@@ -16,7 +16,11 @@ export function buildOrganizationJsonLd(input: {
   city?: string | null;
   alternateName?: string | string[] | null;
   workingHours?: string | null;
+  /** Official profiles; empty values are dropped. */
+  sameAs?: Array<string | null | undefined>;
 }): JsonLd {
+  const sameAs = (input.sameAs ?? []).filter((url): url is string => Boolean(url?.trim()));
+  const openingHours = schemaOpeningHours(input.workingHours);
   return buildJsonLd({
     '@type': 'Florist',
     name: input.name,
@@ -30,9 +34,8 @@ export function buildOrganizationJsonLd(input: {
     url: input.url,
     ...(input.logoUrl ? { logo: input.logoUrl } : {}),
     ...(input.phone ? { telephone: input.phone } : {}),
-    ...(input.workingHours?.trim()
-      ? { openingHours: input.workingHours.trim() }
-      : {}),
+    ...(openingHours ? { openingHours } : {}),
+    ...(sameAs.length > 0 ? { sameAs } : {}),
     address: {
       '@type': 'PostalAddress',
       ...(input.address ? { streetAddress: input.address } : {}),
@@ -40,6 +43,25 @@ export function buildOrganizationJsonLd(input: {
       addressCountry: 'BY',
       postalCode: '230000',
     },
+  });
+}
+
+/** «9:00–21:00» → schema.org «Mo-Su 09:00-21:00»; unknown formats are omitted. */
+export function schemaOpeningHours(raw: string | null | undefined): string | null {
+  const match = raw?.trim().match(/^(\d{1,2})[:.](\d{2})\s*[–—-]\s*(\d{1,2})[:.](\d{2})$/u);
+  if (!match) return null;
+  const [, h1, m1, h2, m2] = match;
+  return `Mo-Su ${h1!.padStart(2, '0')}:${m1}-${h2!.padStart(2, '0')}:${m2}`;
+}
+
+export function buildFaqJsonLd(items: ReadonlyArray<{ question: string; answer: string }>): JsonLd {
+  return buildJsonLd({
+    '@type': 'FAQPage',
+    mainEntity: items.map((item) => ({
+      '@type': 'Question',
+      name: item.question,
+      acceptedAnswer: { '@type': 'Answer', text: item.answer },
+    })),
   });
 }
 

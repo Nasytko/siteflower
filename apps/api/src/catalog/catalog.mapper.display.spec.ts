@@ -120,6 +120,32 @@ describe('productDisplayFlowerAttrs', () => {
 describe('toProductListItemDto composition summary', () => {
   const urlFor = (key: string) => `https://cdn.test/${key}`;
 
+  it('exposes stem length for roses (STEM) only', () => {
+    const component = {
+      id: 'c1',
+      productId: 'p1',
+      flowerItemId: 'fi1',
+      sortOrder: 0,
+      flowerItem: {
+        flowerType: { id: 't1', slug: 'roza', name: 'Роза', compositionClass: 'BLOOM' },
+        flowerVariety: null,
+        flowerForm: null,
+        flowerOrigin: null,
+        stemLengthCm: 70,
+      },
+    };
+    const rose = toProductListItemDto(
+      baseProduct({ productKind: 'STEM', components: [component] } as unknown as Partial<ProductWithRelations>),
+      urlFor,
+    );
+    expect(rose.stemLengthCm).toBe(70);
+    const bouquet = toProductListItemDto(
+      baseProduct({ productKind: 'BOUQUET', components: [component] } as unknown as Partial<ProductWithRelations>),
+      urlFor,
+    );
+    expect(bouquet.stemLengthCm).toBeNull();
+  });
+
   it('maps bouquet types and ignores DECORATIVE without inventing quantities', () => {
     const dto = toProductListItemDto(
       baseProduct({
