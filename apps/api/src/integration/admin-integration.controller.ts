@@ -22,6 +22,7 @@ import { RequirePermissions } from '../auth/decorators';
 import { CurrentAdmin, type AuthenticatedAdmin } from '../auth/current-admin.decorator';
 import { AuditService } from '../audit/audit.service';
 import { getRequestId } from '../common/middleware/request-id.middleware';
+import { SINGLETON_AUDIT_ENTITY_ID } from '../common/singleton-audit.util';
 import { PrismaService } from '../database/prisma.service';
 import { IntegrationConfigService } from './config';
 import { DeliveryClient } from './delivery.client';
@@ -257,8 +258,8 @@ export class AdminIntegrationController {
       actorAdminUserId: admin.id,
       action: body.enabled ? 'INTEGRATION_ENABLED' : 'INTEGRATION_DISABLED',
       entityType: 'IntegrationRuntimeSettings',
-      entityId: '1',
-      metadata: { paused: runtime.paused },
+      entityId: SINGLETON_AUDIT_ENTITY_ID,
+      metadata: { paused: runtime.paused, singletonId: 1 },
       requestId: getRequestId(req),
     });
     return {

@@ -19,6 +19,7 @@ import { optionalPublicMediaUrl } from '../common/public-media-url.util';
 import { AppConfigService } from '../config/app-config.service';
 import { PrismaService } from '../database/prisma.service';
 import type { ActorContext } from '../common/actor.util';
+import { SINGLETON_AUDIT_ENTITY_ID } from '../common/singleton-audit.util';
 import { StorefrontRevalidateService } from './storefront-revalidate.service';
 
 const SINGLETON_ID = 1;
@@ -266,8 +267,8 @@ export class HomepageConfigService {
             actorAdminUserId: actor.actorId,
             action: 'HOMEPAGE_CONFIG_UPDATED',
             entityType: 'HomepageConfig',
-            entityId: String(SINGLETON_ID),
-            metadata,
+            entityId: SINGLETON_AUDIT_ENTITY_ID,
+            metadata: { ...metadata, singletonId: SINGLETON_ID },
             requestId: actor.requestId,
             ipHash: hashIp(actor.ip, this.appConfig.sessionHmacSecret),
             userAgent: actor.userAgent,

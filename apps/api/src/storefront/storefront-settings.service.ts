@@ -12,6 +12,7 @@ import { optionalPublicMediaUrl } from '../common/public-media-url.util';
 import { AppConfigService } from '../config/app-config.service';
 import { PrismaService } from '../database/prisma.service';
 import type { ActorContext } from '../common/actor.util';
+import { SINGLETON_AUDIT_ENTITY_ID } from '../common/singleton-audit.util';
 import { StorefrontRevalidateService } from './storefront-revalidate.service';
 
 const SINGLETON_ID = 1;
@@ -100,8 +101,8 @@ export class StorefrontSettingsService {
           actorAdminUserId: actor.actorId,
           action: 'STOREFRONT_SETTINGS_UPDATED',
           entityType: 'StorefrontSettings',
-          entityId: String(SINGLETON_ID),
-          metadata: { fields: Object.keys(data) },
+          entityId: SINGLETON_AUDIT_ENTITY_ID,
+          metadata: { fields: Object.keys(data), singletonId: SINGLETON_ID },
           requestId: actor.requestId,
           ipHash: hashIp(actor.ip, this.appConfig.sessionHmacSecret),
           userAgent: actor.userAgent,

@@ -168,7 +168,7 @@ export function defaultHomepageHeroSlides(): HomepageHeroSlideDto[] {
   return [
     {
       id: 'main',
-      imageUrl: '/categories/autumn-bouquet-warm.jpg',
+      imageUrl: '/home/hero-boutique.jpg',
       enabled: true,
       sortOrder: 10,
     },

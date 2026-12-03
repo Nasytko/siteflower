@@ -1,6 +1,6 @@
-import Image from 'next/image';
 import { MIN_STEM_LINE_QUANTITY } from '@bouquet-one/contracts';
 import { ArrowIcon } from './site-icons';
+import { HomeHeroMedia } from './home-hero-media';
 import { ScrollToLink } from './tracked-link';
 
 type Props = {
@@ -13,8 +13,8 @@ type Props = {
 };
 
 /**
- * Full-bleed hero: one bouquet photo, SEO H1, commercial CTA.
- * Height stays about ⅓–½ of a classic tall banner.
+ * Tall full-bleed hero: boutique photo, brand H1, one CTA.
+ * Motion lives in CSS + soft pointer parallax on the photo.
  */
 export function HomeHero({ h1, city, imageUrl, productsAnchor, workingHours }: Props) {
   const metaBits = [
@@ -26,15 +26,7 @@ export function HomeHero({ h1, city, imageUrl, productsAnchor, workingHours }: P
   return (
     <section className="sf-hh" aria-labelledby="home-h1">
       <div className="sf-hh__stage">
-        <Image
-          src={imageUrl}
-          alt="Букет роз BUKET №1"
-          fill
-          priority
-          fetchPriority="high"
-          sizes="100vw"
-          className="sf-hh__photo object-cover"
-        />
+        <HomeHeroMedia imageUrl={imageUrl} alt="Интерьер цветочного бутика BUKET №1" />
         <div className="sf-hh__veil" aria-hidden />
         <div className="sf-hh__copy sf-container-wide">
           <p className="sf-hh__kicker">Бесплатная доставка по {city}</p>
@@ -50,6 +42,13 @@ export function HomeHero({ h1, city, imageUrl, productsAnchor, workingHours }: P
             </ScrollToLink>
           </div>
         </div>
+        <ScrollToLink
+          targetId={productsAnchor}
+          className="sf-hh__scroll"
+          aria-label="К каталогу"
+        >
+          <span className="sf-hh__scroll-chevron" aria-hidden />
+        </ScrollToLink>
       </div>
     </section>
   );

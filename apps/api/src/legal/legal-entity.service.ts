@@ -10,6 +10,7 @@ import type { AuditAction, Prisma } from '@bouquet-one/database';
 import { AuditService } from '../audit/audit.service';
 import { hashIp } from '../auth/crypto.util';
 import type { ActorContext } from '../common/actor.util';
+import { SINGLETON_AUDIT_ENTITY_ID } from '../common/singleton-audit.util';
 import { AppConfigService } from '../config/app-config.service';
 import { PrismaService } from '../database/prisma.service';
 import { StorefrontSettingsService } from '../storefront/storefront-settings.service';
@@ -205,7 +206,7 @@ export class LegalEntityService {
       const auditBase = {
         actorAdminUserId: actor.actorId,
         entityType: 'LegalEntitySettings',
-        entityId: String(SINGLETON_ID),
+        entityId: SINGLETON_AUDIT_ENTITY_ID,
         requestId: actor.requestId,
         ipHash: hashIp(actor.ip, this.appConfig.sessionHmacSecret),
         userAgent: actor.userAgent,

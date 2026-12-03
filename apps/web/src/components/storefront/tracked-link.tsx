@@ -52,15 +52,18 @@ export function ScrollToLink({
   targetId,
   className,
   children,
+  'aria-label': ariaLabel,
 }: {
   targetId: string;
   className?: string;
   children: ReactNode;
+  'aria-label'?: string;
 }) {
   return (
     <a
       href={`#${targetId}`}
       className={className}
+      aria-label={ariaLabel}
       onClick={(event) => {
         trackEvent('home_choose_bouquet', {});
         const target = document.getElementById(targetId);

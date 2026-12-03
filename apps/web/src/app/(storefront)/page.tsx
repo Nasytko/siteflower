@@ -25,17 +25,20 @@ import { HomeShop } from '@/components/storefront/home-shop';
 import { TrackedLink } from '@/components/storefront/tracked-link';
 
 const PRODUCTS_ANCHOR = 'catalog-start';
-const HERO_FALLBACK_IMAGE = '/categories/discovery-buket-roz.png';
+const HERO_FALLBACK_IMAGE = '/home/hero-boutique.jpg';
 /** Over-fetch: the public listing has no kind/availability filter. */
 const LIST_PAGE_SIZE = 48;
 
 /**
- * Admin-uploaded hero photo wins; bundled seasonal placeholders do not —
- * the homepage has no seasonal blocks.
+ * Real CMS media uploads (`/media/…` or absolute URL) win.
+ * Bundled placeholders under `/categories/` use the boutique hero.
  */
 function heroImageUrl(homepage: HomepageConfigDto): string {
   const uploaded = homepage.heroSlides?.find((slide) => slide.enabled && slide.imageUrl)?.imageUrl;
-  return uploaded && !uploaded.startsWith('/categories/') ? uploaded : HERO_FALLBACK_IMAGE;
+  if (!uploaded) return HERO_FALLBACK_IMAGE;
+  if (uploaded.startsWith('/media/') || /^https?:\/\//i.test(uploaded)) return uploaded;
+  if (uploaded === HERO_FALLBACK_IMAGE) return uploaded;
+  return HERO_FALLBACK_IMAGE;
 }
 
 export async function generateMetadata(): Promise<Metadata> {
