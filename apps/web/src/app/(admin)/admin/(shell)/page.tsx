@@ -44,6 +44,12 @@ const SHORTCUTS = [
     permission: 'CATALOG_READ' as const,
   },
   {
+    href: '/admin/storefront/settings',
+    label: 'Настройки',
+    hint: 'Телефон, Telegram, Instagram',
+    permission: 'CONTENT_READ' as const,
+  },
+  {
     href: '/admin/storefront/hero',
     label: 'Баннер',
     hint: 'Одно фото на главной',

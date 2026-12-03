@@ -139,6 +139,17 @@ export function ChatIcon({ className = 'sf-icon' }: IconProps) {
   );
 }
 
+export function CatalogIcon({ className = 'sf-icon' }: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" className={className} {...stroke}>
+      <rect x="4" y="4" width="7" height="7" rx="1.4" />
+      <rect x="13" y="4" width="7" height="7" rx="1.4" />
+      <rect x="4" y="13" width="7" height="7" rx="1.4" />
+      <rect x="13" y="13" width="7" height="7" rx="1.4" />
+    </svg>
+  );
+}
+
 export function CartGlyph({ className = 'sf-icon' }: IconProps) {
   return (
     <svg viewBox="0 0 24 24" className={className} {...stroke} strokeWidth={1.8}>

@@ -113,8 +113,7 @@ export default async function StorefrontHomePage() {
         city={settings.city}
         imageUrl={heroImageUrl(homepage)}
         productsAnchor={PRODUCTS_ANCHOR}
-        telegramUrl={telegramUrl}
-        telHref={telHref}
+        workingHours={settings.workingHours}
       />
 
       <HomePerks />

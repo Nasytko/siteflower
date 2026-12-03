@@ -29,8 +29,8 @@ export class StorefrontSettingsService {
   ) {}
 
   async getPublic(): Promise<StorefrontSettingsPublicDto> {
-    // Fixed shop template — not editable via admin.
-    return defaultStorefrontSettings();
+    const row = await this.getOrCreate();
+    return this.toPublicDto(row);
   }
 
   async getAdmin(): Promise<StorefrontSettingsAdminDto> {

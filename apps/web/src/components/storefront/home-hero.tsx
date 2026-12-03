@@ -1,7 +1,7 @@
 import Image from 'next/image';
 import { MIN_STEM_LINE_QUANTITY } from '@bouquet-one/contracts';
-import { ArrowIcon, PhoneIcon, TelegramIcon } from './site-icons';
-import { ScrollToLink, TrackedLink } from './tracked-link';
+import { ArrowIcon } from './site-icons';
+import { ScrollToLink } from './tracked-link';
 
 type Props = {
   h1: string;
@@ -9,59 +9,46 @@ type Props = {
   imageUrl: string;
   /** Anchor of the first product block. */
   productsAnchor: string;
-  telegramUrl: string | null;
-  telHref: string | null;
+  workingHours: string | null;
 };
 
-/** Compact static hero: one photo, SEO H1, commercial CTAs. */
-export function HomeHero({ h1, city, imageUrl, productsAnchor, telegramUrl, telHref }: Props) {
+/**
+ * Full-bleed hero: one bouquet photo, SEO H1, commercial CTA.
+ * Height stays about ⅓–½ of a classic tall banner.
+ */
+export function HomeHero({ h1, city, imageUrl, productsAnchor, workingHours }: Props) {
+  const metaBits = [
+    workingHours ? `ежедневно ${workingHours}` : null,
+    'фото букета перед отправкой',
+    `розы от ${MIN_STEM_LINE_QUANTITY} штук`,
+  ].filter(Boolean);
+
   return (
     <section className="sf-hh" aria-labelledby="home-h1">
-      <div className="sf-hh__grid sf-container-wide">
-        <div className="sf-hh__copy">
-          <p className="sf-hh__kicker">Цветочный бутик в {city}</p>
+      <div className="sf-hh__stage">
+        <Image
+          src={imageUrl}
+          alt="Букет роз BUKET №1"
+          fill
+          priority
+          fetchPriority="high"
+          sizes="100vw"
+          className="sf-hh__photo object-cover"
+        />
+        <div className="sf-hh__veil" aria-hidden />
+        <div className="sf-hh__copy sf-container-wide">
+          <p className="sf-hh__kicker">Бесплатная доставка по {city}</p>
           <h1 id="home-h1" className="sf-hh__title">
             {h1}
           </h1>
-          <p className="sf-hh__lead">
-            Розы от {MIN_STEM_LINE_QUANTITY} штук и готовые букеты. Бесплатная доставка по {city}.
-          </p>
+          <p className="sf-hh__lead">Большой выбор цветов на любой вкус</p>
+          {metaBits.length > 0 ? <p className="sf-hh__meta">{metaBits.join(' · ')}</p> : null}
           <div className="sf-hh__actions">
-            <ScrollToLink targetId={productsAnchor} className="sf-btn sf-btn--primary">
+            <ScrollToLink targetId={productsAnchor} className="sf-btn sf-btn--light">
               Выбрать букет
               <ArrowIcon />
             </ScrollToLink>
-            {telegramUrl ? (
-              <TrackedLink
-                href={telegramUrl}
-                className="sf-btn sf-btn--outline"
-                track={{ event: 'contact_click', payload: { channel: 'telegram', placement: 'hero' } }}
-              >
-                <TelegramIcon />
-                Написать флористу
-              </TrackedLink>
-            ) : telHref ? (
-              <TrackedLink
-                href={telHref}
-                className="sf-btn sf-btn--outline"
-                track={{ event: 'contact_click', payload: { channel: 'phone', placement: 'hero' } }}
-              >
-                <PhoneIcon />
-                Позвонить нам
-              </TrackedLink>
-            ) : null}
           </div>
-        </div>
-        <div className="sf-hh__media">
-          <Image
-            src={imageUrl}
-            alt="Букет роз BUKET №1"
-            fill
-            priority
-            fetchPriority="high"
-            sizes="(max-width: 767px) 100vw, (max-width: 1199px) 42vw, 420px"
-            className="object-cover"
-          />
         </div>
       </div>
     </section>

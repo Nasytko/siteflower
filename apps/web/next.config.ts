@@ -70,7 +70,6 @@ const nextConfig: NextConfig = {
     return [
       ...LEGACY_PATH_REDIRECTS,
       // Removed admin CMS surfaces → dashboard / catalog
-      { source: '/admin/storefront/settings', destination: '/admin', permanent: true },
       { source: '/admin/storefront/homepage', destination: '/admin/bestsellers', permanent: true },
       { source: '/admin/storefront/navigation', destination: '/admin', permanent: true },
       { source: '/admin/fulfillment', destination: '/admin', permanent: true },

@@ -94,6 +94,14 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
           pathname.startsWith('/admin/seo/landings/'),
       },
       {
+        href: '/admin/storefront/settings',
+        label: 'Настройки магазина',
+        permission: 'CONTENT_READ',
+        isActive: (pathname) =>
+          pathname === '/admin/storefront/settings' ||
+          pathname.startsWith('/admin/storefront/settings/'),
+      },
+      {
         href: '/admin/storefront/hero',
         label: 'Баннер на главной',
         permission: 'CONTENT_READ',

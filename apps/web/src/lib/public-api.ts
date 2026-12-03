@@ -272,7 +272,10 @@ export function getSitemapEntries() {
 }
 
 export function getStorefrontSettings(): Promise<StorefrontSettingsPublicDto> {
-  return Promise.resolve(getFixedStorefrontSettings());
+  return publicFetch<StorefrontSettingsPublicDto>('/storefront/settings', {
+    tags: ['storefront', 'settings'],
+    revalidate: 60,
+  }).catch(() => getFixedStorefrontSettings());
 }
 
 export function getHomepageConfig(): Promise<HomepageConfigDto> {

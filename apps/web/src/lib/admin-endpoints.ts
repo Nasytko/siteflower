@@ -167,6 +167,7 @@ export const adminEndpoints = {
   homepage: `${ADMIN}/storefront/homepage`,
   homepageSeo: `${ADMIN}/storefront/homepage/seo`,
   homepageHeroSlides: `${ADMIN}/storefront/homepage/hero-slides`,
+  storefrontSettings: `${ADMIN}/storefront/settings`,
 } as const;
 
 export type QueryValue = string | number | boolean | null | undefined | ReadonlyArray<string | number>;

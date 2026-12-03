@@ -1,6 +1,7 @@
 /**
- * Fixed storefront templates — not editable in admin.
- * Contacts, homepage structure and primary nav live here.
+ * Fixed homepage structure and primary nav.
+ * Contacts (phone / Telegram / Instagram) are editable in admin storefront settings
+ * and loaded via the public API; defaults below are the offline fallback.
  */
 import {
   defaultHomepageConfig,
@@ -10,12 +11,7 @@ import {
 } from '@bouquet-one/contracts';
 import type { PrimaryNavItem } from '@/components/storefront/primary-nav';
 
-/**
- * Shop contacts & PDP perk copy — edit in code / redeploy.
- * Single source for phone, address, hours, Telegram and Instagram across header,
- * menu, homepage and footer. `telegramUrl` stays null until the shop provides its
- * official link — Telegram buttons are hidden while it is empty.
- */
+/** Offline / API-down fallback for shop contacts and PDP perk copy. */
 export const FIXED_STOREFRONT_SETTINGS: StorefrontSettingsPublicDto = defaultStorefrontSettings();
 
 /** Homepage layout — shelves still load products dynamically by slug. */

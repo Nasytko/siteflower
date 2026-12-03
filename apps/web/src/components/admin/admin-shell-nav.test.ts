@@ -23,6 +23,7 @@ test('SUPER_ADMIN sees primary admin sections including catalog and orders', () 
   assert.ok(labels.includes('Подборки'));
   assert.ok(labels.includes('Страницы каталога'));
   assert.ok(labels.includes('Заказы'));
+  assert.ok(labels.includes('Настройки магазина'));
   assert.ok(labels.includes('Баннер на главной'));
   assert.ok(labels.includes('Instagram'));
   assert.ok(labels.includes('Пользователи'));
@@ -30,7 +31,6 @@ test('SUPER_ADMIN sees primary admin sections including catalog and orders', () 
   assert.equal(labels.includes('Цветы'), false);
   assert.equal(labels.includes('Главная страница'), false);
   assert.equal(labels.includes('Меню сайта'), false);
-  assert.equal(labels.includes('Настройки магазина'), false);
   assert.equal(labels.includes('Доставка и самовывоз'), false);
   assert.equal(labels.includes('Юридические'), false);
 
@@ -42,6 +42,7 @@ test('SUPER_ADMIN sees primary admin sections including catalog and orders', () 
   assert.ok(hrefs.includes('/admin/catalog/pages'));
   assert.ok(hrefs.includes('/admin/orders'));
   assert.equal(hrefs.includes('/admin/storefront/discovery'), false);
+  assert.ok(hrefs.includes('/admin/storefront/settings'));
   assert.ok(hrefs.includes('/admin/storefront/instagram'));
   assert.equal(hrefs.some((href) => href.startsWith('/admin/legal')), false);
 });
@@ -55,6 +56,7 @@ test('sidebar splits daily work, catalog, storefront, and service tools', () => 
   assert.ok(byId.catalog.includes('Справочники'));
   assert.equal(byId.catalog.includes('Instagram'), false);
   assert.ok(byId.storefront.includes('Страницы каталога'));
+  assert.ok(byId.storefront.includes('Настройки магазина'));
   assert.ok(byId.storefront.includes('Баннер на главной'));
   assert.equal(byId.storefront.includes('Плитки на главной'), false);
   assert.ok(byId.storefront.includes('Instagram'));

@@ -6,8 +6,7 @@ import { StorefrontFooter } from '@/components/storefront/footer';
 import { StorefrontHeader } from '@/components/storefront/header';
 import type { SiteContacts } from '@/components/storefront/site-menu';
 import { getFixedLegalSeller } from '@/lib/legal-content';
-import { hasActivePromotions } from '@/lib/public-api';
-import { getFixedStorefrontSettings } from '@/lib/storefront-content';
+import { getStorefrontSettings, hasActivePromotions } from '@/lib/public-api';
 import {
   buildSmartPrimaryNav,
   shortShopAddress,
@@ -17,12 +16,13 @@ import {
 import { HOMEPAGE_BRAND_ALTERNATE_NAMES } from '@bouquet-one/contracts';
 import { buildOrganizationJsonLd, serializeJsonLd } from '@/lib/seo/json-ld';
 import { getSiteUrl } from '@/lib/seo/site-url';
+import { SiteFloatDock } from '@/components/storefront/site-float-dock';
 
 /** Avoid build-time API dependency / Next 16 `/_global-error` prerender flake when API is down. */
 export const dynamic = 'force-dynamic';
 
 export default async function StorefrontLayout({ children }: { children: ReactNode }) {
-  const settings = getFixedStorefrontSettings();
+  const settings = await getStorefrontSettings();
   const seller = getFixedLegalSeller(settings);
   const promotionsLive = await hasActivePromotions();
   const navItems = buildSmartPrimaryNav({ hasPromotions: promotionsLive });
@@ -66,6 +66,7 @@ export default async function StorefrontLayout({ children }: { children: ReactNo
             seller={seller}
             showPromotions={promotionsLive}
           />
+          <SiteFloatDock contacts={contacts} />
           {settings.phone ? <MobileCallChip phone={settings.phone} /> : null}
           <script
             type="application/ld+json"
