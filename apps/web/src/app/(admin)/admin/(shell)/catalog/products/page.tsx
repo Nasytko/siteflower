@@ -1,10 +1,6 @@
 import { Suspense } from 'react';
 import { roleHasPermission } from '@bouquet-one/contracts';
-import {
-  fetchBestsellerGroups,
-  fetchCatalogStructurePickers,
-  fetchProductsPage,
-} from '@/lib/admin-catalog-api';
+import { fetchCatalogStructurePickers, fetchProductsPage } from '@/lib/admin-catalog-api';
 import {
   categoryPickerOptions,
   giftSubtypeOptions,
@@ -36,8 +32,6 @@ export default async function AdminProductsPage({
   const promotionalOnlyRaw =
     readParam(sp, 'promotionalOnly') ||
     (readParam(sp, 'promotion') === 'active' ? 'true' : '');
-  const bestsellerGroupIds =
-    readParam(sp, 'bestsellerGroupIds') || readParam(sp, 'bestsellerGroupId');
   const productKind = readParam(sp, 'productKind');
   // Gift subtype uses catalogCategoryId — only meaningful with productKind=GIFT.
   const catalogCategoryId =
@@ -52,12 +46,11 @@ export default async function AdminProductsPage({
     availability: readParam(sp, 'availability'),
     promotionalOnly: promotionalOnlyRaw === 'true' ? 'true' : '',
     catalogCategoryId,
-    bestsellerGroupIds,
     sort: readParam(sp, 'sort'),
     page: Math.max(1, Number(readParam(sp, 'page', '1')) || 1),
   };
 
-  const [data, bestsellerGroups, structure] = await Promise.all([
+  const [data, structure] = await Promise.all([
     fetchProductsPage({
       search: filters.search || undefined,
       productKind: filters.productKind || undefined,
@@ -67,12 +60,10 @@ export default async function AdminProductsPage({
       availability: filters.availability || undefined,
       promotionalOnly: filters.promotionalOnly === 'true' ? true : undefined,
       catalogCategoryId: filters.catalogCategoryId || undefined,
-      bestsellerGroupIds: filters.bestsellerGroupIds || undefined,
       sort: filters.sort || undefined,
       page: filters.page,
       pageSize: 25,
     }),
-    fetchBestsellerGroups(),
     fetchCatalogStructurePickers(),
   ]);
 
@@ -97,10 +88,6 @@ export default async function AdminProductsPage({
           giftSubtypes={giftSubtypeOptions(categories).map((row) => ({
             id: row.id,
             name: row.name,
-          }))}
-          bestsellerGroups={bestsellerGroups.map((group) => ({
-            id: group.id,
-            name: group.name,
           }))}
           canCreate={canCreate}
           canUpdate={roleHasPermission(me.user.role, 'CATALOG_UPDATE')}

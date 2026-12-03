@@ -4513,14 +4513,27 @@ textarea.sf-pe-input {
   color: color-mix(in oklab, var(--admin-ink) 72%, var(--admin-muted));
 }
 
+.admin-page-title .admin-tip {
+  margin-left: 0.4rem;
+  vertical-align: 0.15em;
+}
+
+.admin-label-with-tip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.15rem;
+}
+
 .admin-tip {
   position: relative;
   display: inline-flex;
+  flex-shrink: 0;
   align-items: center;
   justify-content: center;
   width: 1.05rem;
   height: 1.05rem;
-  margin-left: 0.3rem;
+  margin: 0;
+  padding: 0;
   border: 1.5px solid var(--admin-border-strong);
   border-radius: 999px;
   background: #fff;

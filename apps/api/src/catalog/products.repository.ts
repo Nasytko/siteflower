@@ -1,9 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import type { CommercialAvailability, Prisma, ProductLifecycle } from '@bouquet-one/database';
-import {
-  budgetRangeMatchesPrice,
-  type ProductSort,
-} from '@bouquet-one/contracts';
+import { type ProductSort } from '@bouquet-one/contracts';
 import { PrismaService } from '../database/prisma.service';
 import { PRODUCT_INCLUDE, type ProductWithRelations } from './catalog.mapper';
 import {
@@ -18,9 +15,6 @@ import {
   type PromotionRow,
 } from './promotion.util';
 
-/** Inclusive budget bounds resolved from `BudgetRange` rows (null = open bound). */
-export type BudgetBound = { minMinor: bigint | null; maxMinor: bigint | null };
-
 export type ProductListFilters = {
   search?: string;
   lifecycle?: ProductLifecycle;
@@ -32,8 +26,6 @@ export type ProductListFilters = {
   recipientSlugs?: string[];
   /** /cvety rewrite: flower-type slug matched via FlowerItem.flowerType.slug. */
   flowerSlugs?: string[];
-  budgetRanges?: BudgetBound[];
-  bestsellerGroupIds?: string[];
   /** CatalogCategory ids (already expanded to include descendants). */
   catalogCategoryIds?: string[];
   /** ProductKind filter (hub PLPs). Combined with category ids via AND, never OR. */
@@ -145,7 +137,6 @@ type CandidateRow = {
     endsAt: Date | null;
     variantPrices: Array<{ variantId: string; salePriceMinor: bigint }>;
   } | null;
-  _count: { bestsellerLinks: number };
 };
 
 const CANDIDATE_SELECT = {
@@ -164,7 +155,6 @@ const CANDIDATE_SELECT = {
       variantPrices: { select: { variantId: true, salePriceMinor: true } },
     },
   },
-  _count: { select: { bestsellerLinks: true } },
 } satisfies Prisma.ProductSelect;
 
 function promotionRowOf(candidate: CandidateRow): PromotionRow | null {
@@ -185,18 +175,6 @@ function minEffectivePrice(candidate: CandidateRow, now: Date): bigint | null {
   return prices.reduce((min, price) => (price < min ? price : min), prices[0]!);
 }
 
-function matchesBudget(candidate: CandidateRow, ranges: BudgetBound[], now: Date): boolean {
-  const promo = promotionRowOf(candidate);
-  return activeVariants(candidate).some((variant) => {
-    const effective = effectiveVariantPriceMinor(variant, promo, now);
-    return ranges.some(
-      (range) =>
-        budgetRangeMatchesPrice(variant.priceMinor, range.minMinor, range.maxMinor) ||
-        budgetRangeMatchesPrice(effective, range.minMinor, range.maxMinor),
-    );
-  });
-}
-
 function hasEffectivePromotion(candidate: CandidateRow, now: Date): boolean {
   return (
     buildPublicPromotionDto(
@@ -209,8 +187,7 @@ function hasEffectivePromotion(candidate: CandidateRow, now: Date): boolean {
 }
 
 /**
- * Prisma cannot order by effective (promo-discounted) price or refine budget
- * matches that depend on discounted amounts, so those list modes load ALL
+ * Prisma cannot order by effective (promo-discounted) price, so those list modes load ALL
  * matching candidates in pages of IN_MEMORY_CANDIDATE_PAGE and refine in memory.
  *
  * There is no silent truncation. Totals/pagination/sort use the full refined set.
@@ -231,7 +208,6 @@ function buildOrderBy(sort: ProductSort | undefined): Prisma.ProductOrderByWithR
     case 'recommended':
     default:
       return [
-        { bestsellerLinks: { _count: 'desc' } },
         { publishedAt: { sort: 'desc', nulls: 'last' } },
         { updatedAt: 'desc' },
       ];
@@ -255,9 +231,6 @@ function compareCandidates(
         return sort === 'price_asc' ? ascending : -ascending;
       }
     }
-  }
-  if (sort === 'recommended' && a._count.bestsellerLinks !== b._count.bestsellerLinks) {
-    return b._count.bestsellerLinks - a._count.bestsellerLinks;
   }
   const aPublished = a.publishedAt?.getTime() ?? 0;
   const bPublished = b.publishedAt?.getTime() ?? 0;
@@ -312,16 +285,13 @@ export class ProductsRepository {
     const now = params.now ?? new Date();
     const where = buildProductWhere(params.filters, now);
     const sort = params.sort ?? 'recommended';
-    const budgetRanges = params.filters.budgetRanges ?? [];
     const needsRefinement =
       sort === 'price_asc' ||
       sort === 'price_desc' ||
-      budgetRanges.length > 0 ||
       params.filters.promotionalOnly === true;
 
     if (needsRefinement) {
-      // Composition / taxonomy filters stay in Prisma WHERE. Effective price, budget,
-      // and promo effectiveness need JS refinement.
+      // Composition / taxonomy filters stay in Prisma WHERE. Effective price and promo need JS refinement.
       // Load ALL matching candidates in stable pages — never truncate.
       const candidates: CandidateRow[] = [];
       for (;;) {
@@ -338,9 +308,6 @@ export class ProductsRepository {
 
       const refined = candidates.filter((candidate) => {
         if (params.filters.promotionalOnly && !hasEffectivePromotion(candidate, now)) {
-          return false;
-        }
-        if (budgetRanges.length > 0 && !matchesBudget(candidate, budgetRanges, now)) {
           return false;
         }
         return true;
@@ -376,7 +343,7 @@ export class ProductsRepository {
     return this.db().product.findMany({
       where,
       include: PRODUCT_INCLUDE,
-      orderBy: [{ bestsellerLinks: { _count: 'desc' } }, { updatedAt: 'desc' }],
+      orderBy: [{ updatedAt: 'desc' }],
     });
   }
 
@@ -641,10 +608,6 @@ export function buildProductWhere(
     }
   }
 
-  const bestsellerGroupIds = nonEmpty(filters.bestsellerGroupIds);
-  if (bestsellerGroupIds) {
-    and.push({ bestsellerLinks: { some: { groupId: { in: bestsellerGroupIds } } } });
-  }
 
   const catalogCategoryIds = nonEmpty(filters.catalogCategoryIds);
   const productKinds = nonEmpty(filters.productKinds as string[] | undefined) as
@@ -786,44 +749,6 @@ export function buildProductWhere(
 
   if (filters.promotionalOnly) {
     and.push(promotionScheduleWhere(now));
-  }
-
-  if (filters.budgetRanges && filters.budgetRanges.length > 0) {
-    const ranges = filters.budgetRanges;
-    const candidates: Prisma.ProductWhereInput[] = ranges.map((range) => ({
-      variants: {
-        some: {
-          status: 'ACTIVE',
-          priceMinor: {
-            ...(range.minMinor === null ? {} : { gte: range.minMinor }),
-            ...(range.maxMinor === null ? {} : { lte: range.maxMinor }),
-          },
-        },
-      },
-    }));
-
-    // A promotion can only lower a price, so a discounted product may fall into a
-    // range its regular price overshoots. Keep those candidates and refine in memory.
-    const lowestMin = ranges.some((range) => range.minMinor === null)
-      ? null
-      : ranges.reduce<bigint>(
-          (min, range) => (range.minMinor! < min ? range.minMinor! : min),
-          ranges[0]!.minMinor!,
-        );
-    candidates.push({
-      AND: [
-        { promotion: { is: { enabled: true } } },
-        ...(lowestMin === null
-          ? []
-          : [
-              {
-                variants: { some: { status: 'ACTIVE', priceMinor: { gte: lowestMin } } },
-              } satisfies Prisma.ProductWhereInput,
-            ]),
-      ],
-    });
-
-    and.push({ OR: candidates });
   }
 
   if (filters.minPriceMinor !== undefined || filters.maxPriceMinor !== undefined) {

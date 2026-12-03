@@ -10,6 +10,7 @@ import {
   type CommercialAvailability,
   type ProductKind,
 } from '@bouquet-one/contracts';
+import { AdminLabelWithTip } from '@/components/admin/admin-tip';
 import { TaxonomyQuickPick } from '@/components/admin/taxonomy-quick-pick';
 import type { ComponentDraft, PickerOption, VariantDraft } from '@/components/admin/product-editor-shared';
 import type { CategoryPickerOption } from '@/lib/admin-catalog-picker-labels';
@@ -234,7 +235,9 @@ export function ProductEditorMainTab(props: Props) {
             />
           </label>
           <label className="sf-pe-field" data-section="erpSku">
-            <span>Артикул ERP</span>
+            <AdminLabelWithTip tip="Код товара в учётной системе. Нужен, чтобы заказ ушёл в ERP с правильной позицией.">
+              Артикул ERP
+            </AdminLabelWithTip>
             <input
               className="sf-pe-input"
               value={basic.erpSku}

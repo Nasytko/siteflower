@@ -82,8 +82,6 @@ export type CatalogListParams = {
   page?: number;
   pageSize?: number;
   search?: string;
-  /** BudgetRange ids */
-  budget?: string;
   occasion?: string;
   recipient?: string;
   /** mono|mixed|unknown (comma-separated). */
@@ -116,7 +114,6 @@ export const EMPTY_PRODUCT_PAGE: PaginatedResponse<ProductListItemDto> = {
 export function listProducts(params: CatalogListParams = {}) {
   const {
     promotion,
-    budget,
     occasion,
     recipient,
     compositionKind,
@@ -138,7 +135,6 @@ export function listProducts(params: CatalogListParams = {}) {
     searchParams: {
       ...rest,
       // Browser URLs use short keys; API DTO expects long facet names.
-      budgetRangeIds: budget,
       occasionSlugs: occasion,
       recipientSlugs: recipient,
       compositionKind,

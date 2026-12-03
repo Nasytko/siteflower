@@ -56,13 +56,6 @@ type TaxonomySeed = {
   /** Explicit seed class; omit/null = unclassified → product kind UNKNOWN when used. */
   compositionClass?: 'BLOOM' | 'DECORATIVE' | null;
 };
-type BudgetRangeSeed = {
-  label: string;
-  minMinor: number | null;
-  maxMinor: number | null;
-  sortOrder: number;
-};
-
 /** Stable seed variant identities (names), not sortOrder — order can be edited later. */
 const SEED_VARIANT = {
   S: { name: '7 шт', sortOrder: 0 },
@@ -119,13 +112,6 @@ const RECIPIENTS: TaxonomySeed[] = [
   { slug: 'mame', name: 'Маме', sortOrder: 10 },
   { slug: 'lyubimoy', name: 'Любимой', sortOrder: 20 },
   { slug: 'kollege', name: 'Коллеге', sortOrder: 30 },
-];
-
-/** Admin-managed budget chips — minor BYN (1 BYN = 100). */
-const BUDGET_RANGES: BudgetRangeSeed[] = [
-  { label: 'до 100 BYN', minMinor: null, maxMinor: 9999, sortOrder: 10 },
-  { label: '100–150 BYN', minMinor: 10000, maxMinor: 15000, sortOrder: 20 },
-  { label: 'от 150 BYN', minMinor: 15001, maxMinor: null, sortOrder: 30 },
 ];
 
 /** Prices are BYN minor units (1 BYN = 100). */
@@ -281,10 +267,6 @@ const BOUQUETS: BouquetSeed[] = [
   },
 ];
 
-/** Former "featured" bouquets — curated into the default bestsellers group. */
-const BESTSELLER_ALL_SLUGS = ['ameli', 'miya', 'nezhnost', 'pionovyy'];
-const BESTSELLER_ROSES_SLUGS = ['ameli', 'oblako', 'romans', 'lavanda'];
-
 function assertDevSeedAllowed(databaseUrl: string): { host: string; database: string } {
   if (process.env.NODE_ENV === 'production') {
     throw new Error('Refusing seed: NODE_ENV=production');
@@ -410,30 +392,6 @@ async function upsertRecipient(
     update: data,
   });
   return { id: row.id, slug: row.slug };
-}
-
-async function upsertBudgetRanges(prisma: PrismaClient): Promise<void> {
-  const existing = await prisma.budgetRange.findMany({ orderBy: { sortOrder: 'asc' } });
-  const byLabel = new Map(existing.map((row) => [row.label, row]));
-
-  for (const item of BUDGET_RANGES) {
-    const found = byLabel.get(item.label);
-    const data = {
-      label: item.label,
-      minMinor: item.minMinor === null ? null : BigInt(item.minMinor),
-      maxMinor: item.maxMinor === null ? null : BigInt(item.maxMinor),
-      sortOrder: item.sortOrder,
-      active: true,
-    };
-    if (found) {
-      await prisma.budgetRange.update({
-        where: { id: found.id },
-        data,
-      });
-    } else {
-      await prisma.budgetRange.create({ data });
-    }
-  }
 }
 
 async function renderPlaceholderJpeg(name: string, colorHex: string): Promise<Buffer> {
@@ -708,65 +666,6 @@ async function upsertBouquet(
   return product.id;
 }
 
-async function upsertBestsellers(
-  prisma: PrismaClient,
-  productsBySlug: Map<string, string>,
-): Promise<void> {
-  const groups: Array<{ slug: string; name: string; title: string; sortOrder: number; productSlugs: string[] }> = [
-    {
-      slug: 'vse',
-      name: 'Все',
-      title: 'Все',
-      sortOrder: 10,
-      productSlugs: BESTSELLER_ALL_SLUGS,
-    },
-    {
-      slug: 'rozy',
-      name: 'Розы',
-      title: 'Розы',
-      sortOrder: 20,
-      productSlugs: BESTSELLER_ROSES_SLUGS,
-    },
-    {
-      // Homepage «Подарки» shelf — assign products in Admin → Бестселлеры / product editor.
-      slug: 'podarki',
-      name: 'Подарки',
-      title: 'Подарки',
-      sortOrder: 30,
-      productSlugs: BESTSELLER_ALL_SLUGS.slice(0, 4),
-    },
-  ];
-
-  for (const group of groups) {
-    const row = await prisma.bestsellerGroup.upsert({
-      where: { slug: group.slug },
-      create: {
-        slug: group.slug,
-        name: group.name,
-        title: group.title,
-        sortOrder: group.sortOrder,
-        active: true,
-      },
-      update: {
-        name: group.name,
-        title: group.title,
-        sortOrder: group.sortOrder,
-        active: true,
-      },
-    });
-
-    await prisma.bestsellerGroupProduct.deleteMany({ where: { groupId: row.id } });
-    const links = group.productSlugs
-      .map((slug) => productsBySlug.get(slug))
-      .filter((id): id is string => Boolean(id))
-      .map((productId, index) => ({ groupId: row.id, productId, sortOrder: index }));
-
-    if (links.length > 0) {
-      await prisma.bestsellerGroupProduct.createMany({ data: links });
-    }
-  }
-}
-
 function homepageNeedsRewrite(config: unknown): boolean {
   if (!config || typeof config !== 'object') return true;
   const sections = (config as { sections?: unknown }).sections;
@@ -827,13 +726,13 @@ async function upsertStorefront(prisma: PrismaClient): Promise<void> {
         config: homepage,
       },
     });
-    console.log('Created HomepageConfig defaults (bestsellers + promotions).');
+    console.log('Created HomepageConfig defaults (promotions).');
   } else if (homepageNeedsRewrite(existingHomepage.config)) {
     await prisma.homepageConfig.update({
       where: { id: SINGLETON_ID },
       data: { config: homepage },
     });
-    console.log('Replaced legacy HomepageConfig (featured/collection → bestsellers/promotions).');
+    console.log('Replaced legacy HomepageConfig (featured/collection → promotions).');
   } else {
     console.log('HomepageConfig already present — left intact.');
   }
@@ -899,8 +798,6 @@ async function main(): Promise<void> {
       const row = await upsertRecipient(prisma, item);
       recipients.set(row.slug, row.id);
     }
-    await upsertBudgetRanges(prisma);
-    console.log(`Upserted ${BUDGET_RANGES.length} budget ranges.`);
     console.log(`Upserted ${FLOWER_TYPES.length} flower types + FlowerItems.`);
 
     const productsBySlug = new Map<string, string>();
@@ -914,9 +811,6 @@ async function main(): Promise<void> {
       productsBySlug.set(bouquet.slug, id);
       console.log(`Upserted product ${bouquet.slug}`);
     }
-
-    await upsertBestsellers(prisma, productsBySlug);
-    console.log('Upserted bestseller groups vse + rozy.');
 
     await upsertStorefront(prisma);
     await upsertFulfillment(prisma);

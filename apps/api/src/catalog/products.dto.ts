@@ -282,16 +282,6 @@ export class SaveProductEditorDto extends ExpectedVersionDto {
   promotion?: EditorPromotionInputDto;
 
   /**
-   * Accepted for older clients. Product save does not write BestsellerGroup
-   * membership; collections are changed only through the bestsellers module.
-   */
-  @IsOptional()
-  @IsArray()
-  @ArrayMaxSize(20)
-  @IsUUID(undefined, { each: true })
-  groupIds?: string[];
-
-  /**
    * When provided, fully replaces product option groups (wrapping, ribbon, vase).
    * Omit to leave options unchanged. Empty array clears all groups.
    */
@@ -572,13 +562,6 @@ export class SetProductTaxonomiesDto extends ExpectedVersionDto {
   recipientIds?: string[];
 }
 
-export class SetProductBestsellerGroupsDto extends ExpectedVersionDto {
-  @IsArray()
-  @ArrayMaxSize(20)
-  @IsUUID(undefined, { each: true })
-  groupIds!: string[];
-}
-
 export class PromotionVariantPriceInputDto {
   @IsUUID()
   variantId!: string;
@@ -707,9 +690,6 @@ class ProductFacetQueryDto {
   @Transform(toStringList)
   @IsArray()
   @ArrayMaxSize(FACET_LIST_MAX)
-  @IsUUID(undefined, { each: true })
-  budgetRangeIds?: string[];
-
   @IsOptional()
   @Transform(toStringList)
   @IsArray()
@@ -875,13 +855,6 @@ export class ProductListQueryDto extends ProductFacetQueryDto {
   @IsOptional()
   @IsIn(COMMERCIAL_AVAILABILITIES)
   availability?: CommercialAvailability;
-
-  @IsOptional()
-  @Transform(toStringList)
-  @IsArray()
-  @ArrayMaxSize(FACET_LIST_MAX)
-  @IsUUID(undefined, { each: true })
-  bestsellerGroupIds?: string[];
 
   @IsOptional()
   @IsIn(PRODUCT_SORTS)

@@ -231,16 +231,11 @@ export function PromotionsManager({ initial, canUpdate }: Props) {
         </p>
       ) : null}
 
-      <p className="admin-notice">
-        На главной и в «Акциях» видны только товары со статусом «На витрине»: скидка включена, даты
-        актуальны, цена реально ниже обычной, товар опубликован. Черновики в витрину не попадают.
-      </p>
-
       {canUpdate ? (
         <div className="admin-panel space-y-3 p-4">
           <h2 className="admin-subsection__title">Новая акция</h2>
           <p className="text-sm text-[var(--admin-muted)]">
-            Выберите товар из каталога. Сохранение карточки товара для этого не нужно.
+            Найдите товар и задайте скидку. Сохранять карточку товара отдельно не нужно.
           </p>
           <form onSubmit={findProducts} className="flex flex-wrap items-end gap-2">
             <label className="admin-field">
@@ -292,8 +287,7 @@ export function PromotionsManager({ initial, canUpdate }: Props) {
           <p className="text-sm text-[var(--admin-muted)]">{draft.productName}</p>
           {!draft.published ? (
             <p className="admin-notice">
-              Товар ещё не опубликован. После сохранения скидки опубликуйте его в карточке —
-              иначе блок «Товары на акции» на сайте останется пустым.
+              Товар ещё не опубликован — на сайте акция не появится, пока не опубликуете карточку.
             </p>
           ) : null}
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">

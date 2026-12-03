@@ -46,8 +46,6 @@ import { PRODUCT_MEDIA_MAX } from '../media/media.constants';
 import type { ActorContext } from '../common/actor.util';
 import { trimmedOrNull } from '../common/string.util';
 import { StorefrontRevalidateService } from '../storefront/storefront-revalidate.service';
-import { BestsellersService } from './bestsellers.service';
-import { BudgetRangesService } from './budget-ranges.service';
 import { CatalogCategoriesService } from './catalog-categories.service';
 import { OCC_CONFLICT_MESSAGE, validatePublishRequirements } from './catalog.logic';
 import { toProductAdminDto, toProductListItemDto, toProductPublicDto } from './catalog.mapper';
@@ -71,7 +69,6 @@ import type {
   PublishProductDto,
   ReorderProductMediaDto,
   SaveProductEditorDto,
-  SetProductBestsellerGroupsDto,
   SetProductComponentsDto,
   SetProductTaxonomiesDto,
   SetProductVariantsDto,
@@ -129,8 +126,6 @@ export class ProductsService {
   constructor(
     private readonly products: ProductsRepository,
     private readonly slugRedirects: SlugRedirectsService,
-    private readonly bestsellers: BestsellersService,
-    private readonly budgetRanges: BudgetRangesService,
     private readonly categories: CatalogCategoriesService,
     private readonly flowerRefs: FlowerRefsService,
     private readonly packagingAddons: PackagingAddonsService,
@@ -267,9 +262,6 @@ export class ProductsService {
     const page = query.page ?? 1;
     const pageSize = query.pageSize ?? 20;
     const now = new Date();
-    const budgetRanges = query.budgetRangeIds?.length
-      ? await this.budgetRanges.resolveBounds(query.budgetRangeIds)
-      : [];
     const catalogFilters = await this.resolveCatalogFilters(query);
     const { items, total } = await this.products.list({
       filters: {
@@ -282,9 +274,7 @@ export class ProductsService {
         recipientSlugs: query.recipientSlugs,
         compositionKinds: query.compositionKind,
         flowerSlugs: query.flowerSlugs,
-        bestsellerGroupIds: query.bestsellerGroupIds,
         promotionalOnly: query.promotionalOnly,
-        budgetRanges,
         productKinds: query.productKind ? [query.productKind] : undefined,
         ...catalogFilters,
       },
@@ -331,7 +321,6 @@ export class ProductsService {
       'PRODUCT_MEDIA_REORDERED',
       'PRODUCT_VARIANT_CHANGED',
       'PROMOTION_UPDATED',
-      'BESTSELLER_UPDATED',
     ];
     const [created, updated] = await Promise.all([
       this.prisma.client.auditLog.findFirst({
@@ -451,7 +440,7 @@ export class ProductsService {
 
   /**
    * Clone a product into a new DRAFT. Reuses MediaAsset rows (no S3 copy).
-   * Does not copy promotions, bestsellers, or publication schedule.
+   * Does not copy promotions or publication schedule.
    * ARCHIVED sources are allowed — the copy is always a fresh DRAFT template.
    * Indexability: DRAFT never enters the public sitemap / catalog (lifecycle gate).
    */
@@ -735,7 +724,7 @@ export class ProductsService {
 
   /**
    * Atomic product-editor save: one OCC check, one transaction, one version bump.
-   * Variants are updated by id. Promotion and bestseller fields on the DTO are
+   * Variants are updated by id. Promotion fields on the DTO are
    * ignored so a stale card cannot overwrite those modules.
    */
   async saveEditor(
@@ -1029,22 +1018,6 @@ export class ProductsService {
         await this.products.replaceRecipients(id, input.recipientIds, tx);
       }
       await this.recordAudit(tx, actor, 'PRODUCT_UPDATED', id, { taxonomies: true });
-    });
-
-    return this.finishAdminMutation(id);
-  }
-
-  async setBestsellerGroups(
-    id: string,
-    input: SetProductBestsellerGroupsDto,
-    actor: ActorContext,
-  ): Promise<ProductAdminDto> {
-    await this.prisma.client.$transaction(async (tx) => {
-      await this.guardVersion(tx, id, input.expectedVersion);
-      await this.bestsellers.setGroupsForProduct(id, input.groupIds, tx);
-      await this.recordAudit(tx, actor, 'BESTSELLER_UPDATED', id, {
-        groups: input.groupIds.length,
-      });
     });
 
     return this.finishAdminMutation(id);
@@ -1389,7 +1362,6 @@ export class ProductsService {
       orderItemsCount,
       familyMembersCount,
       promotionCount,
-      bestsellerLinksCount,
       catalogPinsCount,
       catalogExcludeCount,
       mediaCount,
@@ -1397,7 +1369,6 @@ export class ProductsService {
       this.prisma.client.orderItem.count({ where: { productId: id } }),
       this.countOtherFamilyMembers(id),
       this.prisma.client.productPromotion.count({ where: { productId: id } }),
-      this.prisma.client.bestsellerGroupProduct.count({ where: { productId: id } }),
       this.prisma.client.catalogPageProduct.count({ where: { productId: id } }),
       this.prisma.client.catalogPageExclude.count({ where: { productId: id } }),
       this.prisma.client.productMedia.count({ where: { productId: id } }),
@@ -1410,7 +1381,6 @@ export class ProductsService {
       orderItemsCount,
       familyMembersCount,
       hasPromotion: promotionCount > 0,
-      bestsellerLinksCount,
       catalogPinsCount: catalogPinsCount + catalogExcludeCount,
       mediaCount,
     });

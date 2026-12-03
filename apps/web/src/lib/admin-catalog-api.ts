@@ -5,8 +5,6 @@
 
 import type {
   AdminPromotionListItemDto,
-  BestsellerGroupAdminDto,
-  BudgetRangeDto,
   CatalogCategoryAdminDto,
   CatalogCategoryTreeNodeDto,
   FlowerOriginAdminDto,
@@ -27,12 +25,7 @@ import { unwrapAdminList, unwrapAdminPage } from './admin-list';
 import { adminEndpoints, withQuery, type QueryValue, type TaxonomyKind } from './admin-endpoints';
 
 export type { ProductListQuery } from './admin-catalog-contract';
-export {
-  buildBestsellerGroupProductsBody,
-  buildProductBestsellerGroupsBody,
-  buildProductListQueryParams,
-  productsListPath,
-} from './admin-catalog-contract';
+export { buildProductListQueryParams, productsListPath } from './admin-catalog-contract';
 
 /** Secondary data (pickers, badges): an endpoint the API has not added yet must not 500 the page. */
 async function safeList<T>(path: string): Promise<T[]> {
@@ -178,20 +171,12 @@ export async function fetchCatalogStructurePickers(): Promise<CatalogStructurePi
   };
 }
 
-export function fetchBudgetRanges(): Promise<BudgetRangeDto[]> {
-  return safeList<BudgetRangeDto>(adminEndpoints.budgetRanges);
-}
-
 export function fetchPackagingAddons(includeInactive = true): Promise<PackagingAddonDto[]> {
   return safeList<PackagingAddonDto>(
     withQuery(adminEndpoints.packagingAddons, {
       includeInactive: includeInactive ? '1' : undefined,
     }),
   );
-}
-
-export function fetchBestsellerGroups(): Promise<BestsellerGroupAdminDto[]> {
-  return safeList<BestsellerGroupAdminDto>(adminEndpoints.bestsellerGroups);
 }
 
 /**
@@ -210,11 +195,14 @@ export async function fetchTotal(
   params: Record<string, QueryValue> = {},
 ): Promise<number | null> {
   try {
-    const payload = await adminFetch<PaginatedResponse<unknown>>(
+    const page = await adminFetch<PaginatedResponse<unknown>>(
       withQuery(path, { ...params, page: 1, pageSize: 1 }),
     );
-    return typeof payload?.total === 'number' ? payload.total : null;
-  } catch {
-    return null;
+    return typeof page.total === 'number' ? page.total : null;
+  } catch (error) {
+    if (error instanceof AdminApiError && (error.status === 404 || error.status === 501)) {
+      return null;
+    }
+    throw error;
   }
 }

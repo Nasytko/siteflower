@@ -9,13 +9,12 @@ export const CATALOG_SOURCE_KINDS = [
   'auto',
   'promotions',
   'catalog_page',
-  'bestseller_group',
 ] as const;
 export type CatalogSourceKind = (typeof CATALOG_SOURCE_KINDS)[number];
 
 export type CatalogSourceDto = {
   kind: CatalogSourceKind;
-  /** Catalog page / bestseller group id when kind needs it. */
+  /** Catalog page id when kind is catalog_page. */
   id?: string | null;
   /** Denormalized slug for runtime listing (kept in sync on save). */
   slug?: string | null;
@@ -70,9 +69,6 @@ export function catalogSourceDefaultViewAllHref(
   if (source.kind === 'auto') return null;
   const slug = (source.slug ?? fallbackSlug ?? '').trim();
   if (!slug) return null;
-  if (source.kind === 'bestseller_group') {
-    return `${catalogPublicHref('bouquets')}?bestseller=${encodeURIComponent(slug)}`;
-  }
   return catalogPublicHref(slug);
 }
 
@@ -85,7 +81,7 @@ export function inferCatalogSourceFromSlug(
   }
   const slug = (sourceSlug ?? '').trim();
   if (!slug) return { kind: 'auto', id: null, slug: null };
-  // Slug alone cannot distinguish page vs bestseller — treat as catalog_page until admin re-picks.
+  // Slug alone maps to a catalog page source until admin re-picks with an id.
   return { kind: 'catalog_page', id: null, slug };
 }
 

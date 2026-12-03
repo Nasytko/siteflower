@@ -8,6 +8,7 @@ import {
   resolveHomepageSeo,
   type HomepageConfigAdminDto,
 } from '@bouquet-one/contracts';
+import { AdminLabelWithTip } from '@/components/admin/admin-tip';
 import { adminGet, adminPatch, errorMessage } from '@/lib/admin-client';
 import { adminEndpoints } from '@/lib/admin-endpoints';
 
@@ -66,13 +67,14 @@ export function HomepageSeoEditor({ initial }: Props) {
           SEO главной
         </h2>
         <p className="mt-1 text-sm text-muted">
-          Title, description и H1 не зависят от промослайдов. Пустое поле возвращает автоматическое
-          значение. Диагностика ниже — состояние сайта, не факт индексации в Google/Яндексе.
+          Пустое поле — автоматическое значение. Фото героя настраивается отдельно: «Фото на главной».
         </p>
       </div>
 
       <label className="block space-y-1 text-sm">
-        <span className="font-medium">Title</span>
+        <AdminLabelWithTip tip="Заголовок вкладки браузера и сниппета в поиске.">
+          Title
+        </AdminLabelWithTip>
         <input
           className="admin-input w-full"
           value={seoTitle}
@@ -82,7 +84,9 @@ export function HomepageSeoEditor({ initial }: Props) {
       </label>
 
       <label className="block space-y-1 text-sm">
-        <span className="font-medium">Description</span>
+        <AdminLabelWithTip tip="Краткий текст под ссылкой в результатах поиска.">
+          Description
+        </AdminLabelWithTip>
         <textarea
           className="admin-input w-full min-h-[5rem]"
           value={seoDescription}
@@ -92,7 +96,9 @@ export function HomepageSeoEditor({ initial }: Props) {
       </label>
 
       <label className="block space-y-1 text-sm">
-        <span className="font-medium">H1</span>
+        <AdminLabelWithTip tip="Крупный заголовок на самой главной странице (не путать с фото фона).">
+          H1
+        </AdminLabelWithTip>
         <input
           className="admin-input w-full"
           value={h1}
@@ -102,7 +108,7 @@ export function HomepageSeoEditor({ initial }: Props) {
       </label>
 
       <div className="rounded-md border border-border bg-muted/30 p-3 text-sm">
-        <p className="font-medium">Итоговые значения</p>
+        <p className="font-medium">Как будет на сайте</p>
         <p className="mt-2">
           <span className="text-muted">Title:</span> {resolved.title}
         </p>

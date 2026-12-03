@@ -13,7 +13,8 @@ export default async function AdminStorefrontSettingsPage() {
     <main id="main-content" className="space-y-6">
       <AdminPageHeader
         title="Настройки магазина"
-        lead="Телефон, Telegram и Instagram для кнопок связи на витрине."
+        tip="Эти контакты показываются в шапке и кнопках связи. Пустое поле скрывает канал."
+        lead="Телефон, Telegram и Instagram."
       />
       <StorefrontSettingsManager
         initial={settings}

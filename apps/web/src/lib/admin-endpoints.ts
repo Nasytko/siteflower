@@ -23,7 +23,7 @@ export const TAXONOMY_KIND_META: Record<TaxonomyKind, TaxonomyKindMeta> = {
   occasions: {
     kind: 'occasions',
     title: 'Поводы',
-    lead: 'Личные поводы в карточке товара (день рождения, свадьба). Помогают клиенту найти букет на витрине.',
+    lead: 'День рождения, свадьба и другие личные поводы.',
     itemLabel: 'повод',
     hasDescription: true,
     hasSeo: true,
@@ -31,7 +31,7 @@ export const TAXONOMY_KIND_META: Record<TaxonomyKind, TaxonomyKindMeta> = {
   holidays: {
     kind: 'holidays',
     title: 'К празднику',
-    lead: 'Календарные праздники (8 марта, Новый год, 14 февраля). Ставятся в карточке товара и открывают страницы /k-prazdniku/…',
+    lead: '8 марта, Новый год, 14 февраля и другие даты.',
     itemLabel: 'праздник',
     hasDescription: true,
     hasSeo: true,
@@ -39,7 +39,7 @@ export const TAXONOMY_KIND_META: Record<TaxonomyKind, TaxonomyKindMeta> = {
   recipients: {
     kind: 'recipients',
     title: 'Кому',
-    lead: 'Для кого букет (маме, девушке, коллеге). Ставятся в карточке товара и в фильтрах.',
+    lead: 'Маме, девушке, коллеге — для кого букет.',
     itemLabel: 'получателя',
     hasDescription: true,
     hasSeo: true,
@@ -52,16 +52,13 @@ export function isTaxonomyKind(value: string): value is TaxonomyKind {
 
 export const adminEndpoints = {
   products: `${ADMIN}/catalog/products`,
-  productsBulk: `${ADMIN}/catalog/products/bulk`,
   product: (id: string) => `${ADMIN}/catalog/products/${id}`,
   productDuplicate: (id: string) => `${ADMIN}/catalog/products/${id}/duplicate`,
   productEditor: (id: string) => `${ADMIN}/catalog/products/${id}/editor`,
   productPreview: (id: string) => `${ADMIN}/catalog/products/${id}/preview`,
-  productPlacement: (id: string) => `${ADMIN}/catalog/products/${id}/placement`,
   productVariants: (id: string) => `${ADMIN}/catalog/products/${id}/variants`,
   productTaxonomies: (id: string) => `${ADMIN}/catalog/products/${id}/taxonomies`,
   productPromotion: (id: string) => `${ADMIN}/catalog/products/${id}/promotion`,
-  productBestsellerGroups: (id: string) => `${ADMIN}/catalog/products/${id}/bestseller-groups`,
   productLifecycle: (id: string, action: 'publish' | 'unpublish' | 'archive' | 'restore') =>
     `${ADMIN}/catalog/products/${id}/${action}`,
   productDeleteImpact: (id: string) => `${ADMIN}/catalog/products/${id}/delete-impact`,
@@ -82,18 +79,8 @@ export const adminEndpoints = {
   taxonomyUnlinkProducts: (kind: TaxonomyKind, id: string) =>
     `${ADMIN}/catalog/${kind}/${id}/unlink-products`,
 
-  budgetRanges: `${ADMIN}/catalog/budget-ranges`,
-  budgetRange: (id: string) => `${ADMIN}/catalog/budget-ranges/${id}`,
-  budgetRangesOrder: `${ADMIN}/catalog/budget-ranges/order`,
-
   packagingAddons: `${ADMIN}/catalog/packaging-addons`,
   packagingAddon: (id: string) => `${ADMIN}/catalog/packaging-addons/${id}`,
-
-  bestsellerGroups: `${ADMIN}/catalog/bestsellers`,
-  bestsellerGroup: (id: string) => `${ADMIN}/catalog/bestsellers/${id}`,
-  bestsellerGroupProducts: (id: string) => `${ADMIN}/catalog/bestsellers/${id}/products`,
-  bestsellerGroupProductsOrder: (id: string) =>
-    `${ADMIN}/catalog/bestsellers/${id}/products/order`,
 
   promotions: `${ADMIN}/catalog/promotions`,
 
@@ -103,10 +90,6 @@ export const adminEndpoints = {
   catalogCategoryReorder: (id: string) => `${ADMIN}/catalog/categories/${id}/reorder`,
   catalogCategoryReassignDelete: (id: string) =>
     `${ADMIN}/catalog/categories/${id}/reassign-and-delete`,
-  catalogFilterDefinitions: `${ADMIN}/catalog/categories/filter-definitions`,
-  catalogCategoryFilters: (id: string) => `${ADMIN}/catalog/categories/${id}/filters`,
-  catalogCategoryFiltersPreset: (id: string) =>
-    `${ADMIN}/catalog/categories/${id}/filters/apply-preset`,
   /** Unified «Страницы каталога». */
   catalogPages: `${ADMIN}/catalog/pages`,
   catalogPage: (id: string) => `${ADMIN}/catalog/pages/${id}`,
@@ -120,16 +103,10 @@ export const adminEndpoints = {
 
   flowerTypes: `${ADMIN}/catalog/flower-refs/types`,
   flowerType: (id: string) => `${ADMIN}/catalog/flower-refs/types/${id}`,
-  flowerTypeReassignDelete: (id: string) =>
-    `${ADMIN}/catalog/flower-refs/types/${id}/reassign-and-delete`,
   flowerVarieties: `${ADMIN}/catalog/flower-refs/varieties`,
   flowerVariety: (id: string) => `${ADMIN}/catalog/flower-refs/varieties/${id}`,
-  flowerVarietyReassignDelete: (id: string) =>
-    `${ADMIN}/catalog/flower-refs/varieties/${id}/reassign-and-delete`,
   flowerOrigins: `${ADMIN}/catalog/flower-refs/origins`,
   flowerOrigin: (id: string) => `${ADMIN}/catalog/flower-refs/origins/${id}`,
-  flowerOriginReassignDelete: (id: string) =>
-    `${ADMIN}/catalog/flower-refs/origins/${id}/reassign-and-delete`,
   flowerForms: `${ADMIN}/catalog/flower-refs/forms`,
   flowerForm: (id: string) => `${ADMIN}/catalog/flower-refs/forms/${id}`,
   flowerItems: `${ADMIN}/catalog/flower-refs/items`,
@@ -145,9 +122,6 @@ export const adminEndpoints = {
   order: (id: string) => `${ADMIN}/orders/${id}`,
   orderRetryErp: (id: string) => `${ADMIN}/orders/${id}/retry-erp`,
   orderRetryTelegram: (id: string) => `${ADMIN}/orders/${id}/retry-telegram`,
-  instagramPosts: `${ADMIN}/storefront/instagram/posts`,
-  instagramPost: (id: string) => `${ADMIN}/storefront/instagram/posts/${id}`,
-  instagramPostsOrder: `${ADMIN}/storefront/instagram/posts/order`,
 
   integrationErpStatus: `${ADMIN}/integrations/erp/status`,
   integrationErpEvents: `${ADMIN}/integrations/erp/events`,

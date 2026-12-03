@@ -20,10 +20,10 @@ export default async function AdminSeoPage() {
     <main id="main-content" className="space-y-8">
       <AdminPageHeader
         title="Диагностика SEO"
+        tip="Показывает, что сайт отдаёт поисковикам: title, description, canonical, sitemap. Это не гарантия попадания в Google или Яндекс."
         lead={
           <>
-            Проверка URL, итоговых метаданных, canonical, индексации и sitemap. Это диагностика
-            сайта — не факт попадания в индекс Google или Яндекса. Правки товаров и{' '}
+            Проверка метаданных страниц. Правки товаров и{' '}
             <Link href="/admin/catalog/pages" className="admin-link">
               страниц каталога
             </Link>

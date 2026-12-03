@@ -1,6 +1,6 @@
 # Catalog domain
 
-> **Current model:** sellable **Product** (+ in-card **ProductVariant** for size/price, e.g. «7 шт»), optional **ProductFamily** (cross-product UX only), hierarchical **CatalogCategory**, flower dictionary (**FlowerType** → **FlowerVariety** → **FlowerItem** with origin/height), composition via **ProductComponent** → FlowerItem + quantity, plus discovery facets (budget, occasion, recipient, flower type / variety / origin / stem height), promotions and bestsellers. **`/cvety` uses FlowerType**, not a legacy composition-Flower table.
+> **Current model:** sellable **Product** (+ in-card **ProductVariant** for size/price, e.g. «7 шт»), optional **ProductFamily** (cross-product UX only), hierarchical **CatalogCategory**, flower dictionary (**FlowerType** → **FlowerVariety** → **FlowerItem** with origin/height), composition via **ProductComponent** → FlowerItem + quantity, plus discovery facets (budget, occasion, recipient, flower type / variety / origin / stem height) and promotions. **`/cvety` uses FlowerType**, not a legacy composition-Flower table.
 
 ## Product vs Variant vs Family
 
@@ -166,20 +166,19 @@ Additional catalog config (not generic CMS taxonomies):
 | --- | --- |
 | **BudgetRange** | Admin-managed min/max minor BYN filter labels |
 | **ProductPromotion** | Sale (`PERCENT` or `FIXED`) with optional schedule |
-| **BestsellerGroup** | Manual homepage tabs + product membership |
 | **CatalogCategory** | Navigation / PLP hierarchy |
 | **ProductFamily** | Cross-product related options |
 
 ## Public vs admin API
 
-- Admin: `/api/v1/admin/catalog/...` (RBAC); categories, flower-refs, product-families, promotions, bestsellers, budget ranges
+- Admin: `/api/v1/admin/catalog/...` (RBAC); categories, flower-refs, product-families, promotions, budget ranges
 - Public: `/api/v1/catalog/...` — only **effectively published** products; `categories/tree`, flower-types/varieties/origins, product filters (`categorySlug`, `flowerVarietySlug`, `flowerOriginSlug`, `heightBand`, …)
 
 Effective publication: `lifecycle=PUBLISHED` AND schedule window includes now.
 
 ## Optimistic concurrency
 
-`version` integer on Product / taxonomies / promotions / bestseller groups / budget ranges. Updates send `expectedVersion`; mismatch → HTTP 409.
+`version` integer on Product / taxonomies / promotions / budget ranges. Updates send `expectedVersion`; mismatch → HTTP 409.
 
 ## Duplicate product
 
@@ -188,7 +187,7 @@ Effective publication: `lifecycle=PUBLISHED` AND schedule window includes now.
 - New product / variant / component IDs; unique slug (`…-kopiya`, then `-2`, …)
 - Copies catalog template fields (name + « — копия», descriptions, taxonomies, composition, media links, manual SEO overrides)
 - **Reuses** existing `MediaAsset` rows (no S3 copy)
-- **Does not** copy promotions, bestseller membership, or publish schedule
+- **Does not** copy promotions or publish schedule
 - **Does not** create stock / supply / inventory (Product is not ERP inventory)
 - Source may be `DRAFT`, `PUBLISHED`, or **`ARCHIVED`** — archive is allowed as a template source; the copy is always `DRAFT`
 - Indexability: lifecycle `DRAFT` keeps the copy out of the public catalog and sitemap until explicit publish (independent of `noIndex`)
@@ -197,7 +196,7 @@ Audit: `PRODUCT_DUPLICATED` with `sourceProductId` / `slug` (only on successful 
 
 ## Cache readiness (future)
 
-Invalidate storefront cache on product publish/update and merchandising changes (promotions, bestsellers, homepage). No Redis in this phase.
+Invalidate storefront cache on product publish/update and merchandising changes (promotions, homepage). No Redis in this phase.
 
 ## Storefront URLs
 

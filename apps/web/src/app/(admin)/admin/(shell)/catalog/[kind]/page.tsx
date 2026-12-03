@@ -9,6 +9,12 @@ import { requireAdminPermission } from '@/lib/admin-page-auth';
 
 type Props = { params: Promise<{ kind: string }> };
 
+const KIND_TIPS: Record<string, string> = {
+  holidays: 'Ставятся в карточке товара и открывают страницы /k-prazdniku/… на сайте.',
+  occasions: 'Ставятся в карточке товара и открывают страницы /povod/… на сайте.',
+  recipients: 'Ставятся в карточке товара и в фильтрах «Кому».',
+};
+
 export default async function CatalogDictionaryPage({ params }: Props) {
   const { kind } = await params;
   if (!isTaxonomyKind(kind)) {
@@ -21,15 +27,7 @@ export default async function CatalogDictionaryPage({ params }: Props) {
 
   return (
     <main id="main-content" className="space-y-6">
-      <AdminPageHeader title={meta.title} lead={meta.lead} />
-
-      <p className="admin-notice">
-        {kind === 'holidays'
-          ? 'Праздники ставятся в карточке товара и открывают SEO-страницы /k-prazdniku/… на витрине.'
-          : kind === 'occasions'
-            ? 'Поводы ставятся в карточке товара и открывают SEO-страницы /povod/… на витрине.'
-            : 'Эти метки помогают отфильтровать товары на витрине и в карточке товара.'}
-      </p>
+      <AdminPageHeader title={meta.title} tip={KIND_TIPS[kind]} lead={meta.lead} />
 
       <TaxonomyKindTabs />
 

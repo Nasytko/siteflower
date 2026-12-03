@@ -32,12 +32,6 @@ const SHORTCUTS = [
     permission: 'CATALOG_READ' as const,
   },
   {
-    href: '/admin/bestsellers',
-    label: 'Подборки',
-    hint: 'Блоки на главной',
-    permission: 'CATALOG_READ' as const,
-  },
-  {
     href: '/admin/catalog/pages',
     label: 'Страницы каталога',
     hint: 'Разделы витрины',
@@ -51,14 +45,8 @@ const SHORTCUTS = [
   },
   {
     href: '/admin/storefront/hero',
-    label: 'Баннер',
+    label: 'Фото на главной',
     hint: 'Одно фото на главной',
-    permission: 'CONTENT_READ' as const,
-  },
-  {
-    href: '/admin/storefront/instagram',
-    label: 'Instagram',
-    hint: 'Кадры для главной',
     permission: 'CONTENT_READ' as const,
   },
 ];
@@ -145,9 +133,8 @@ export default async function AdminDashboardPage() {
     <main id="main-content" className="space-y-8">
       <AdminPageHeader
         title={firstName ? `Добро пожаловать, ${firstName}` : 'Сводка'}
-        lead={`${formatToday()}. ${
-          canCreateCatalog ? 'Заказы и товары — с них обычно начинают день.' : 'Что нужно сделать сейчас.'
-        }`}
+        tip="Меню сайта (Розы, Букеты, Подарки…) фиксированное — в панели не настраивается."
+        lead={formatToday()}
         actions={
           canCreateCatalog ? (
             <Link href="/admin/catalog/products" className="admin-btn">
@@ -156,11 +143,6 @@ export default async function AdminDashboardPage() {
           ) : null
         }
       />
-
-      <p className="admin-notice">
-        Здесь заказы, товары, акции, подборки и оформление витрины. Меню сайта фиксированное
-        (Акции, Розы, Букеты, Подарки, Открытки) — в панели не настраивается.
-      </p>
 
       {canReadOrders || canReadCatalog ? (
         <section className="admin-kpi-grid">

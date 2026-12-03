@@ -44,8 +44,6 @@ describe('Storefront catalog (integration)', () => {
     const verified = await openIntegrationDatabase();
     databaseUrl = verified.url;
     pool = verified.pool;
-    await pool.query('DELETE FROM bestseller_group_products');
-    await pool.query('DELETE FROM bestseller_groups');
     await pool.query('DELETE FROM product_promotion_variant_prices');
     await pool.query('DELETE FROM product_promotions');
     await pool.query('DELETE FROM product_media');
@@ -318,12 +316,6 @@ describe('Storefront catalog (integration)', () => {
       .send({ flowerTypeId: typePeony.body.id, heightCm: 50 })
       .expect(201);
 
-    const budgetMid = await http
-      .post('/api/v1/admin/catalog/budget-ranges')
-      .set('Origin', origin)
-      .send({ label: `Mid ${stamp}`, minMinor: '7000', maxMinor: '12000', sortOrder: 10 })
-      .expect(201);
-
     const match = await publishProduct({
       name: 'Facet Match',
       slug: `facet-match-${stamp}`,
@@ -350,7 +342,7 @@ describe('Storefront catalog (integration)', () => {
 
     const byBudget = await request(base)
       .get('/api/v1/catalog/products')
-      .query({ budgetRangeIds: budgetMid.body.id })
+      .query({ minPriceMinor: '7000', maxPriceMinor: '12000' })
       .expect(200);
     const budgetSlugs = byBudget.body.items.map((item: { slug: string }) => item.slug);
     expect(budgetSlugs).toContain(match.slug);
@@ -378,8 +370,6 @@ describe('Storefront catalog (integration)', () => {
       .query({ recipientSlugs: recipient.body.slug })
       .expect(200);
     expect(byRecipient.body.items.map((item: { slug: string }) => item.slug)).toContain(match.slug);
-
-    await request(base).get('/api/v1/catalog/budget-ranges').expect(404);
 
     const flowerTypes = await request(base).get('/api/v1/catalog/flower-types').expect(200);
     expect(flowerTypes.body.some((item: { slug: string }) => item.slug === typeRose.body.slug)).toBe(

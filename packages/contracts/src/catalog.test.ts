@@ -966,7 +966,6 @@ test('evaluateProductDeleteImpact blocks historical orders and lists detachable 
     orderItemsCount: 3,
     familyMembersCount: 1,
     hasPromotion: true,
-    bestsellerLinksCount: 0,
     catalogPinsCount: 0,
     mediaCount: 2,
   });
@@ -981,7 +980,6 @@ test('evaluateProductDeleteImpact blocks historical orders and lists detachable 
     orderItemsCount: 0,
     familyMembersCount: 0,
     hasPromotion: false,
-    bestsellerLinksCount: 0,
     catalogPinsCount: 0,
     mediaCount: 0,
   });

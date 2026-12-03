@@ -38,12 +38,5 @@ describe('catalog source', () => {
       catalogSourceDefaultViewAllHref({ kind: 'promotions' }),
       '/akcii',
     );
-    assert.equal(
-      catalogSourceDefaultViewAllHref({
-        kind: 'bestseller_group',
-        slug: 'hit',
-      }),
-      '/catalog/bouquets?bestseller=hit',
-    );
   });
 });

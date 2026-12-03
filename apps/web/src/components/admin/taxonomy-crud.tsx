@@ -27,6 +27,7 @@ import {
 import { adminEndpoints, withQuery, type TaxonomyKindMeta } from '@/lib/admin-endpoints';
 import { unwrapAdminList } from '@/lib/admin-list';
 import { formatAdminDate, visibilityLabel } from '@/lib/admin-labels';
+import { AdminLabelWithTip } from '@/components/admin/admin-tip';
 import { FormSaveStatus, phaseFromAdminError, type FormSavePhase } from '@/components/admin/form-status';
 
 /** Shape of TaxonomyAdminDto rows (occasions / holidays / recipients). */
@@ -390,11 +391,10 @@ export function TaxonomyCrud({ meta, initial, canCreate, canUpdate }: Props) {
         ) : null}
         {meta.hasSeo ? (
           <div className="admin-tax-edit__seo">
-            <p className="admin-help !mt-0 !mb-0">
-              SEO необязательно. Если пусто — сайт сам соберёт заголовок и описание.
-            </p>
             <label className="admin-field">
-              <span>SEO-заголовок</span>
+              <AdminLabelWithTip tip="Необязательно. Пусто — сайт сам соберёт заголовок вкладки и сниппета.">
+                Заголовок в поиске
+              </AdminLabelWithTip>
               <input
                 className="admin-input"
                 value={draft.seoTitle}
@@ -405,7 +405,9 @@ export function TaxonomyCrud({ meta, initial, canCreate, canUpdate }: Props) {
               />
             </label>
             <label className="admin-field">
-              <span>SEO-описание</span>
+              <AdminLabelWithTip tip="Необязательно. Текст под ссылкой в результатах поиска.">
+                Описание в поиске
+              </AdminLabelWithTip>
               <textarea
                 className="admin-input"
                 rows={2}
@@ -675,9 +677,8 @@ export function TaxonomyCrud({ meta, initial, canCreate, canUpdate }: Props) {
       )}
 
       <p className="admin-help">
-        Скрытая запись пропадает из подбора на витрине, но остаётся у товаров. «Отвязать товары»
-        снимает метку со всех букетов (с подтверждением названия) — после этого свободную запись
-        можно удалить. Товары и заказы каскадно не трогаем.
+        Скрытая метка не видна покупателю, но остаётся у товаров. Чтобы удалить — сначала «Отвязать
+        товары».
       </p>
     </div>
   );

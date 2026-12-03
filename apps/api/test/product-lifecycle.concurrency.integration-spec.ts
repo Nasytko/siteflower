@@ -67,7 +67,6 @@ describe('product lifecycle concurrency (PostgreSQL)', () => {
     if (!connected) return;
     await pool.query(`DELETE FROM orders WHERE idempotency_key LIKE 'race-%'`);
     await pool.query(`DELETE FROM products WHERE slug LIKE 'race-%'`);
-    await pool.query(`DELETE FROM bestseller_groups WHERE slug LIKE 'race-%'`);
     await pool.end();
   });
 
@@ -299,19 +298,8 @@ describe('product lifecycle concurrency (PostgreSQL)', () => {
     expect(waited.status).toBe('fulfilled');
   });
 
-  it('keeps variant ids, the promotion, and the collection when the product row changes', async () => {
+  it('keeps variant ids and the promotion when the product row changes', async () => {
     const { productId, visibleId, hiddenId } = await seedProduct('merch');
-    const groupId = randomUUID();
-    await pool.query(
-      `INSERT INTO bestseller_groups (id, slug, name, created_at, updated_at)
-       VALUES ($1, $2, 'Race collection', NOW(), NOW())`,
-      [groupId, `race-group-${hex(4)}`],
-    );
-    await pool.query(
-      `INSERT INTO bestseller_group_products (group_id, product_id, sort_order)
-       VALUES ($1, $2, 0)`,
-      [groupId, productId],
-    );
     await pool.query(
       `INSERT INTO product_promotions (
          id, product_id, enabled, type, percent_off, version, created_at, updated_at
@@ -374,11 +362,6 @@ describe('product lifecycle concurrency (PostgreSQL)', () => {
       `SELECT percent_off, enabled FROM product_promotions WHERE product_id = $1`,
       [productId],
     );
-    const links = await pool.query<{ group_id: string }>(
-      `SELECT group_id FROM bestseller_group_products WHERE product_id = $1`,
-      [productId],
-    );
-
     expect(product.rows[0]?.name).toBe('После сохранения');
     expect(product.rows[0]?.description).toBe('Новое описание');
     expect(variants.rows.map((row) => row.id)).toEqual([visibleId, hiddenId]);
@@ -387,6 +370,5 @@ describe('product lifecycle concurrency (PostgreSQL)', () => {
     expect(variants.rows[1]?.price_minor).toBe('1');
     expect(promotion.rows[0]?.percent_off).toBe(33);
     expect(promotion.rows[0]?.enabled).toBe(true);
-    expect(links.rows.map((row) => row.group_id)).toEqual([groupId]);
   });
 });

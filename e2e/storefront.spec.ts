@@ -11,18 +11,6 @@ test.describe('storefront catalog journey', () => {
     await expect(page.getByRole('img', { name: /BUKET\s*№?\s*1/i }).first()).toBeVisible();
     await expect(page.locator('#main-content')).toBeVisible();
 
-    // Bestsellers tabs (seeded groups like «Все» / «Розы») when present
-    const bestsellerTabs = page.getByRole('tablist', { name: 'Подборки бестселлеров' });
-    if (await bestsellerTabs.count()) {
-      const tabs = bestsellerTabs.getByRole('tab');
-      await expect(tabs.first()).toBeVisible();
-      if ((await tabs.count()) > 1) {
-        await tabs.nth(1).click();
-        // Selection should move; tolerate slow client paint after navigation from cold start.
-        await expect(tabs.nth(1)).toHaveAttribute('aria-selected', 'true', { timeout: 10_000 });
-      }
-    }
-
     await page.goto(`${webUrl}/catalog/bouquets`, { waitUntil: 'domcontentloaded' });
     await expect(page).toHaveURL(/\/catalog\/bouquets/);
     await expect(page.getByRole('heading', { name: 'Букеты' })).toBeVisible({ timeout: 15_000 });

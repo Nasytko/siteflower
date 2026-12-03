@@ -13,6 +13,7 @@ import {
   type ProductListItemDto,
   type ProductTraitDefinitionDto,
 } from '@bouquet-one/contracts';
+import { AdminLabelWithTip } from '@/components/admin/admin-tip';
 import { FormSaveStatus, type FormSavePhase } from '@/components/admin/form-status';
 import { adminDelete, adminGet, adminPatch, adminPost, errorMessage } from '@/lib/admin-client';
 import { adminEndpoints, withQuery } from '@/lib/admin-endpoints';
@@ -665,7 +666,9 @@ export function CatalogPagesManager({ canCreate, canUpdate, canPublish }: Props)
                 </label>
                 <div className="grid gap-3 sm:grid-cols-2">
                   <label className="admin-field">
-                    <span>Адрес страницы</span>
+                    <AdminLabelWithTip tip="Часть ссылки после /catalog/. Например bukety-s-rozami.">
+                      Адрес страницы
+                    </AdminLabelWithTip>
                     <input
                       className="admin-input"
                       value={draft.slug}
@@ -673,10 +676,11 @@ export function CatalogPagesManager({ canCreate, canUpdate, canPublish }: Props)
                       disabled={!editable || (!canUpdate && mode !== 'create')}
                       onChange={(e) => setDraft((p) => ({ ...p, slug: e.target.value }))}
                     />
-                    <span className="admin-field__hint">Будет /catalog/…</span>
                   </label>
                   <label className="admin-field">
-                    <span>Заголовок H1</span>
+                    <AdminLabelWithTip tip="Крупный заголовок на самой странице каталога.">
+                      Заголовок H1
+                    </AdminLabelWithTip>
                     <input
                       className="admin-input"
                       value={draft.h1}
@@ -740,7 +744,9 @@ export function CatalogPagesManager({ canCreate, canUpdate, canPublish }: Props)
                     </select>
                   </label>
                   <label className="admin-field sm:col-span-2">
-                    <span>Как учитывать цветок</span>
+                    <AdminLabelWithTip tip="«С розами» — розы плюс другие цветы. «Из роз» — только розы (зелень можно).">
+                      Как учитывать цветок
+                    </AdminLabelWithTip>
                     <select
                       className="admin-select"
                       value={draft.rules.flowerMatchMode}
@@ -756,9 +762,7 @@ export function CatalogPagesManager({ canCreate, canUpdate, canPublish }: Props)
                       }
                     >
                       <option value="contains">С этим цветком (могут быть и другие)</option>
-                      <option value="only">
-                        Только из этого цветка («из роз» — зелень допускается)
-                      </option>
+                      <option value="only">Только из этого цветка</option>
                     </select>
                   </label>
                   <label className="admin-field">
@@ -888,7 +892,9 @@ export function CatalogPagesManager({ canCreate, canUpdate, canPublish }: Props)
                   SEO
                 </h3>
                 <label className="admin-field">
-                  <span>Заголовок для поиска</span>
+                  <AdminLabelWithTip tip="Title во вкладке браузера и в сниппете поиска. Пусто — из названия.">
+                    Заголовок для поиска
+                  </AdminLabelWithTip>
                   <input
                     className="admin-input"
                     value={draft.seoTitle}
@@ -897,7 +903,9 @@ export function CatalogPagesManager({ canCreate, canUpdate, canPublish }: Props)
                   />
                 </label>
                 <label className="admin-field">
-                  <span>Описание для поиска</span>
+                  <AdminLabelWithTip tip="Текст под ссылкой в результатах поиска.">
+                    Описание для поиска
+                  </AdminLabelWithTip>
                   <textarea
                     className="admin-input"
                     rows={2}
@@ -909,7 +917,9 @@ export function CatalogPagesManager({ canCreate, canUpdate, canPublish }: Props)
                   />
                 </label>
                 <label className="admin-field">
-                  <span>Текст на странице</span>
+                  <AdminLabelWithTip tip="Дополнительный текст на странице под списком товаров.">
+                    Текст на странице
+                  </AdminLabelWithTip>
                   <textarea
                     className="admin-input"
                     rows={4}

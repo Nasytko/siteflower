@@ -17,7 +17,6 @@ export type ProductListQuery = {
   promotionalOnly?: boolean;
   productKind?: string;
   compositionKind?: string;
-  bestsellerGroupIds?: string | readonly string[];
   occasionIds?: string | readonly string[];
   recipientIds?: string | readonly string[];
   /** Kept for gift subtype / legacy bookmarks — not primary IA. */
@@ -48,7 +47,6 @@ export function buildProductListQueryParams(
     promotionalOnly: query.promotionalOnly === true ? true : undefined,
     productKind: query.productKind || undefined,
     compositionKind: query.compositionKind || undefined,
-    bestsellerGroupIds: query.bestsellerGroupIds,
     occasionIds: query.occasionIds,
     recipientIds: query.recipientIds,
     catalogCategoryId: query.catalogCategoryId,
@@ -60,52 +58,12 @@ export function buildProductListQueryParams(
   };
 }
 
-/** Canonical body for PUT /admin/catalog/bestsellers/:id/products */
-export function buildBestsellerGroupProductsBody(
-  expectedVersion: number,
-  productIds: readonly string[],
-): { expectedVersion: number; productIds: string[] } {
-  return { expectedVersion, productIds: [...productIds] };
-}
-
-/** Canonical body for PUT /admin/catalog/products/:id/bestseller-groups */
-export function buildProductBestsellerGroupsBody(
-  expectedVersion: number,
-  groupIds: readonly string[],
-): { expectedVersion: number; groupIds: string[] } {
-  return { expectedVersion, groupIds: [...groupIds] };
-}
-
 /** Canonical body for PATCH /admin/catalog/products/:id (quick availability). */
 export function buildProductAvailabilityPatchBody(
   expectedVersion: number,
   availability: string,
 ): { expectedVersion: number; availability: string } {
   return { expectedVersion, availability };
-}
-
-export type BulkProductRequestBody = {
-  operation: 'PUBLISH' | 'UNPUBLISH' | 'SET_AVAILABILITY';
-  items: Array<{ productId: string; expectedVersion: number }>;
-  availability?: string;
-};
-
-/** Canonical body for POST /admin/catalog/products/bulk */
-export function buildProductsBulkBody(
-  operation: BulkProductRequestBody['operation'],
-  items: ReadonlyArray<{ productId: string; expectedVersion: number }>,
-  availability?: string,
-): BulkProductRequestBody {
-  return {
-    operation,
-    items: items.map((item) => ({
-      productId: item.productId,
-      expectedVersion: item.expectedVersion,
-    })),
-    ...(operation === 'SET_AVAILABILITY' && availability
-      ? { availability }
-      : {}),
-  };
 }
 
 export function productsListPath(query: ProductListQuery = {}): string {

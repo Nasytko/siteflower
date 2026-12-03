@@ -3,8 +3,6 @@ import { AuditModule } from '../audit/audit.module';
 import { AppConfigModule } from '../config/app-config.module';
 import { DatabaseModule } from '../database/database.module';
 import { MediaModule } from '../media/media.module';
-import { AdminBestsellersController } from './admin-bestsellers.controller';
-import { AdminBudgetRangesController } from './admin-budget-ranges.controller';
 import { AdminCatalogCategoriesController } from './admin-catalog-categories.controller';
 import { AdminCatalogPagesController } from './admin-catalog-pages.controller';
 import { AdminFlowerRefsController } from './admin-flower-refs.controller';
@@ -14,8 +12,6 @@ import { AdminProductFamiliesController } from './admin-product-families.control
 import { AdminProductsController } from './admin-products.controller';
 import { AdminPromotionsController } from './admin-promotions.controller';
 import { AdminSeoController } from './admin-seo.controller';
-import { BestsellersService } from './bestsellers.service';
-import { BudgetRangesService } from './budget-ranges.service';
 import { CatalogCategoriesService } from './catalog-categories.service';
 import { CatalogFiltersService } from './catalog-filters.service';
 import { CatalogMatchService } from './catalog-match.service';
@@ -42,8 +38,6 @@ import { TaxonomyService } from './taxonomy.service';
   controllers: [
     AdminProductsController,
     AdminPromotionsController,
-    AdminBestsellersController,
-    AdminBudgetRangesController,
     AdminCatalogCategoriesController,
     AdminCatalogPagesController,
     AdminFlowerRefsController,
@@ -58,8 +52,6 @@ import { TaxonomyService } from './taxonomy.service';
     ProductsService,
     ProductsBulkService,
     TaxonomyService,
-    BestsellersService,
-    BudgetRangesService,
     CatalogCategoriesService,
     CatalogPagesService,
     CatalogFiltersService,
@@ -76,7 +68,6 @@ import { TaxonomyService } from './taxonomy.service';
     ProductsService,
     ProductsRepository,
     PromotionsService,
-    BestsellersService,
     CatalogMatchService,
     CatalogPagesService,
   ],

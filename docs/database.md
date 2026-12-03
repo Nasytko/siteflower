@@ -81,7 +81,6 @@ See [catalog.md](catalog.md), [media.md](media.md), [publishing.md](publishing.m
 
 - `budget_ranges`
 - `product_promotions`, `product_promotion_variant_prices`
-- `bestseller_groups`, `bestseller_group_products`
 
 **Media & redirects**
 

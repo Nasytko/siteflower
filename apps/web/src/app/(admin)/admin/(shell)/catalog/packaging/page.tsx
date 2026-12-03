@@ -13,12 +13,9 @@ export default async function AdminPackagingDictionaryPage() {
     <main id="main-content" className="space-y-6">
       <AdminPageHeader
         title="Лента и упаковка"
-        lead="Общий справочник доплат: название, цена и артикул ERP. В карточке товара только выбираете из списка."
+        tip="Заведите позиции здесь → в товаре откройте «Лента и упаковка» и выберите нужные. Артикул ERP нужен для учёта доплат."
+        lead="Справочник доплат: название, цена, артикул."
       />
-      <p className="admin-notice">
-        1) Заведите позиции здесь → 2) В товаре откройте «Лента и упаковка» и выберите нужные → 3)
-        Сохраните товар.
-      </p>
       <TaxonomyKindTabs />
       <PackagingAddonsManager
         initialItems={items}

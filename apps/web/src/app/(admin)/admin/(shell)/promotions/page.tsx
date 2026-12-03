@@ -13,23 +13,14 @@ export default async function AdminPromotionsPage() {
     <main id="main-content" className="space-y-6">
       <AdminPageHeader
         title="Акции"
-        lead="Скидки и сроки по существующим товарам. Подборки главной страницы — отдельно."
+        tip="Скидку задавайте здесь, не в карточке товара. Чтобы блок «Товары на акции» был на главной: товар опубликован, акция «На витрине», даты актуальны."
+        lead="Скидки и сроки по товарам из каталога."
         actions={
-          <>
-            <Link href="/admin/bestsellers" className="admin-btn-ghost">
-              Подборки
-            </Link>
-            <Link href="/admin/catalog/products" className="admin-btn-ghost">
-              К товарам
-            </Link>
-          </>
+          <Link href="/admin/catalog/products" className="admin-btn-ghost">
+            К товарам
+          </Link>
         }
       />
-      <p className="admin-notice">
-        Скидку задавайте здесь, не в карточке товара. Фиксированная цена — по каждому размеру
-        отдельно. Даты — по времени Гродно. Чтобы блок «Товары на акции» появился на главной,
-        товар должен быть опубликован, а статус акции — «На витрине».
-      </p>
       <PromotionsManager
         initial={rows}
         canUpdate={roleHasPermission(me.user.role, 'CATALOG_UPDATE')}

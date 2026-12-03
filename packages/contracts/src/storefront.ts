@@ -134,63 +134,6 @@ export type UpdateHomepageHeroSlidesDto = {
   heroSlides: HomepageHeroSlideDto[];
 };
 
-/** Curated Instagram post (admin + public share the same shape). */
-export type InstagramPostDto = {
-  id: string;
-  imageUrl: string;
-  postUrl: string | null;
-  caption: string | null;
-  enabled: boolean;
-  sortOrder: number;
-  createdAt: string;
-  updatedAt: string;
-};
-
-export type CreateInstagramPostDto = {
-  imageUrl: string;
-  postUrl?: string | null;
-  caption?: string | null;
-  enabled?: boolean;
-  sortOrder?: number;
-};
-
-export type UpdateInstagramPostDto = {
-  imageUrl?: string;
-  postUrl?: string | null;
-  caption?: string | null;
-  enabled?: boolean;
-  sortOrder?: number;
-};
-
-export type ReorderInstagramPostsDto = {
-  orderedIds: string[];
-};
-
-/**
- * Extract `@handle` from a profile URL or raw handle string.
- * Returns null when nothing usable is found.
- */
-export function parseInstagramHandle(raw: string | null | undefined): string | null {
-  if (!raw) return null;
-  const trimmed = raw.trim();
-  if (!trimmed) return null;
-  const atMatch = trimmed.match(/^@([A-Za-z0-9._]{1,30})$/);
-  if (atMatch) return `@${atMatch[1]}`;
-  try {
-    const url = new URL(trimmed.startsWith('http') ? trimmed : `https://${trimmed}`);
-    if (!/instagram\.com$/i.test(url.hostname.replace(/^www\./, ''))) {
-      // Still allow bare host forms
-      if (!url.hostname.toLowerCase().includes('instagram.com')) return null;
-    }
-    const part = url.pathname.split('/').filter(Boolean)[0];
-    if (!part || part.length > 30) return null;
-    if (!/^[A-Za-z0-9._]+$/.test(part)) return null;
-    return `@${part}`;
-  } catch {
-    return null;
-  }
-}
-
 export type TaxonomyPublicDto = {
   id: string;
   slug: string;

@@ -2,7 +2,7 @@
 
 Public catalog + constrained CMS for БУКЕТ №1 (Grodno).
 
-Catalog filters, promotions, and bestsellers: [catalog.md](./catalog.md).
+Catalog filters and promotions: [catalog.md](./catalog.md).
 
 ## Public routes
 
@@ -37,11 +37,11 @@ Stored homepage JSON no longer carries CMS sections / discovery tiles / perk lis
 | `/admin/storefront/hero` | `CONTENT_READ` / `CONTENT_UPDATE` | hero photo |
 | `/admin/seo` | `SEO_READ` / `SEO_UPDATE` | homepage SEO |
 
-Related merchandising admin: `/admin/promotions`, `/admin/bestsellers` (see [admin-cms.md](./admin-cms.md)).
+Related merchandising admin: `/admin/promotions` (see [admin-cms.md](./admin-cms.md)).
 
 ## Dev catalog seed
 
-Idempotent upsert of published bouquets, taxonomies, budget ranges, promotions/bestsellers as needed, local placeholder media, and storefront defaults.
+Idempotent upsert of published bouquets, taxonomies, budget ranges, promotions as needed, local placeholder media, and storefront defaults.
 
 ```bash
 # from repo root — refused unless NODE_ENV is not production AND ALLOW_DEV_CATALOG_SEED=true

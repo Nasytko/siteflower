@@ -28,7 +28,8 @@ export default async function AdminMediaHealthPage() {
     <main id="main-content" className="space-y-8">
       <AdminPageHeader
         title="Состояние медиа"
-        lead="Техническая проверка фотографий. Обычно сюда заходят только при проблемах с загрузкой или отображением картинок."
+        tip="Техническая проверка файлов фото. Заходите сюда, если картинки не грузятся или «пропали» у товаров."
+        lead="Диагностика фотографий на сайте."
       />
       <MediaHealthPanel
         initial={initial}

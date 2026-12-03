@@ -31,7 +31,8 @@ export default async function AdminAuditPage({
     <main id="main-content" className="space-y-6">
       <AdminPageHeader
         title="Журнал действий"
-        lead="Кто и что менял в панели магазина"
+        tip="Только чтение: кто что менял в панели. Удалить записи нельзя."
+        lead="История изменений в админке."
       />
       <AuditViewer initial={data} currentAction={params.action} />
     </main>

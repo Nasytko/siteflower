@@ -1,6 +1,6 @@
 /**
  * Catalog helpers: publication, slugs, publish validation.
- * Collection rule engine removed — merchandising is Bestsellers + Promotions.
+ * Collection rule engine removed — merchandising is Promotions.
  */
 import {
   derivePriceRange,

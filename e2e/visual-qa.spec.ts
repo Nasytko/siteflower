@@ -195,11 +195,6 @@ test('admin visual QA capture', async ({ page }, testInfo) => {
   await expect(page.getByRole('heading', { name: 'Справочники' })).toBeVisible({ timeout: 15_000 });
   await shot(page, 'desktop-1440-admin-dictionaries');
 
-  await page.goto(`${webUrl}/admin/bestsellers`);
-  if (await page.getByRole('heading', { name: /Бестселлер/i }).count()) {
-    await shot(page, 'desktop-1440-admin-bestsellers');
-  }
-
   await page.goto(`${webUrl}/admin/promotions`);
   if (await page.getByRole('heading', { name: /Акци/i }).count()) {
     await shot(page, 'desktop-1440-admin-promotions');

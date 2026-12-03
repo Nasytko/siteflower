@@ -13,7 +13,6 @@ import {
 import type { Prisma } from '@bouquet-one/database';
 import { PrismaService } from '../database/prisma.service';
 import { MediaService } from '../media/media.service';
-import { BudgetRangesService } from './budget-ranges.service';
 import { CatalogCategoriesService } from './catalog-categories.service';
 import { CatalogFiltersService } from './catalog-filters.service';
 import { CatalogMatchService } from './catalog-match.service';
@@ -60,7 +59,6 @@ const OCCASION_TABLE_KIND: Partial<Record<PublicTaxonomyKind, 'OCCASION' | 'HOLI
 export class PublicCatalogService {
   constructor(
     private readonly products: ProductsRepository,
-    private readonly budgetRanges: BudgetRangesService,
     private readonly categories: CatalogCategoriesService,
     private readonly catalogFilters: CatalogFiltersService,
     private readonly flowerRefs: FlowerRefsService,
@@ -154,9 +152,6 @@ export class PublicCatalogService {
     const page = query.page ?? 1;
     const pageSize = query.pageSize ?? 24;
     const now = new Date();
-    const budgetRanges = query.budgetRangeIds?.length
-      ? await this.budgetRanges.resolveBounds(query.budgetRangeIds)
-      : [];
     const catalogFilters = await this.resolveCatalogFilters(query);
 
     // /katalog/[slug]: only Filter Pool–enabled facets may affect Prisma WHERE.
@@ -235,7 +230,6 @@ export class PublicCatalogService {
               search: query.search,
               availability: query.availability,
               flowerSlugs: query.flowerSlugs,
-              budgetRanges,
               ...listingFilters,
               excludeProductIds: excludeFromRules.length ? excludeFromRules : undefined,
             },
@@ -251,7 +245,6 @@ export class PublicCatalogService {
                 search: query.search,
                 availability: query.availability,
                 flowerSlugs: query.flowerSlugs,
-                budgetRanges,
                 ...listingFilters,
                 excludeProductIds: excludeFromRules.length ? excludeFromRules : undefined,
               },
@@ -393,7 +386,7 @@ export class PublicCatalogService {
         AND: [effectivelyPublishedWhere(now), { id: { not: product.id }, OR: overlap }],
       },
       include: PRODUCT_INCLUDE,
-      orderBy: [{ bestsellerLinks: { _count: 'desc' } }, { updatedAt: 'desc' }],
+      orderBy: [{ updatedAt: 'desc' }],
       take: limit,
     });
 

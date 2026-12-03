@@ -1,8 +1,5 @@
 import { Type } from 'class-transformer';
 import {
-  ArrayMaxSize,
-  IsArray,
-  IsBoolean,
   IsInt,
   IsOptional,
   IsString,
@@ -114,72 +111,4 @@ export class UpdateStorefrontSettingsDto {
   @IsString()
   @MaxLength(500)
   packagingImageUrl?: string | null;
-}
-
-export class CreateInstagramPostDto {
-  @IsString()
-  @MinLength(1)
-  @MaxLength(1000)
-  imageUrl!: string;
-
-  @IsOptional()
-  @ValidateIf((_, value) => value !== null)
-  @IsString()
-  @MaxLength(1000)
-  postUrl?: string | null;
-
-  @IsOptional()
-  @ValidateIf((_, value) => value !== null)
-  @IsString()
-  @MaxLength(500)
-  caption?: string | null;
-
-  @IsOptional()
-  @IsBoolean()
-  enabled?: boolean;
-
-  @IsOptional()
-  @Type(() => Number)
-  @IsInt()
-  @Min(0)
-  @Max(10_000)
-  sortOrder?: number;
-}
-
-export class UpdateInstagramPostDto {
-  @IsOptional()
-  @IsString()
-  @MinLength(1)
-  @MaxLength(1000)
-  imageUrl?: string;
-
-  @IsOptional()
-  @ValidateIf((_, value) => value !== null)
-  @IsString()
-  @MaxLength(1000)
-  postUrl?: string | null;
-
-  @IsOptional()
-  @ValidateIf((_, value) => value !== null)
-  @IsString()
-  @MaxLength(500)
-  caption?: string | null;
-
-  @IsOptional()
-  @IsBoolean()
-  enabled?: boolean;
-
-  @IsOptional()
-  @Type(() => Number)
-  @IsInt()
-  @Min(0)
-  @Max(10_000)
-  sortOrder?: number;
-}
-
-export class ReorderInstagramPostsDto {
-  @IsArray()
-  @ArrayMaxSize(100)
-  @IsString({ each: true })
-  orderedIds!: string[];
 }

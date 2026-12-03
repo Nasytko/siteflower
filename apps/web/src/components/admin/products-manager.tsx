@@ -34,6 +34,7 @@ import {
 } from '@/lib/admin-labels';
 import { availabilityChipClass, lifecycleChipClass } from '@/lib/admin-status';
 import { toSameOriginMediaUrl } from '@/lib/media';
+import { AdminTip } from '@/components/admin/admin-tip';
 import { ProductDeleteDialog } from '@/components/admin/product-delete-dialog';
 
 export type ProductFilters = {
@@ -47,7 +48,6 @@ export type ProductFilters = {
   promotionalOnly: string;
   /** Gift subtype only (when productKind=GIFT). */
   catalogCategoryId: string;
-  bestsellerGroupIds: string;
   sort: string;
   page: number;
 };
@@ -57,7 +57,6 @@ type Props = {
   filters: ProductFilters;
   flowerTypes: Array<{ id: string; name: string }>;
   giftSubtypes: Array<{ id: string; name: string }>;
-  bestsellerGroups: Array<{ id: string; name: string }>;
   canCreate: boolean;
   canUpdate: boolean;
   canPublish: boolean;
@@ -127,7 +126,6 @@ function countExtraFilters(filters: ProductFilters): number {
   if (filters.compositionKind) n += 1;
   if (filters.promotionalOnly === 'true') n += 1;
   if (filters.catalogCategoryId) n += 1;
-  if (filters.bestsellerGroupIds) n += 1;
   if (filters.sort) n += 1;
   return n;
 }
@@ -308,7 +306,6 @@ export function ProductsManager({
   filters,
   flowerTypes,
   giftSubtypes,
-  bestsellerGroups,
   canCreate,
   canUpdate,
   canPublish,
@@ -649,13 +646,16 @@ export function ProductsManager({
     <div className={`sf-ap ${navigating ? 'sf-ap--loading' : ''}`}>
       <header className="sf-ap-header">
         <div>
-          <h1 className="admin-page-title">Товары</h1>
+          <h1 className="admin-page-title">
+            Товары
+            <AdminTip tip="Черновик → фото и цена → публикация. Скидки задаются в разделе «Акции», не в карточке." />
+          </h1>
           <p className="admin-page-lead">
             {navigating
               ? 'Обновляем…'
               : data.total === 0
                 ? 'Пока пусто — создайте первый товар'
-                : `${data.total} в каталоге · черновик → фото и цена → публикация. Скидки — в «Акциях», блоки главной — в «Подборках».`}
+                : `${data.total} в каталоге`}
           </p>
         </div>
         {canCreate ? (
@@ -674,11 +674,6 @@ export function ProductsManager({
         ) : null}
       </header>
 
-      <p className="admin-notice">
-        Фильтр «Акция» — товары со скидкой. «Подборка» — только размещение на главной, цену не
-        меняет. «Моно / микс» имеет смысл для букетов и композиций.
-      </p>
-
       {createOpen ? (
         <div
           className="sf-ap-create"
@@ -690,10 +685,7 @@ export function ProductsManager({
           <div className="sf-ap-create__panel">
             <div className="sf-ap-create__head">
               <h2 id="sf-ap-create-title">Новый товар</h2>
-              <p>
-                Выберите, что добавляете. Откроется пустая карточка: название, цена и фото. На сайте
-                товар появится только после публикации.
-              </p>
+              <p>Выберите тип. На сайте товар появится только после публикации.</p>
             </div>
             <div className="sf-ap-create__kinds" role="radiogroup" aria-label="Тип товара">
               {CREATE_KINDS.map((kind) => (
@@ -776,7 +768,7 @@ export function ProductsManager({
         >
           <h2 id="duplicate-product-title">Дублировать товар?</h2>
           <p>
-            Новый черновик на основе «{duplicateTarget.name}». Акции и подборки не переносятся.
+            Новый черновик на основе «{duplicateTarget.name}». Акции не переносятся.
           </p>
           <div className="sf-ap-dialog__actions">
             <button
@@ -973,24 +965,6 @@ export function ProductsManager({
                     <option value="true">Идёт сейчас</option>
                   </select>
                 </label>
-
-                {bestsellerGroups.length > 0 ? (
-                  <label className="admin-field">
-                    <span>Подборка</span>
-                    <select
-                      className="admin-select"
-                      value={filters.bestsellerGroupIds}
-                      onChange={(event) => setFilter('bestsellerGroupIds', event.target.value)}
-                    >
-                      <option value="">Все</option>
-                      {bestsellerGroups.map((group) => (
-                        <option key={group.id} value={group.id}>
-                          {group.name}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                ) : null}
 
                 <label className="admin-field">
                   <span>Сортировка</span>

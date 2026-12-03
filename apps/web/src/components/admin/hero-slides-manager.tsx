@@ -6,6 +6,7 @@ import {
   type HomepageConfigAdminDto,
   type HomepageHeroSlideDto,
 } from '@bouquet-one/contracts';
+import { AdminLabelWithTip } from '@/components/admin/admin-tip';
 import { ImagePicker } from '@/components/admin/image-picker';
 import { adminGet, adminPatch, errorMessage } from '@/lib/admin-client';
 import { adminEndpoints } from '@/lib/admin-endpoints';
@@ -29,9 +30,7 @@ function toDraft(slide: HomepageHeroSlideDto): DraftBanner {
   };
 }
 
-/**
- * Homepage hero photo editor — storefront copy is fixed in HomeHero.
- */
+/** Homepage hero photo editor — storefront copy is fixed in HomeHero. */
 export function HeroSlidesManager({ initial, canUpdate }: Props) {
   const [version, setVersion] = useState(initial.version);
   const [banner, setBanner] = useState<DraftBanner>(() =>
@@ -47,7 +46,7 @@ export function HeroSlidesManager({ initial, canUpdate }: Props) {
 
   function save() {
     if (banner.enabled && !banner.imageUrl.trim()) {
-      setError('Добавьте фото баннера.');
+      setError('Добавьте фото.');
       return;
     }
     setError(null);
@@ -82,15 +81,12 @@ export function HeroSlidesManager({ initial, canUpdate }: Props) {
 
   return (
     <div className="sf-admin-stack">
-      <p className="sf-muted" style={{ margin: 0 }}>
-        На витрине фото идёт фоном героя. Заголовок, кикер и кнопка зафиксированы в вёрстке —
-        меняйте их через SEO (H1) и код, не здесь.
-      </p>
-
       <label className="sf-admin-field">
-        <span>Фото героя</span>
+        <AdminLabelWithTip tip="Лучше широкое горизонтальное фото букета. Если выключить показ — на сайте останется запасное фото из шаблона.">
+          Фото
+        </AdminLabelWithTip>
         <ImagePicker
-          label="Фото героя"
+          label="Фото на главной"
           value={banner.imageUrl || null}
           onChange={(url) => patch({ imageUrl: url ?? '' })}
           disabled={!canUpdate || pending}
@@ -104,7 +100,7 @@ export function HeroSlidesManager({ initial, canUpdate }: Props) {
           disabled={!canUpdate || pending}
           onChange={(event) => patch({ enabled: event.target.checked })}
         />
-        <span>Показывать загруженное фото</span>
+        <span>Показывать это фото на сайте</span>
       </label>
 
       {error ? <p className="sf-admin-error">{error}</p> : null}
@@ -112,7 +108,7 @@ export function HeroSlidesManager({ initial, canUpdate }: Props) {
 
       {canUpdate ? (
         <button type="button" className="sf-btn" disabled={pending} onClick={save}>
-          {pending ? 'Сохраняем…' : 'Сохранить фото'}
+          {pending ? 'Сохраняем…' : 'Сохранить'}
         </button>
       ) : null}
     </div>

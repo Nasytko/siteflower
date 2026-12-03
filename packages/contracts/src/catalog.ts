@@ -8,7 +8,7 @@
  * Cross-product UX: ProductFamily (not sellable).
  * In-card commerce: ProductVariant (unchanged; composition stays product-level).
  * Discovery facets: Budget, Occasion/Recipient, stem_height, etc.
- * Merchandising: Promotions, Bestsellers.
+ * Merchandising: Promotions.
  */
 
 export const PRODUCT_LIFECYCLES = ['DRAFT', 'PUBLISHED', 'ARCHIVED'] as const;
@@ -937,7 +937,6 @@ export type ProductDeleteRelationCode =
   | 'ORDERS'
   | 'FAMILY_MEMBERS'
   | 'PROMOTION'
-  | 'BESTSELLERS'
   | 'CATALOG_PINS'
   | 'MEDIA';
 
@@ -964,7 +963,6 @@ export function evaluateProductDeleteImpact(input: {
   orderItemsCount: number;
   familyMembersCount: number;
   hasPromotion: boolean;
-  bestsellerLinksCount: number;
   catalogPinsCount: number;
   mediaCount: number;
 }): ProductDeleteImpactDto {
@@ -992,14 +990,6 @@ export function evaluateProductDeleteImpact(input: {
       kind: 'detachable',
       message: 'Товар участвует в акции. Запись акции будет удалена вместе с карточкой.',
       count: 1,
-    });
-  }
-  if (input.bestsellerLinksCount > 0) {
-    detachable.push({
-      code: 'BESTSELLERS',
-      kind: 'detachable',
-      message: `Стоит в ${input.bestsellerLinksCount} подборках. Позиции будут отвязаны.`,
-      count: input.bestsellerLinksCount,
     });
   }
   if (input.catalogPinsCount > 0) {
@@ -1754,18 +1744,6 @@ export type TaxonomyAdminDto = {
   productsCount?: number;
 };
 
-export type BudgetRangeDto = {
-  id: string;
-  label: string;
-  minMinor: string | null;
-  maxMinor: string | null;
-  sortOrder: number;
-  active: boolean;
-  version: number;
-  createdAt: string;
-  updatedAt: string;
-};
-
 export const PACKAGING_ADDON_KINDS = ['RIBBON', 'PACKAGING', 'OTHER'] as const;
 export type PackagingAddonKind = (typeof PACKAGING_ADDON_KINDS)[number];
 
@@ -2018,8 +1996,6 @@ export type ProductListItemDto = {
   defaultVariant: { id: string; name: string; priceMinor: string } | null;
   primaryImageUrl: string | null;
   updatedAt: string;
-  /** Admin list helpers */
-  bestsellerGroupIds?: string[];
   /** Visible recipients — storefront homepage facets. */
   recipients?: TaxonomyRefDto[];
   /** Visible occasions — storefront homepage facets. */
@@ -2068,7 +2044,6 @@ export type ProductAdminDto = {
   recipients: TaxonomyRefDto[];
   /** Managed traits (e.g. AUTHORIAL) — keys from ProductTraitDefinition. */
   traitKeys: string[];
-  bestsellerGroupIds: string[];
   createdAt: string;
   updatedAt: string;
   /** Display name from the create audit row. Null when the journal has no actor. */
@@ -2155,23 +2130,6 @@ export type ProductPublicDto = {
   recipients: TaxonomyRefDto[];
 };
 
-export type BestsellerGroupAdminDto = {
-  id: string;
-  slug: string;
-  name: string;
-  title: string | null;
-  sortOrder: number;
-  active: boolean;
-  version: number;
-  products: Array<{
-    productId: string;
-    sortOrder: number;
-    product: ProductListItemDto | null;
-  }>;
-  createdAt: string;
-  updatedAt: string;
-};
-
 export type PaginatedResponse<T> = {
   items: T[];
   total: number;
@@ -2233,7 +2191,7 @@ export const BULK_ITEM_STATUSES = [
 ] as const;
 export type BulkItemStatus = (typeof BULK_ITEM_STATUSES)[number];
 
-/** Server + client hard cap — matches page-scale work, below bestsellers 100. */
+/** Server + client hard cap — matches page-scale catalog work. */
 export const BULK_PRODUCTS_MAX_ITEMS = 50;
 
 export type BulkProductItemInputDto = {

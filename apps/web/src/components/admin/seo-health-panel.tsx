@@ -155,7 +155,7 @@ export function SeoHealthPanel({ initial }: Props) {
         <div>
           <h2 className="admin-section__title">Страницы магазина</h2>
           <p className="admin-section__lead">
-            Смотрите название, описание, фото и индексируемость. Технические детали — ниже.
+            Title, description, фото и индексация. Технические детали — ниже.
           </p>
         </div>
         <div className="flex flex-wrap gap-2">

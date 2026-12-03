@@ -62,8 +62,6 @@ describe('Product duplicate (integration)', () => {
       );
     }
 
-    await pool.query('DELETE FROM bestseller_group_products');
-    await pool.query('DELETE FROM bestseller_groups');
     await pool.query('DELETE FROM product_promotion_variant_prices');
     await pool.query('DELETE FROM product_promotions');
     await pool.query('DELETE FROM product_media');
@@ -240,17 +238,6 @@ describe('Product duplicate (integration)', () => {
       })
       .expect(200);
 
-    const group = await http
-      .post('/api/v1/admin/catalog/bestsellers')
-      .set('Origin', origin)
-      .send({ name: `Hits ${stamp}`, slug: `hits-dup-${stamp}`, title: `Hits ${stamp}`, sortOrder: 20 })
-      .expect(201);
-    await http
-      .put(`/api/v1/admin/catalog/bestsellers/${group.body.id}/products`)
-      .set('Origin', origin)
-      .send({ expectedVersion: group.body.version, productIds: [product.body.id] })
-      .expect(200);
-
     product = await http
       .get(`/api/v1/admin/catalog/products/${product.body.id}`)
       .expect(200);
@@ -275,17 +262,15 @@ describe('Product duplicate (integration)', () => {
         occasions: Array<{ id: string }>;
         recipients: Array<{ id: string }>;
         promotion: unknown;
-        bestsellerGroupIds: string[];
         seoTitle: string | null;
         seoDescription: string | null;
         noIndex: boolean;
       },
       flowerItemId: flowerItem.body.id as string,
-      groupId: group.body.id as string,
     };
   }
 
-  it('duplicates into an independent DRAFT with new IDs, no promo/bestsellers, shared media', async () => {
+  it('duplicates into an independent DRAFT with new IDs, no promo, shared media', async () => {
     const http = await login();
     const assetCountBefore = await pool.query(`SELECT count(*)::int AS c FROM media_assets`);
     const stockishBefore = await pool.query(`
@@ -299,7 +284,6 @@ describe('Product duplicate (integration)', () => {
       slug: `krasnye-rozy-${Date.now()}`,
     });
     expect(source.promotion).toBeTruthy();
-    expect(source.bestsellerGroupIds.length).toBeGreaterThan(0);
     expect(source.media.length).toBe(1);
 
     const duplicated = await http
@@ -317,7 +301,6 @@ describe('Product duplicate (integration)', () => {
     expect(copy.seoTitle).toBe(source.seoTitle);
     expect(copy.seoDescription).toBe(source.seoDescription);
     expect(copy.promotion).toBeNull();
-    expect(copy.bestsellerGroupIds).toEqual([]);
     expect(copy.publishAt ?? null).toBeNull();
     expect(copy.publishedAt ?? null).toBeNull();
     expect(copy.unpublishAt ?? null).toBeNull();

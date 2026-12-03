@@ -20,11 +20,9 @@ export default async function AdminUsersPage() {
     <main id="main-content" className="space-y-6">
       <AdminPageHeader
         title="Пользователи"
-        lead="Кто может входить в панель. Роли задают доступ к товарам, заказам и системе."
+        tip="Не отключайте свой аккаунт. Сброс пароля сразу разлогинивает человека."
+        lead="Кто входит в панель. Роль задаёт доступ к разделам."
       />
-      <p className="admin-notice">
-        Не отключайте собственный аккаунт. Сброс пароля сразу разлогинивает пользователя.
-      </p>
       <UsersManager
         initial={data}
         permissions={{

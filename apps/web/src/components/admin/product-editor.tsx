@@ -53,6 +53,7 @@ import {
   preflightMediaBatch,
   type MediaPreflightStatus,
 } from '@/lib/admin-media-preflight';
+import { AdminLabelWithTip } from '@/components/admin/admin-tip';
 import { prepareAdminMediaFile } from '@/lib/admin-media-prepare';
 import { majorInputToMinor } from '@/lib/admin-money';
 import { toSameOriginMediaUrl } from '@/lib/media';
@@ -1458,13 +1459,15 @@ export function ProductEditor({
             <div>
               <h2>Адрес и SEO</h2>
               <p className="sf-pe-card__lead">
-                Ссылка на товар. Заголовок и описание для поиска подставятся сами, если оставить поля пустыми.
+                Пустые поля title и description сайт заполнит сам.
               </p>
             </div>
           </div>
           <div className="sf-pe-card__body sf-pe-form sf-pe-form--seo">
             <label className="sf-pe-field sf-pe-field--full">
-              <span>Адрес в ссылке</span>
+              <AdminLabelWithTip tip="Часть ссылки после /product/. Лучше оставить автогенерацию из названия.">
+                Адрес в ссылке
+              </AdminLabelWithTip>
               <input
                 className="sf-pe-input"
                 value={basic.slug}
@@ -1477,7 +1480,9 @@ export function ProductEditor({
               />
             </label>
             <label className="sf-pe-field">
-              <span>Заголовок в поиске {titleIsAutomatic ? '(подставится сам)' : ''}</span>
+              <AdminLabelWithTip tip="Title во вкладке браузера и в сниппете поиска.">
+                Заголовок в поиске {titleIsAutomatic ? '(авто)' : ''}
+              </AdminLabelWithTip>
               <input
                 className="sf-pe-input"
                 value={seo.seoTitle}
@@ -1490,7 +1495,9 @@ export function ProductEditor({
               />
             </label>
             <label className="sf-pe-field">
-              <span>Описание в поиске {descriptionIsAutomatic ? '(подставится само)' : ''}</span>
+              <AdminLabelWithTip tip="Короткий текст под ссылкой в результатах поиска.">
+                Описание в поиске {descriptionIsAutomatic ? '(авто)' : ''}
+              </AdminLabelWithTip>
               <textarea
                 className="sf-pe-input"
                 rows={3}
@@ -1513,7 +1520,9 @@ export function ProductEditor({
                   touch();
                 }}
               />
-              Скрыть страницу от поиска
+              <AdminLabelWithTip tip="Страница останется на сайте, но поисковики её не индексируют.">
+                Скрыть от поиска
+              </AdminLabelWithTip>
             </label>
             <p className="sf-pe-note sf-pe-field--full">SEO: {seoHealth.status}</p>
           </div>

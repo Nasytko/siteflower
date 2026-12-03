@@ -52,7 +52,6 @@ function baseProduct(
     occasions: [],
     recipients: [],
     promotion: null,
-    bestsellerLinks: [],
     optionGroups: [],
     traits: [],
     ...overrides,

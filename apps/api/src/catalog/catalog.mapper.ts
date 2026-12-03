@@ -11,8 +11,6 @@ import {
   defaultProductSeoTitle,
   derivePriceRange,
   flowerItemDisplayName,
-  type BestsellerGroupAdminDto,
-  type BudgetRangeDto,
   type PriceRangeDto,
   productCardSubtitle,
   type ProductAdminDto,
@@ -69,7 +67,6 @@ export const PRODUCT_INCLUDE = {
   recipients: { include: { recipient: true } },
   traits: { include: { trait: { select: { key: true } } } },
   promotion: { include: { variantPrices: true } },
-  bestsellerLinks: { select: { groupId: true, sortOrder: true } },
   optionGroups: {
     orderBy: { sortOrder: 'asc' },
     include: {
@@ -169,30 +166,6 @@ export function toTaxonomyAdminDto(row: TaxonomyRecord): TaxonomyAdminDto {
     seoTitle: row.seoTitle,
     seoDescription: row.seoDescription,
     noIndex: row.noIndex,
-    createdAt: row.createdAt.toISOString(),
-    updatedAt: row.updatedAt.toISOString(),
-  };
-}
-
-export function toBudgetRangeAdminDto(row: {
-  id: string;
-  label: string;
-  minMinor: bigint | null;
-  maxMinor: bigint | null;
-  sortOrder: number;
-  active: boolean;
-  version: number;
-  createdAt: Date;
-  updatedAt: Date;
-}): BudgetRangeDto {
-  return {
-    id: row.id,
-    label: row.label,
-    minMinor: row.minMinor?.toString() ?? null,
-    maxMinor: row.maxMinor?.toString() ?? null,
-    sortOrder: row.sortOrder,
-    active: row.active,
-    version: row.version,
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
   };
@@ -446,7 +419,6 @@ export function toProductAdminDto(
     occasions: product.occasions.map((link) => toTaxonomyRef(link.occasion)),
     recipients: product.recipients.map((link) => toTaxonomyRef(link.recipient)),
     traitKeys: product.traits.map((link) => link.trait.key),
-    bestsellerGroupIds: product.bestsellerLinks.map((link) => link.groupId),
     createdAt: product.createdAt.toISOString(),
     updatedAt: product.updatedAt.toISOString(),
     createdByName: null,
@@ -622,7 +594,6 @@ export function toProductListItemDto(
         )
       : null,
     updatedAt: product.updatedAt.toISOString(),
-    bestsellerGroupIds: product.bestsellerLinks.map((link) => link.groupId),
     recipients: product.recipients
       .filter((link) => link.recipient.visibility === 'VISIBLE')
       .map((link) => toTaxonomyRef(link.recipient)),
@@ -693,43 +664,6 @@ export function toProductFamilyDto(
     name: family.name,
     version: family.version,
     members: mapped,
-  };
-}
-
-export type BestsellerGroupWithProducts = {
-  id: string;
-  slug: string;
-  name: string;
-  title: string | null;
-  sortOrder: number;
-  active: boolean;
-  version: number;
-  createdAt: Date;
-  updatedAt: Date;
-  products: Array<{ productId: string; sortOrder: number }>;
-};
-
-export function toBestsellerGroupAdminDto(
-  group: BestsellerGroupWithProducts,
-  productsById: Map<string, ProductListItemDto>,
-): BestsellerGroupAdminDto {
-  return {
-    id: group.id,
-    slug: group.slug,
-    name: group.name,
-    title: group.title,
-    sortOrder: group.sortOrder,
-    active: group.active,
-    version: group.version,
-    products: [...group.products]
-      .sort((a, b) => a.sortOrder - b.sortOrder)
-      .map((link) => ({
-        productId: link.productId,
-        sortOrder: link.sortOrder,
-        product: productsById.get(link.productId) ?? null,
-      })),
-    createdAt: group.createdAt.toISOString(),
-    updatedAt: group.updatedAt.toISOString(),
   };
 }
 

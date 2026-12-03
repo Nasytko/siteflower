@@ -43,8 +43,6 @@ describe('Catalog (integration)', () => {
     const verified = await openIntegrationDatabase();
     databaseUrl = verified.url;
     pool = verified.pool;
-    await pool.query('DELETE FROM bestseller_group_products');
-    await pool.query('DELETE FROM bestseller_groups');
     await pool.query('DELETE FROM product_promotion_variant_prices');
     await pool.query('DELETE FROM product_promotions');
     await pool.query('DELETE FROM product_media');

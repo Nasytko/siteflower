@@ -202,8 +202,7 @@ export function MediaHealthPanel({ initial, canProbe, canWrite }: Props) {
         <div>
           <h2 className="admin-section__title">Файлы медиа</h2>
           <p className="admin-section__lead">
-            Просмотр привязок и кандидатов на очистку. Удаление доступно только после периода
-            ожидания.
+            Неиспользуемые файлы можно удалить только после периода ожидания.
           </p>
         </div>
 

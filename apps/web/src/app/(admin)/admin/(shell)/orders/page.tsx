@@ -73,7 +73,8 @@ export default async function AdminOrdersPage({
     <main id="main-content" className="space-y-6">
       <AdminPageHeader
         title="Заказы"
-        lead="По умолчанию — заказы на сегодня. ERP — учётная система, Telegram — уведомление магазину. Сборка и выдача ведутся в ERP."
+        tip="ERP — учётная система магазина: туда уходят заказы на сборку и выдачу. Telegram — уведомление команде о новом заказе."
+        lead="По умолчанию — заказы на сегодня."
       />
       <Suspense fallback={<p className="admin-empty">Загрузка заказов…</p>}>
         <OrdersManager

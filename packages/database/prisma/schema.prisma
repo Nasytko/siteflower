@@ -56,7 +56,6 @@ enum AuditAction {
   ORDER_CANCELLED
   FULFILLMENT_SETTINGS_UPDATED
   PROMOTION_UPDATED
-  BESTSELLER_UPDATED
   BUDGET_RANGE_UPDATED
   PACKAGING_ADDON_CREATED
   PACKAGING_ADDON_UPDATED
@@ -315,24 +314,6 @@ model Recipient {
 
   @@index([visibility, sortOrder])
   @@map("recipients")
-}
-
-/// Admin-managed budget filter ranges (labels + min/max minor BYN).
-model BudgetRange {
-  id        String   @id @default(uuid()) @db.Uuid
-  label     String   @db.VarChar(80)
-  /// Inclusive lower bound in minor units; null = no lower bound.
-  minMinor  BigInt?  @map("min_minor")
-  /// Inclusive upper bound in minor units; null = no upper bound.
-  maxMinor  BigInt?  @map("max_minor")
-  sortOrder Int      @default(0) @map("sort_order")
-  active    Boolean  @default(true)
-  version   Int      @default(1)
-  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
-
-  @@index([active, sortOrder])
-  @@map("budget_ranges")
 }
 
 // ---------------------------------------------------------------------------
@@ -642,7 +623,6 @@ model Product {
   occasions           ProductOccasion[]
   recipients          ProductRecipient[]
   promotion           ProductPromotion?
-  bestsellerLinks     BestsellerGroupProduct[]
   seoLandingPins      SeoLandingPageProduct[]
   seoLandingExcludes  SeoLandingPageExclude[]
   catalogPagePins     CatalogPageProduct[]
@@ -876,41 +856,6 @@ model ProductPromotionVariantPrice {
 }
 
 // ---------------------------------------------------------------------------
-// Bestsellers (manual merchandising — not a generic collection engine)
-// ---------------------------------------------------------------------------
-
-model BestsellerGroup {
-  id        String   @id @default(uuid()) @db.Uuid
-  slug      String   @unique @db.VarChar(120)
-  name      String   @db.VarChar(120)
-  title     String?  @db.VarChar(160)
-  sortOrder Int      @default(0) @map("sort_order")
-  active    Boolean  @default(true)
-  version   Int      @default(1)
-  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
-
-  products BestsellerGroupProduct[]
-
-  @@index([active, sortOrder])
-  @@map("bestseller_groups")
-}
-
-model BestsellerGroupProduct {
-  groupId   String @map("group_id") @db.Uuid
-  productId String @map("product_id") @db.Uuid
-  sortOrder Int    @default(0) @map("sort_order")
-
-  group   BestsellerGroup @relation(fields: [groupId], references: [id], onDelete: Cascade)
-  product Product         @relation(fields: [productId], references: [id], onDelete: Cascade)
-
-  @@id([groupId, productId])
-  @@index([groupId, sortOrder])
-  @@index([productId])
-  @@map("bestseller_group_products")
-}
-
-// ---------------------------------------------------------------------------
 // Media
 // ---------------------------------------------------------------------------
 
@@ -1114,21 +1059,6 @@ model HomepageConfig {
   updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   @@map("homepage_config")
-}
-
-/// Curated Instagram posts for the homepage gallery (no live Graph API).
-model InstagramPost {
-  id        String   @id @default(cuid())
-  imageUrl  String   @map("image_url") @db.VarChar(1000)
-  postUrl   String?  @map("post_url") @db.VarChar(1000)
-  caption   String?  @db.VarChar(500)
-  enabled   Boolean  @default(true)
-  sortOrder Int      @default(0) @map("sort_order")
-  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
-
-  @@index([enabled, sortOrder])
-  @@map("instagram_posts")
 }
 
 // ---------------------------------------------------------------------------

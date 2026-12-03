@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from 'react';
 import type { StorefrontSettingsAdminDto } from '@bouquet-one/contracts';
+import { AdminLabelWithTip } from '@/components/admin/admin-tip';
 import { adminPatch, errorMessage } from '@/lib/admin-client';
 import { adminEndpoints } from '@/lib/admin-endpoints';
 
@@ -24,7 +25,7 @@ function toDraft(settings: StorefrontSettingsAdminDto): Draft {
   };
 }
 
-/** Shop contact channels used by header, hero dock and florist CTAs. */
+/** Shop contact channels used by header, dock and contact blocks. */
 export function StorefrontSettingsManager({ initial, canUpdate }: Props) {
   const [version, setVersion] = useState(initial.version);
   const [draft, setDraft] = useState<Draft>(() => toDraft(initial));
@@ -62,15 +63,16 @@ export function StorefrontSettingsManager({ initial, canUpdate }: Props) {
     <div className="space-y-6">
       <section className="admin-card space-y-4">
         <div>
-          <h2 className="text-base font-semibold text-[var(--color-ink)]">Контакты для витрины</h2>
+          <h2 className="text-base font-semibold text-[var(--color-ink)]">Контакты на сайте</h2>
           <p className="mt-1 text-sm text-[var(--color-muted)]">
-            Телефон, Telegram и Instagram используются в шапке, кнопке «Связаться» и блоках связи с
-            флористом. Пустое поле скрывает соответствующий канал.
+            Пустое поле скрывает этот канал в шапке и кнопках связи.
           </p>
         </div>
 
         <label className="admin-field">
-          <span>Телефон</span>
+          <AdminLabelWithTip tip="Показывается в шапке, меню и кнопке «Позвонить».">
+            Телефон
+          </AdminLabelWithTip>
           <input
             className="admin-input"
             value={draft.phone}
@@ -82,7 +84,9 @@ export function StorefrontSettingsManager({ initial, canUpdate }: Props) {
         </label>
 
         <label className="admin-field">
-          <span>Telegram</span>
+          <AdminLabelWithTip tip="Полная ссылка вида https://t.me/имя_канала">
+            Telegram
+          </AdminLabelWithTip>
           <input
             className="admin-input"
             value={draft.telegramUrl}
@@ -92,11 +96,12 @@ export function StorefrontSettingsManager({ initial, canUpdate }: Props) {
             inputMode="url"
             autoComplete="url"
           />
-          <span className="admin-field__hint">Официальная ссылка магазина, например https://t.me/buketnomer1</span>
         </label>
 
         <label className="admin-field">
-          <span>Instagram</span>
+          <AdminLabelWithTip tip="Ссылка на профиль магазина, например https://www.instagram.com/buket_n1/">
+            Instagram
+          </AdminLabelWithTip>
           <input
             className="admin-input"
             value={draft.instagramUrl}
@@ -118,36 +123,10 @@ export function StorefrontSettingsManager({ initial, canUpdate }: Props) {
         ) : null}
 
         {canUpdate ? (
-          <div className="flex flex-wrap gap-3">
-            <button type="button" className="admin-btn admin-btn--primary" disabled={pending} onClick={save}>
-              {pending ? 'Сохраняем…' : 'Сохранить'}
-            </button>
-          </div>
-        ) : (
-          <p className="text-sm text-[var(--color-muted)]">Нет права на изменение настроек.</p>
-        )}
-      </section>
-
-      <section className="admin-card space-y-2">
-        <h2 className="text-base font-semibold text-[var(--color-ink)]">Сейчас на витрине</h2>
-        <dl className="grid gap-2 text-sm sm:grid-cols-2">
-          <div>
-            <dt className="text-[var(--color-muted)]">Магазин</dt>
-            <dd>{initial.brandName}</dd>
-          </div>
-          <div>
-            <dt className="text-[var(--color-muted)]">Город</dt>
-            <dd>{initial.city}</dd>
-          </div>
-          <div>
-            <dt className="text-[var(--color-muted)]">Адрес</dt>
-            <dd>{initial.address ?? '—'}</dd>
-          </div>
-          <div>
-            <dt className="text-[var(--color-muted)]">Часы работы</dt>
-            <dd>{initial.workingHours ?? '—'}</dd>
-          </div>
-        </dl>
+          <button type="button" className="admin-btn" disabled={pending} onClick={save}>
+            {pending ? 'Сохраняем…' : 'Сохранить'}
+          </button>
+        ) : null}
       </section>
     </div>
   );

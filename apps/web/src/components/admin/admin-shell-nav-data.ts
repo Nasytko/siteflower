@@ -64,13 +64,6 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
           pathname === '/admin/promotions' || pathname.startsWith('/admin/promotions/'),
       },
       {
-        href: '/admin/bestsellers',
-        label: 'Подборки',
-        permission: 'CATALOG_READ',
-        isActive: (pathname) =>
-          pathname === '/admin/bestsellers' || pathname.startsWith('/admin/bestsellers/'),
-      },
-      {
         href: '/admin/catalog/dictionaries',
         label: 'Справочники',
         permission: 'CATALOG_READ',
@@ -103,19 +96,11 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
       },
       {
         href: '/admin/storefront/hero',
-        label: 'Баннер на главной',
+        label: 'Фото на главной',
         permission: 'CONTENT_READ',
         isActive: (pathname) =>
           pathname === '/admin/storefront/hero' ||
           pathname.startsWith('/admin/storefront/hero/'),
-      },
-      {
-        href: '/admin/storefront/instagram',
-        label: 'Instagram',
-        permission: 'CONTENT_READ',
-        isActive: (pathname) =>
-          pathname === '/admin/storefront/instagram' ||
-          pathname.startsWith('/admin/storefront/instagram/'),
       },
     ],
   },

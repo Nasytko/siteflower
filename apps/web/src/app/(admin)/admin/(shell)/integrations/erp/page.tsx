@@ -23,12 +23,9 @@ export default async function AdminIntegrationErpPage() {
     <main id="main-content" className="space-y-8">
       <AdminPageHeader
         title="Синхронизация заказов"
-        lead="Отправка заказов в учётную систему (ERP). Очередь и повтор при ошибках. Обычная сборка заказов — в ERP, здесь только мониторинг."
+        tip="ERP — учётная система. Здесь только очередь и повторы при ошибках. Состав заказа и сборка — в ERP."
+        lead="Отправка заказов в учётную систему."
       />
-      <p className="admin-notice">
-        Если заказ «завис» — смотрите ошибки в таблице ниже и нажмите повтор. Менять состав заказа
-        здесь нельзя.
-      </p>
 
       <IntegrationStatusCards status={status} />
 
@@ -39,9 +36,9 @@ export default async function AdminIntegrationErpPage() {
       />
 
       <section className="admin-section">
-        <h2 className="admin-section__title">События outbox</h2>
+        <h2 className="admin-section__title">Журнал отправки</h2>
         <p className="admin-section__lead">
-          Телефоны и секреты не показываются. Ошибки — только санитизированные сообщения.
+          Если заказ «завис» — смотрите ошибку ниже и нажмите повтор. Телефоны и секреты скрыты.
         </p>
         <div className="admin-card">
           <IntegrationEventsTable

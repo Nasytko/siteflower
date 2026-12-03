@@ -10,9 +10,8 @@ Merchandising model: [catalog.md](./catalog.md).
 - Users & roles (system roles)
 - Catalog products / variants / media / publish
 - Taxonomies: flowers, bouquet sizes, occasions, recipients
-- Promotions (`/admin/promotions`) and bestsellers (`/admin/bestsellers`)
+- Promotions (`/admin/promotions`)
 - Storefront settings (including budget ranges); homepage layout is fixed (no admin block editor)
-- Instagram curated feed manager
 - Legal entity + versioned legal documents
 - ERP outbox admin (status, events, retry, simulator test)
 - Fulfillment (delivery / pickup windows)
@@ -24,7 +23,7 @@ Merchandising model: [catalog.md](./catalog.md).
 | --- | --- |
 | Работа | Заказы |
 | Каталог | Товары, Справочники (вкладки: Цветы, Размеры, Линейки, Поводы, Кому), Акции, Бестселлеры |
-| Витрина | Instagram, Настройки магазина, Получение и доставка, Юридическая информация |
+| Витрина | Настройки магазина, Получение и доставка, Юридическая информация |
 | Система | ERP, Пользователи, Аудит, Медиа / Site Health |
 
 Category, Style, and Collections admin UIs were removed; do not reintroduce them. Homepage block editor was removed; do not reintroduce it.

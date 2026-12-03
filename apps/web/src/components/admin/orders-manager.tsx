@@ -195,8 +195,7 @@ export function OrdersManager({
   return (
     <div className={`space-y-5 ${pending ? 'opacity-70' : ''}`}>
       <p className="admin-notice">
-        Карточки сверху фильтруют по оплате, ERP и Telegram. Статус заказа (новый, готов…) —
-        отдельным списком ниже. Сборка и выдача ведутся в ERP.
+        Карточки сверху — быстрые фильтры. Статус заказа (новый, готов…) — списком ниже.
       </p>
       <div className="admin-kpi-grid admin-kpi-grid--orders">
         {(

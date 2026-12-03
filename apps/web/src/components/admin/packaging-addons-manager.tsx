@@ -8,6 +8,7 @@ import {
   type PackagingAddonKind,
   type PackagingAddonPricingMode,
 } from '@bouquet-one/contracts';
+import { AdminLabelWithTip } from '@/components/admin/admin-tip';
 import {
   adminDelete,
   adminPatch,
@@ -407,7 +408,9 @@ export function PackagingAddonsManager({ initialItems, canCreate, canUpdate }: P
             )}
 
             <label className="sf-pe-field">
-              <span>Артикул в ERP</span>
+              <AdminLabelWithTip tip="Код доплаты в учётной системе. Можно оставить пустым.">
+                Артикул ERP
+              </AdminLabelWithTip>
               <input
                 className="sf-pe-input"
                 value={draft.erpSku}
@@ -452,9 +455,7 @@ export function PackagingAddonsManager({ initialItems, canCreate, canUpdate }: P
       <section className="sf-pe-card">
         <div className="sf-pe-card__head">
           <h2>Позиции справочника</h2>
-          <p className="sf-pe-card__lead">
-            Цена и артикул задаются здесь один раз — в карточке товара только выбираете из списка.
-          </p>
+          <p className="sf-pe-card__lead">В карточке товара выбираете из этого списка.</p>
         </div>
         <div className="sf-pe-card__body">
           {items.length === 0 ? (

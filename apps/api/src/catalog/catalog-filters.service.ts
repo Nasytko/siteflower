@@ -1,26 +1,18 @@
-import {
-  BadRequestException,
-  Injectable,
-  NotFoundException,
-} from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import {
   defaultFilterKeysForPreset,
   HEIGHT_BANDS,
   heightBandWhere,
   isCatalogFilterKey,
   listingKindToFilterPreset,
-  type CatalogCategoryFilterConfigDto,
   type CatalogCategoryFilterPublicDto,
-  type CatalogFilterDefinitionDto,
   type CatalogFilterKey,
   type CatalogFilterOptionDto,
-  type CatalogFilterPreset,
   type CatalogFilterType,
 } from '@bouquet-one/contracts';
 import { PrismaService } from '../database/prisma.service';
 import { CatalogCategoriesService } from './catalog-categories.service';
 import { effectivelyPublishedWhere } from './products.repository';
-import { StorefrontRevalidateService } from '../storefront/storefront-revalidate.service';
 
 type DefinitionRow = {
   id: string;
@@ -52,138 +44,7 @@ export class CatalogFiltersService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly categories: CatalogCategoriesService,
-    private readonly revalidate: StorefrontRevalidateService,
   ) {}
-
-  async listDefinitions(): Promise<CatalogFilterDefinitionDto[]> {
-    const rows = await this.prisma.client.catalogFilterDefinition.findMany({
-      orderBy: [{ defaultSortOrder: 'asc' }, { name: 'asc' }],
-    });
-    return rows.map((row) => this.toDefinitionDto(row));
-  }
-
-  async getCategoryFiltersAdmin(categoryId: string): Promise<{
-    categoryId: string;
-    filters: CatalogCategoryFilterConfigDto[];
-    available: CatalogFilterDefinitionDto[];
-  }> {
-    const category = await this.prisma.client.catalogCategory.findUnique({
-      where: { id: categoryId },
-    });
-    if (!category) throw new NotFoundException('Категория не найдена');
-
-    const definitions = await this.prisma.client.catalogFilterDefinition.findMany({
-      where: { supported: true },
-      orderBy: [{ defaultSortOrder: 'asc' }, { name: 'asc' }],
-    });
-    const configured = await this.prisma.client.catalogCategoryFilter.findMany({
-      where: { categoryId },
-      include: { definition: true },
-      orderBy: [{ position: 'asc' }],
-    });
-
-    const configuredKeys = new Set(configured.map((row) => row.definition.key));
-    return {
-      categoryId,
-      filters: configured.map((row) => this.toConfigDto(row)),
-      available: definitions
-        .filter((row) => !configuredKeys.has(row.key))
-        .map((row) => this.toDefinitionDto(row)),
-    };
-  }
-
-  async replaceCategoryFilters(
-    categoryId: string,
-    input: {
-      filters: Array<{
-        key: string;
-        enabled?: boolean;
-        position?: number;
-        labelOverride?: string | null;
-        collapsed?: boolean;
-      }>;
-    },
-  ): Promise<{
-    categoryId: string;
-    filters: CatalogCategoryFilterConfigDto[];
-    available: CatalogFilterDefinitionDto[];
-  }> {
-    const category = await this.prisma.client.catalogCategory.findUnique({
-      where: { id: categoryId },
-    });
-    if (!category) throw new NotFoundException('Категория не найдена');
-
-    const definitions = await this.prisma.client.catalogFilterDefinition.findMany({
-      where: { supported: true },
-    });
-    const byKey = new Map(definitions.map((row) => [row.key, row]));
-
-    const normalized = input.filters.map((row, index) => {
-      if (!isCatalogFilterKey(row.key) || !byKey.has(row.key)) {
-        throw new BadRequestException(`Неизвестный фильтр: ${row.key}`);
-      }
-      return {
-        key: row.key as CatalogFilterKey,
-        definitionId: byKey.get(row.key)!.id,
-        enabled: row.enabled ?? true,
-        position: row.position ?? index,
-        labelOverride: row.labelOverride?.trim() ? row.labelOverride.trim() : null,
-        collapsed: row.collapsed ?? false,
-      };
-    });
-
-    const seen = new Set<string>();
-    for (const row of normalized) {
-      if (seen.has(row.key)) {
-        throw new BadRequestException(`Фильтр «${row.key}» указан дважды`);
-      }
-      seen.add(row.key);
-    }
-
-    await this.prisma.client.$transaction(async (tx) => {
-      await tx.catalogCategoryFilter.deleteMany({ where: { categoryId } });
-      if (normalized.length === 0) return;
-      await tx.catalogCategoryFilter.createMany({
-        data: normalized.map((row) => ({
-          categoryId,
-          definitionId: row.definitionId,
-          enabled: row.enabled,
-          position: row.position,
-          labelOverride: row.labelOverride,
-          collapsed: row.collapsed,
-        })),
-      });
-      await tx.catalogCategory.update({
-        where: { id: categoryId },
-        data: { version: { increment: 1 } },
-      });
-    });
-
-    await this.revalidate.ping({ tags: ['catalog'] });
-    return this.getCategoryFiltersAdmin(categoryId);
-  }
-
-  async applyPreset(
-    categoryId: string,
-    preset?: CatalogFilterPreset | null,
-  ): Promise<{
-    categoryId: string;
-    filters: CatalogCategoryFilterConfigDto[];
-    available: CatalogFilterDefinitionDto[];
-  }> {
-    const category = await this.prisma.client.catalogCategory.findUnique({
-      where: { id: categoryId },
-    });
-    if (!category) throw new NotFoundException('Категория не найдена');
-
-    const resolved: CatalogFilterPreset =
-      preset ?? listingKindToFilterPreset(category.listingKind as never);
-    const keys = defaultFilterKeysForPreset(resolved);
-
-    return this.replaceCategoryFilters(categoryId, {
-      filters: keys.map((key, position) => ({ key, enabled: true, position })),
-    });
-  }
 
   /**
    * Enabled Filter Pool keys for a visible category (no contextual options).
@@ -417,42 +278,4 @@ export class CatalogFiltersService {
     }
   }
 
-  private toDefinitionDto(row: DefinitionRow): CatalogFilterDefinitionDto {
-    return {
-      id: row.id,
-      key: row.key as CatalogFilterKey,
-      name: row.name,
-      description: row.description,
-      filterType: row.filterType,
-      sourceKey: row.sourceKey,
-      supported: row.supported,
-      defaultEnabled: row.defaultEnabled,
-      defaultSortOrder: row.defaultSortOrder,
-    };
-  }
-
-  private toConfigDto(row: {
-    id: string;
-    definitionId: string;
-    enabled: boolean;
-    position: number;
-    labelOverride: string | null;
-    collapsed: boolean;
-    version: number;
-    definition: DefinitionRow;
-  }): CatalogCategoryFilterConfigDto {
-    return {
-      id: row.id,
-      definitionId: row.definitionId,
-      key: row.definition.key as CatalogFilterKey,
-      name: row.definition.name,
-      label: row.labelOverride?.trim() || row.definition.name,
-      filterType: row.definition.filterType,
-      enabled: row.enabled,
-      position: row.position,
-      labelOverride: row.labelOverride,
-      collapsed: row.collapsed,
-      version: row.version,
-    };
-  }
 }

@@ -8,12 +8,12 @@ const HUB_LINKS = [
   {
     href: '/admin/catalog/flower-structure',
     title: 'Цветы',
-    lead: 'Позиции для состава: вид, форма, сорт, происхождение, высота стебля.',
+    lead: 'Позиции для состава букета.',
   },
   {
     href: '/admin/catalog/packaging',
     title: 'Лента и упаковка',
-    lead: 'Доплаты к букету: название, цена и артикул ERP — один раз, на товаре только выбор.',
+    lead: 'Доплаты: название, цена, артикул.',
   },
   ...TAXONOMY_KINDS.map((kind) => ({
     href: `/admin/catalog/${kind}`,
@@ -23,7 +23,7 @@ const HUB_LINKS = [
   {
     href: '/admin/catalog/pages',
     title: 'Страницы каталога',
-    lead: 'Основные разделы и тематические подборки. Товары попадают по типу и правилам состава автоматически.',
+    lead: 'Разделы и тематические подборки.',
   },
 ] as const;
 
@@ -34,12 +34,9 @@ export default async function AdminCatalogDictionariesPage() {
     <main id="main-content" className="space-y-6">
       <AdminPageHeader
         title="Справочники"
-        lead="Цветы для состава, лента и упаковка с ценами, поводы и получатели."
+        tip="Сначала заведите цветы и упаковку здесь, затем выбирайте их в карточке товара."
+        lead="Цветы, упаковка, поводы и получатели."
       />
-
-      <p className="admin-notice">
-        Сначала заведите позиции цветов и упаковки, затем выбирайте их в карточке товара.
-      </p>
 
       <TaxonomyKindTabs />
 

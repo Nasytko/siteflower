@@ -32,7 +32,6 @@ import {
   ProductListQueryDto,
   PublishProductDto,
   ReorderProductMediaDto,
-  SetProductBestsellerGroupsDto,
   SetProductComponentsDto,
   SetProductTaxonomiesDto,
   SetProductVariantsDto,
@@ -167,17 +166,6 @@ export class AdminProductsController {
     @Req() req: Request,
   ) {
     return this.products.setTaxonomies(id, body, actorFrom(admin, req));
-  }
-
-  @Put(':id/bestseller-groups')
-  @RequirePermissions('CATALOG_UPDATE')
-  setBestsellerGroups(
-    @Param('id', ParseUUIDPipe) id: string,
-    @Body() body: SetProductBestsellerGroupsDto,
-    @CurrentAdmin() admin: AuthenticatedAdmin,
-    @Req() req: Request,
-  ) {
-    return this.products.setBestsellerGroups(id, body, actorFrom(admin, req));
   }
 
   @Get(':id/promotion')

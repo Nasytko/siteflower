@@ -156,7 +156,7 @@ class UpdateTaxonomyDto extends ExpectedVersionDto {
 
 /**
  * One controller for every taxonomy: `/admin/catalog/{occasions|holidays|recipients}`.
- * Registered after the product, promotion, bestseller and budget-range controllers
+ * Registered after the product and promotion controllers
  * so their concrete paths win over the `:kind` parameter.
  */
 @ApiTags('admin-catalog-taxonomy')
