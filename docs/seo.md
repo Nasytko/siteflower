@@ -44,12 +44,12 @@ Each public route should call `buildPageMetadata()` (and JSON-LD where useful):
 
 | Entity | Path | Notes |
 | --- | --- | --- |
-| Catalog | `/bukety` | Filtered query URLs: same canonical, typically `noIndex` |
-| Product | `/bukety/[slug]` | Primary image + Offer JSON-LD |
+| Catalog | `/catalog`, `/catalog/[slug]` | Filtered query URLs: same canonical, typically `noIndex` |
+| Product | `/products/[slug]` | Primary image + Offer JSON-LD |
 | Promotions | `/akcii` | Effective promotions only |
 | Flower hub / landing | `/cvety`, `/cvety/[slug]` | |
 | Occasion hub / landing | `/povod`, `/povod/[slug]` | |
-| Recipient | `/komu/[slug]` | |
+| Recipient hub / landing | `/komu`, `/komu/[slug]` | |
 | SEO Landing Page | CMS-driven slug (future) | Dedicated metadata + content blocks |
 
 Category, Style, and Collection landing routes are **not** part of the current product. Legacy `/collections/*` redirects away.

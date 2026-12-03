@@ -29,7 +29,7 @@ async function main() {
   };
   if (body.product?.availability !== 'AVAILABLE' || !body.product.variants?.length) {
     throw new Error(
-      'Fixture /bukety/ameli exists but is not orderable (need AVAILABLE + ≥1 variant). Re-seed.',
+      'Fixture /products/ameli exists but is not orderable (need AVAILABLE + ≥1 variant). Re-seed.',
     );
   }
 

@@ -97,27 +97,9 @@ export class PublicCatalogController {
   }
 
   @Public()
-  @Get('budget-ranges')
-  listBudgetRanges() {
-    return this.catalog.listBudgetRanges();
-  }
-
-  @Public()
   @Get('promotions')
   listPromotions(@Query() query: PromotionalProductsQueryDto) {
     return this.catalog.listPromotionalProducts(query.limit ?? 24);
-  }
-
-  @Public()
-  @Get('bestsellers')
-  listBestsellers() {
-    return this.catalog.listBestsellers();
-  }
-
-  @Public()
-  @Get('bestsellers/:slug')
-  getBestsellerGroup(@Param('slug') slug: string) {
-    return this.catalog.getBestsellerGroup(slug);
   }
 
   @Public()

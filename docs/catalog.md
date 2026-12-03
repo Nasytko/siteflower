@@ -142,21 +142,9 @@ Storefront type / variety / origin filters match **only** via composition (`Prod
 
 App-level: `assertComponentFlowerRefXor` requires a non-empty `flowerItemId` on every composition write. DB: `product_components.flower_item_id` is NOT NULL.
 
-### Navigation menu (separate from CatalogCategory)
+### Primary navigation
 
-`NavigationMenu` / `NavigationMenuItem` drive the storefront header. Empty successful API response → empty nav. `PRIMARY_NAV` is outage-only fallback (API error), not used when the manager clears/disables all items.
-
-HIDDEN `CatalogCategory` targets cannot be newly assigned. Existing menu items that point at a later-hidden category stay in admin as **unavailable** (warning shown) and are omitted from the public menu until the category is VISIBLE again. Menu hierarchy stays independent of the category tree.
-
-A menu item may target:
-
-- `CATEGORY` (resolved from current category slug → `/katalog/…` or legacy hubs)
-- `PROMOTIONS` → `/akcii` (no CatalogCategory required)
-- `BESTSELLERS` → `/bukety` or a bestseller group
-- `PAGE` → static storefront pages (`dostavka`, `o-nas`, …)
-- `CUSTOM_URL` → internal `/…` or `https://…`
-
-Menu hierarchy is independent of the category tree. Admin: **Магазин → Главное меню**.
+Storefront header/menu uses a fixed primary nav in code (`FIXED_PRIMARY_NAV` / `buildSmartPrimaryNav`). There is no CMS NavigationMenu.
 
 `/cvety` hub and SEO landings use **FlowerType** slugs from the dictionary. Sitemap entries are emitted for visible flower types.
 
@@ -215,16 +203,16 @@ Invalidate storefront cache on product publish/update and merchandising changes 
 
 | Path | Entity |
 | --- | --- |
-| `/katalog/[slug]` | CatalogCategory PLP (filters via `var`, `h`, `orig`) |
-| `/bukety`, `/bukety/[slug]` | Bouquet listing / **Product PDP** (canonical product URL) |
+| `/catalog`, `/catalog/[slug]` | Catalog hub / CatalogCategory PLP |
+| `/products/[slug]` | **Product PDP** (canonical product URL) |
 | `/akcii` | Effective promotions |
 | `/cvety`, `/cvety/[slug]` | FlowerType discovery hub (via composition; not CatalogCategory) |
 | `/povod`, `/povod/[slug]` | Occasions hub / landing |
-| `/komu/[slug]` | Recipients |
+| `/komu`, `/komu/[slug]` | Recipients hub / landing |
 
-Primary nav is driven by `GET /catalog/categories/tree` (not hardcoded React lists). Legacy slug `bukety` keeps `/bukety` href.
+Legacy `/bukety` and `/bukety/[slug]` permanently redirect to `/catalog/bouquets` and `/products/[slug]`.
 
-Each Product remains its own indexable page. ProductFamily has **no** sitemap entry. Filter query URLs on `/bukety` and `/katalog/*` are typically noindex; canonical points at the clean path.
+Each Product remains its own indexable page. ProductFamily has **no** sitemap entry. Filter query URLs on catalog PLPs are typically noindex; canonical points at the clean path.
 
 ## Migration notes (catalog structure)
 

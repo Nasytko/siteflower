@@ -258,27 +258,6 @@ enum CatalogFilterType {
   NUMBER_RANGE
 }
 
-/// Storefront main menu target — independent of CatalogCategory hierarchy.
-enum NavigationTargetType {
-  CATEGORY
-  PROMOTIONS
-  BESTSELLERS
-  PAGE
-  CUSTOM_URL
-  /// Label-only column header in a dropdown (no href).
-  GROUP
-  /// Product PDP — targetId = Product.id.
-  PRODUCT
-}
-
-/// Dropdown presentation for a root NavigationMenuItem.
-enum NavigationPanelLayout {
-  /// Text columns / GROUPs (default).
-  COLUMNS
-  /// Photo tile grid (Dicentra-style).
-  TILES
-}
-
 enum MediaFormat {
   JPEG
   PNG
@@ -944,7 +923,7 @@ model MediaAsset {
   width          Int?
   height         Int?
   checksumSha256 String      @map("checksum_sha256") @db.Char(64)
-  /// Set when the asset has zero ProductMedia and NavigationMenuItem refs; cleared on re-attach.
+  /// Set when the asset has zero ProductMedia refs; cleared on re-attach.
   /// Physical cleanup uses this timestamp (not createdAt) + grace period.
   orphanedAt     DateTime?   @map("orphaned_at") @db.Timestamptz(3)
   /// Set before the first storage delete during orphan purge. Blocks re-attach until purge
@@ -952,9 +931,8 @@ model MediaAsset {
   purgeStartedAt DateTime?   @map("purge_started_at") @db.Timestamptz(3)
   createdAt      DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
 
-  derivatives         MediaDerivative[]
-  productMedia        ProductMedia[]
-  navigationMenuItems NavigationMenuItem[]
+  derivatives  MediaDerivative[]
+  productMedia ProductMedia[]
 
   @@index([orphanedAt])
   @@index([purgeStartedAt])
@@ -1101,56 +1079,6 @@ model SeoLandingPageExclude {
 // ---------------------------------------------------------------------------
 // Storefront configuration (constrained CMS — not a page builder)
 // ---------------------------------------------------------------------------
-
-/// Named storefront menu (e.g. key = "main"). Independent of CatalogCategory.
-model NavigationMenu {
-  id        String   @id @default(uuid()) @db.Uuid
-  key       String   @unique @db.VarChar(64)
-  name      String   @db.VarChar(120)
-  version   Int      @default(1)
-  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
-
-  items NavigationMenuItem[]
-
-  @@map("navigation_menus")
-}
-
-/// Menu item: entity reference and/or custom URL. Hierarchy is independent of category tree.
-model NavigationMenuItem {
-  id           String                @id @default(uuid()) @db.Uuid
-  menuId       String                @map("menu_id") @db.Uuid
-  parentId     String?               @map("parent_id") @db.Uuid
-  label        String                @db.VarChar(120)
-  targetType   NavigationTargetType  @map("target_type")
-  /// CatalogCategory / BestsellerGroup / Product id when target is an entity.
-  targetId     String?               @map("target_id") @db.Uuid
-  /// Static page key (dostavka, o-nas, kontakty, povod) or custom path/URL.
-  customHref   String?               @map("custom_href") @db.VarChar(500)
-  /// Named SVG icon key for dropdown group headers (bouquet, leaf, heart, …).
-  iconKey      String?               @map("icon_key") @db.VarChar(40)
-  /// Meaningful on root items only — COLUMNS (groups) or TILES (photo grid).
-  panelLayout  NavigationPanelLayout @default(COLUMNS) @map("panel_layout")
-  /// Optional tile image (MediaAsset). Used mainly under TILES roots.
-  mediaAssetId String?               @map("media_asset_id") @db.Uuid
-  sortOrder    Int                   @default(0) @map("sort_order")
-  enabled      Boolean               @default(true)
-  openInNewTab Boolean               @default(false) @map("open_in_new_tab")
-  accent       Boolean               @default(false)
-  version      Int                   @default(1)
-  createdAt    DateTime              @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt    DateTime              @updatedAt @map("updated_at") @db.Timestamptz(3)
-
-  menu       NavigationMenu       @relation(fields: [menuId], references: [id], onDelete: Cascade)
-  parent     NavigationMenuItem?  @relation("NavigationMenuItemTree", fields: [parentId], references: [id], onDelete: Cascade)
-  children   NavigationMenuItem[] @relation("NavigationMenuItemTree")
-  mediaAsset MediaAsset?          @relation(fields: [mediaAssetId], references: [id], onDelete: Restrict)
-
-  @@index([menuId, sortOrder])
-  @@index([parentId, sortOrder])
-  @@index([mediaAssetId])
-  @@map("navigation_menu_items")
-}
 
 /// Singleton row (`id = 1`) for public business/contact copy.
 model StorefrontSettings {

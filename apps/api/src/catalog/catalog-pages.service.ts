@@ -363,11 +363,8 @@ export class CatalogPagesService {
 
   async deleteImpact(id: string): Promise<CatalogPageDeleteImpactDto> {
     const dto = await this.getAdmin(id);
-    const [childrenCount, navigationCount, assignedProductsCount] = await Promise.all([
+    const [childrenCount, assignedProductsCount] = await Promise.all([
       this.prisma.client.catalogCategory.count({ where: { parentId: id } }),
-      this.prisma.client.navigationMenuItem.count({
-        where: { targetType: 'CATEGORY', targetId: id },
-      }),
       this.prisma.client.product.count({ where: { catalogCategoryId: id } }),
     ]);
     return evaluateCatalogPageDeleteImpact({
@@ -375,7 +372,6 @@ export class CatalogPagesService {
       isSystem: dto.isSystem,
       status: dto.status,
       childrenCount,
-      navigationCount,
       assignedProductsCount,
     });
   }

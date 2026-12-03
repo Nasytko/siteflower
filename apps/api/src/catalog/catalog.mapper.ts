@@ -12,9 +12,7 @@ import {
   derivePriceRange,
   flowerItemDisplayName,
   type BestsellerGroupAdminDto,
-  type BestsellerGroupPublicDto,
   type BudgetRangeDto,
-  type BudgetRangePublicDto,
   type PriceRangeDto,
   productCardSubtitle,
   type ProductAdminDto,
@@ -197,20 +195,6 @@ export function toBudgetRangeAdminDto(row: {
     version: row.version,
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
-  };
-}
-
-export function toBudgetRangePublicDto(row: {
-  id: string;
-  label: string;
-  minMinor: bigint | null;
-  maxMinor: bigint | null;
-}): BudgetRangePublicDto {
-  return {
-    id: row.id,
-    label: row.label,
-    minMinor: row.minMinor?.toString() ?? null,
-    maxMinor: row.maxMinor?.toString() ?? null,
   };
 }
 
@@ -749,18 +733,3 @@ export function toBestsellerGroupAdminDto(
   };
 }
 
-export function toBestsellerGroupPublicDto(
-  group: BestsellerGroupWithProducts,
-  productsById: Map<string, ProductListItemDto>,
-): BestsellerGroupPublicDto {
-  return {
-    id: group.id,
-    slug: group.slug,
-    name: group.name,
-    title: group.title,
-    products: [...group.products]
-      .sort((a, b) => a.sortOrder - b.sortOrder)
-      .map((link) => productsById.get(link.productId))
-      .filter((product): product is ProductListItemDto => Boolean(product)),
-  };
-}

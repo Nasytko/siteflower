@@ -145,22 +145,6 @@ async function runDriver(
   });
   console.log('PASS product attach blocked while purgeStartedAt set');
 
-  const navItem = await prisma.navigationMenuItem.findFirst({ select: { id: true } });
-  if (navItem) {
-    await expectConflict(async () => {
-      await prisma.$transaction(async (tx) => {
-        await assertMediaAttachable(tx, seeded.id);
-        await tx.navigationMenuItem.update({
-          where: { id: navItem.id },
-          data: { mediaAssetId: seeded.id },
-        });
-      });
-    });
-    console.log('PASS NavigationMenuItem attach blocked while purging');
-  } else {
-    console.log('SKIP NavigationMenuItem (none in DB) — guard covered by unit test');
-  }
-
   // Retry succeeds (missing master after first partial delete is OK)
   storage.failNextSecond = false;
   const okReport = await service.cleanup({ dryRun: false, graceHours: 1, limit: 20 });

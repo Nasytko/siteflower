@@ -1,5 +1,5 @@
 /**
- * Storefront catalog filters / taxonomies / promotions / bestsellers / sitemap.
+ * Storefront catalog filters / taxonomies / promotions / sitemap.
  */
 import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
@@ -379,10 +379,7 @@ describe('Storefront catalog (integration)', () => {
       .expect(200);
     expect(byRecipient.body.items.map((item: { slug: string }) => item.slug)).toContain(match.slug);
 
-    const budgetRanges = await request(base).get('/api/v1/catalog/budget-ranges').expect(200);
-    expect(budgetRanges.body.some((item: { id: string }) => item.id === budgetMid.body.id)).toBe(
-      true,
-    );
+    await request(base).get('/api/v1/catalog/budget-ranges').expect(404);
 
     const flowerTypes = await request(base).get('/api/v1/catalog/flower-types').expect(200);
     expect(flowerTypes.body.some((item: { slug: string }) => item.slug === typeRose.body.slug)).toBe(
@@ -432,46 +429,10 @@ describe('Storefront catalog (integration)', () => {
     expect(promotions.body.some((item: { slug: string }) => item.slug === product.slug)).toBe(true);
   });
 
-  it('serves bestsellers public endpoint', async () => {
-    const stamp = Date.now();
-    const a = await publishProduct({
-      name: 'Best A',
-      slug: `best-a-${stamp}`,
-      priceMinor: '7000',
-    });
-    const b = await publishProduct({
-      name: 'Best B',
-      slug: `best-b-${stamp}`,
-      priceMinor: '7500',
-    });
-
-    const group = await http
-      .post('/api/v1/admin/catalog/bestsellers')
-      .set('Origin', origin)
-      .send({ name: 'Все', slug: `vse-${stamp}`, title: 'Все', sortOrder: 10 })
-      .expect(201);
-
-    await http
-      .put(`/api/v1/admin/catalog/bestsellers/${group.body.id}/products`)
-      .set('Origin', origin)
-      .send({
-        expectedVersion: group.body.version,
-        productIds: [a.id, b.id],
-      })
-      .expect(200);
-
-    const list = await request(base).get('/api/v1/catalog/bestsellers').expect(200);
-    const found = list.body.find((item: { slug: string }) => item.slug === group.body.slug);
-    expect(found).toBeDefined();
-    expect(found.products.map((p: { slug: string }) => p.slug)).toEqual(
-      expect.arrayContaining([a.slug, b.slug]),
-    );
-
-    const one = await request(base)
-      .get(`/api/v1/catalog/bestsellers/${group.body.slug}`)
-      .expect(200);
-    expect(one.body.slug).toBe(group.body.slug);
-    expect(one.body.products.length).toBe(2);
+  it('does not expose removed public catalog list endpoints', async () => {
+    await request(base).get('/api/v1/catalog/bestsellers').expect(404);
+    await request(base).get('/api/v1/catalog/bestsellers/example-slug').expect(404);
+    await request(base).get('/api/v1/storefront/instagram').expect(404);
   });
 
   it('serves taxonomy page, related products, and sitemap without drafts', async () => {

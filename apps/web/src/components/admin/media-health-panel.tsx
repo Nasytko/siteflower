@@ -61,12 +61,7 @@ function formatBytes(bytes: number): string {
 function formatRefs(item: MediaAssetAdminListItemDto): string {
   if (item.refs.length === 0) return '—';
   return item.refs
-    .map((ref) => {
-      if (ref.kind === 'product') {
-        return `товар «${ref.productName}» (${ref.productSlug})`;
-      }
-      return `меню «${ref.label}»`;
-    })
+    .map((ref) => `товар «${ref.productName}» (${ref.productSlug})`)
     .join('; ');
 }
 

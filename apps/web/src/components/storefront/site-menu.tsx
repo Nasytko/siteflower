@@ -1,17 +1,27 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useRef, type RefObject } from 'react';
+import { useEffect, useRef, type ReactNode, type RefObject } from 'react';
 import { trackEvent } from '@/lib/analytics';
 import { BrandLogo } from './brand-logo';
 import type { PrimaryNavItem } from './primary-nav';
 import {
+  BouquetIcon,
+  CardIcon,
+  ChatIcon,
   ClockIcon,
   CloseIcon,
+  FlowerIcon,
+  GiftIcon,
+  HelpIcon,
   InstagramIcon,
   PhoneIcon,
   PinIcon,
+  ShopIcon,
+  StarIcon,
+  TagIcon,
   TelegramIcon,
+  TruckIcon,
 } from './site-icons';
 
 export type SiteContacts = {
@@ -25,11 +35,11 @@ export type SiteContacts = {
 };
 
 const INFO_LINKS = [
-  { href: '/dostavka', label: 'Доставка и оплата' },
-  { href: '/o-nas', label: 'О магазине' },
-  { href: '/#reviews', label: 'Отзывы' },
-  { href: '/#faq', label: 'Частые вопросы' },
-  { href: '/kontakty', label: 'Контакты' },
+  { href: '/dostavka', label: 'Доставка и оплата', tone: 'truck', icon: <TruckIcon /> },
+  { href: '/o-nas', label: 'О магазине', tone: 'shop', icon: <ShopIcon /> },
+  { href: '/#reviews', label: 'Отзывы', tone: 'star', icon: <StarIcon /> },
+  { href: '/#faq', label: 'Частые вопросы', tone: 'help', icon: <HelpIcon /> },
+  { href: '/kontakty', label: 'Контакты', tone: 'pin', icon: <PinIcon /> },
 ] as const;
 
 const FOCUSABLE =
@@ -44,6 +54,23 @@ type Props = {
   /** Focus returns here after closing. */
   returnFocusRef: RefObject<HTMLElement | null>;
 };
+
+function navVisual(item: PrimaryNavItem): { tone: string; icon: ReactNode } {
+  switch (item.id) {
+    case 'rozy':
+      return { tone: 'rose', icon: <FlowerIcon /> };
+    case 'bukety':
+      return { tone: 'bouquet', icon: <BouquetIcon /> };
+    case 'podarki':
+      return { tone: 'gift', icon: <GiftIcon /> };
+    case 'otkrytki':
+      return { tone: 'card', icon: <CardIcon /> };
+    case 'akcii':
+      return { tone: 'sale', icon: <TagIcon /> };
+    default:
+      return { tone: 'default', icon: <ChatIcon /> };
+  }
+}
 
 /** Left drawer: catalog, info pages and shop contacts. */
 export function SiteMenu({ id, open, onClose, navItems, contacts, returnFocusRef }: Props) {
@@ -125,21 +152,32 @@ export function SiteMenu({ id, open, onClose, navItems, contacts, returnFocusRef
         <nav className="sf-menu__section" aria-label="Каталог">
           <p className="sf-menu__title">Каталог</p>
           <ul className="sf-menu__catalog">
-            {navItems.map((item) => (
-              <li key={item.id}>
-                <Link
-                  href={item.href}
-                  className={`sf-menu__link ${item.accent ? 'sf-menu__link--accent' : ''}`}
-                  onClick={() => {
-                    if (item.id === 'rozy') trackEvent('catalog_link', { target: 'roses', placement: 'menu' });
-                    if (item.id === 'bukety') trackEvent('catalog_link', { target: 'bouquets', placement: 'menu' });
-                    onClose();
-                  }}
-                >
-                  {item.label}
-                </Link>
-              </li>
-            ))}
+            {navItems.map((item) => {
+              const visual = navVisual(item);
+              return (
+                <li key={item.id}>
+                  <Link
+                    href={item.href}
+                    className={`sf-menu__pill${item.accent ? ' sf-menu__pill--accent' : ''}`}
+                    data-tone={visual.tone}
+                    onClick={() => {
+                      if (item.id === 'rozy') {
+                        trackEvent('catalog_link', { target: 'roses', placement: 'menu' });
+                      }
+                      if (item.id === 'bukety') {
+                        trackEvent('catalog_link', { target: 'bouquets', placement: 'menu' });
+                      }
+                      onClose();
+                    }}
+                  >
+                    <span className="sf-menu__pill-icon" aria-hidden>
+                      {visual.icon}
+                    </span>
+                    <span className="sf-menu__pill-label">{item.label}</span>
+                  </Link>
+                </li>
+              );
+            })}
           </ul>
         </nav>
 
@@ -148,8 +186,16 @@ export function SiteMenu({ id, open, onClose, navItems, contacts, returnFocusRef
           <ul className="sf-menu__info">
             {INFO_LINKS.map((link) => (
               <li key={link.href}>
-                <Link href={link.href} className="sf-menu__sublink" onClick={onClose}>
-                  {link.label}
+                <Link
+                  href={link.href}
+                  className="sf-menu__pill sf-menu__pill--soft"
+                  data-tone={link.tone}
+                  onClick={onClose}
+                >
+                  <span className="sf-menu__pill-icon" aria-hidden>
+                    {link.icon}
+                  </span>
+                  <span className="sf-menu__pill-label">{link.label}</span>
                 </Link>
               </li>
             ))}
@@ -164,7 +210,9 @@ export function SiteMenu({ id, open, onClose, navItems, contacts, returnFocusRef
               className="sf-menu__phone"
               onClick={() => trackEvent('contact_click', { channel: 'phone', placement: 'menu' })}
             >
-              <PhoneIcon />
+              <span className="sf-menu__contact-icon sf-menu__contact-icon--phone" aria-hidden>
+                <PhoneIcon />
+              </span>
               {contacts.phone}
             </a>
           ) : null}
@@ -176,44 +224,56 @@ export function SiteMenu({ id, open, onClose, navItems, contacts, returnFocusRef
                 rel="noopener noreferrer"
                 className="sf-menu__contact"
               >
-                <PinIcon />
+                <span className="sf-menu__contact-icon sf-menu__contact-icon--pin" aria-hidden>
+                  <PinIcon />
+                </span>
                 {contacts.address}
               </a>
             ) : (
               <p className="sf-menu__contact">
-                <PinIcon />
+                <span className="sf-menu__contact-icon sf-menu__contact-icon--pin" aria-hidden>
+                  <PinIcon />
+                </span>
                 {contacts.address}
               </p>
             )
           ) : null}
           {contacts.workingHours ? (
             <p className="sf-menu__contact">
-              <ClockIcon />
+              <span className="sf-menu__contact-icon sf-menu__contact-icon--clock" aria-hidden>
+                <ClockIcon />
+              </span>
               Ежедневно {contacts.workingHours}
             </p>
           ) : null}
           {contacts.telegramUrl || contacts.instagramUrl ? (
-            <ul className="sf-menu__socials">
+            <ul className="sf-menu__socials" aria-label="Мы в соцсетях">
               {contacts.telegramUrl ? (
                 <li>
                   <a
                     href={contacts.telegramUrl}
+                    className="sf-social-btn sf-social-btn--telegram"
                     target="_blank"
                     rel="noopener noreferrer"
+                    aria-label="Telegram"
                     onClick={() =>
                       trackEvent('contact_click', { channel: 'telegram', placement: 'menu' })
                     }
                   >
                     <TelegramIcon />
-                    Telegram
                   </a>
                 </li>
               ) : null}
               {contacts.instagramUrl ? (
                 <li>
-                  <a href={contacts.instagramUrl} target="_blank" rel="noopener noreferrer">
+                  <a
+                    href={contacts.instagramUrl}
+                    className="sf-social-btn sf-social-btn--instagram"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label="Instagram"
+                  >
                     <InstagramIcon />
-                    Instagram
                   </a>
                 </li>
               ) : null}

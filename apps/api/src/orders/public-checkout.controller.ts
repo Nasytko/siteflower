@@ -23,6 +23,8 @@ export class PublicCheckoutController {
   }
 
   @Public()
+  /** Soft abuse brake — validate is cheaper than create but still hits catalog + pricing. */
+  @Throttle({ default: { limit: 90, ttl: 60_000 } })
   @Post('checkout/validate')
   validate(@Body() body: CheckoutValidateBodyDto) {
     return this.orders.validateCart(body);

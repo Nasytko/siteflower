@@ -39,7 +39,7 @@ export function isCatalogSourceKind(value: string): value is CatalogSourceKind {
   return (CATALOG_SOURCE_KINDS as readonly string[]).includes(value);
 }
 
-/** Resolve listing slug written to HomepageSectionDto.sourceSlug. */
+/** Resolve listing slug for catalog source references. */
 export function resolveCatalogSourceSlug(
   source: CatalogSourceDto | null | undefined,
   fallbackSlug?: string | null,

@@ -179,12 +179,12 @@ test.describe('Media production E2E', () => {
     const revalidateSecret = process.env.REVALIDATE_SECRET;
     if (revalidateSecret && revalidateSecret.length >= 16) {
       await page.request.post(`${webUrl}/api/revalidate`, {
-        data: { paths: ['/bukety', `/bukety/${slug}`], tags: ['catalog', 'storefront'] },
+        data: { paths: ['/catalog/bouquets', `/products/${slug}`], tags: ['catalog', 'storefront'] },
         headers: { 'x-revalidate-secret': revalidateSecret },
       });
     }
 
-    await page.goto(`${webUrl}/bukety/${slug}`, { waitUntil: 'domcontentloaded' });
+    await page.goto(`${webUrl}/products/${slug}`, { waitUntil: 'domcontentloaded' });
     await expect(page.getByRole('heading', { level: 1, name })).toBeVisible({ timeout: 20_000 });
     await expect(page.locator('img').first()).toBeVisible();
 
@@ -203,13 +203,13 @@ test.describe('Media production E2E', () => {
     fs.mkdirSync(outDir, { recursive: true });
     for (const vp of VIEWPORTS) {
       await page.setViewportSize({ width: vp.width, height: vp.height });
-      await page.goto(`${webUrl}/bukety`, { waitUntil: 'domcontentloaded' });
+      await page.goto(`${webUrl}/catalog/bouquets`, { waitUntil: 'domcontentloaded' });
       await expect(page.locator('.sf-product-card').first()).toBeVisible({ timeout: 15_000 });
       await page.screenshot({
         path: path.join(outDir, `${vp.name}-catalog.png`),
         fullPage: true,
       });
-      await page.goto(`${webUrl}/bukety/${slug}`, { waitUntil: 'domcontentloaded' });
+      await page.goto(`${webUrl}/products/${slug}`, { waitUntil: 'domcontentloaded' });
       await expect(page.getByRole('heading', { level: 1, name })).toBeVisible();
       await page.screenshot({
         path: path.join(outDir, `${vp.name}-pdp.png`),

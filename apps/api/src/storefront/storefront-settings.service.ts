@@ -8,6 +8,7 @@ import {
 import type { Prisma } from '@bouquet-one/database';
 import { AuditService } from '../audit/audit.service';
 import { hashIp } from '../auth/crypto.util';
+import { optionalPublicMediaUrl } from '../common/public-media-url.util';
 import { AppConfigService } from '../config/app-config.service';
 import { PrismaService } from '../database/prisma.service';
 import type { ActorContext } from '../common/actor.util';
@@ -82,7 +83,7 @@ export class StorefrontSettingsService {
         : { packagingNote: this.nullableTrim(input.packagingNote) }),
       ...(input.packagingImageUrl === undefined
         ? {}
-        : { packagingImageUrl: this.nullableTrim(input.packagingImageUrl) }),
+        : { packagingImageUrl: optionalPublicMediaUrl(input.packagingImageUrl, 'packagingImageUrl') }),
     };
 
     await this.prisma.client.$transaction(async (tx) => {

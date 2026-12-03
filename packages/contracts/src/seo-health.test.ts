@@ -25,7 +25,7 @@ function baseProduct(overrides: Partial<ProductSeoAnalysisInput> = {}): ProductS
     mediaMissingAlt: 0,
     hasPrice: true,
     jsonLdReady: true,
-    path: '/bukety/nezhnost',
+    path: '/products/nezhnost',
     adminHref: '/admin/catalog/products/p1',
     inSitemap: true,
     ...overrides,
@@ -139,7 +139,7 @@ test('duplicated DRAFT with copied manual SEO → shows manual; Reset → automa
       seoDescription: null,
       resolvedTitle: 'Букет «Красные розы — копия» с доставкой по Гродно | BUKET №1',
       resolvedDescription: 'Закажите букет «Красные розы — копия» в BUKET №1 — доставка цветов по Гродно.',
-      path: '/bukety/krasnye-rozy-kopiya',
+      path: '/products/krasnye-rozy-kopiya',
     }),
   );
   assert.match(

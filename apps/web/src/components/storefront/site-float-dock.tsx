@@ -117,6 +117,7 @@ export function SiteFloatDock({ contacts }: Props) {
                   key={channel.key}
                   href={channel.href}
                   className="sf-dock__channel"
+                  data-tone={channel.key}
                   role="menuitem"
                   {...(channel.external
                     ? { target: '_blank', rel: 'noopener noreferrer' }
@@ -129,7 +130,9 @@ export function SiteFloatDock({ contacts }: Props) {
                     setContactOpen(false);
                   }}
                 >
-                  {channel.icon}
+                  <span className="sf-dock__channel-icon" aria-hidden>
+                    {channel.icon}
+                  </span>
                   <span>{channel.label}</span>
                 </a>
               ))}

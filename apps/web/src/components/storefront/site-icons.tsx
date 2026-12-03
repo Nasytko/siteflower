@@ -167,3 +167,75 @@ export function CartGlyph({ className = 'sf-icon' }: IconProps) {
     </svg>
   );
 }
+
+export function FlowerIcon({ className = 'sf-icon' }: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" className={className} {...stroke}>
+      <circle cx="12" cy="12" r="2.2" />
+      <path d="M12 4.5c1.6 1.6 1.6 3.7 0 5.3-1.6-1.6-1.6-3.7 0-5.3ZM19.5 12c-1.6 1.6-3.7 1.6-5.3 0 1.6-1.6 3.7-1.6 5.3 0ZM12 19.5c-1.6-1.6-1.6-3.7 0-5.3 1.6 1.6 1.6 3.7 0 5.3ZM4.5 12c1.6-1.6 3.7-1.6 5.3 0-1.6 1.6-3.7 1.6-5.3 0Z" />
+    </svg>
+  );
+}
+
+export function GiftIcon({ className = 'sf-icon' }: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" className={className} {...stroke}>
+      <path d="M4 11h16v9.5H4zM3.5 7.5h17V11h-17zM12 7.5v13" />
+      <path d="M12 7.5c-1.8-2.8-4.8-2.2-4.8-.2S10.4 9.2 12 7.5ZM12 7.5c1.8-2.8 4.8-2.2 4.8-.2S13.6 9.2 12 7.5Z" />
+    </svg>
+  );
+}
+
+export function CardIcon({ className = 'sf-icon' }: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" className={className} {...stroke}>
+      <rect x="4" y="5" width="16" height="14" rx="2" />
+      <path d="M8 10h8M8 13.5h5" />
+    </svg>
+  );
+}
+
+export function TagIcon({ className = 'sf-icon' }: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" className={className} {...stroke}>
+      <path d="M3.8 12.2 11.5 4.5h7.2A1.8 1.8 0 0 1 20.5 6.3v7.2l-7.7 7.7a1.4 1.4 0 0 1-2 0L3.8 14.2a1.4 1.4 0 0 1 0-2Z" />
+      <circle cx="15.2" cy="8.8" r="1.2" />
+    </svg>
+  );
+}
+
+export function BouquetIcon({ className = 'sf-icon' }: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" className={className} {...stroke}>
+      <path d="M12 14.5c-2.4-2.2-5.5-2.4-5.5-5.2A2.7 2.7 0 0 1 12 7a2.7 2.7 0 0 1 5.5 2.3c0 2.8-3.1 3-5.5 5.2Z" />
+      <path d="M12 14.5 9.5 21h5L12 14.5ZM8.2 18.5h7.6" />
+    </svg>
+  );
+}
+
+export function HelpIcon({ className = 'sf-icon' }: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" className={className} {...stroke}>
+      <circle cx="12" cy="12" r="8" />
+      <path d="M9.6 9.4a2.5 2.5 0 1 1 3.6 2.2c-.8.4-1.2.9-1.2 1.8" />
+      <circle cx="12" cy="16.4" r="0.8" fill="currentColor" stroke="none" />
+    </svg>
+  );
+}
+
+export function ShopIcon({ className = 'sf-icon' }: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" className={className} {...stroke}>
+      <path d="M4 9.5 5.8 4.8h12.4L20 9.5" />
+      <path d="M5 9.5h14v9.2H5zM9 18.7V13h6v5.7" />
+    </svg>
+  );
+}
+
+export function StarIcon({ className = 'sf-icon' }: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" className={className} {...stroke}>
+      <path d="m12 4.2 2.1 4.4 4.8.7-3.5 3.4.8 4.8L12 15.3l-4.2 2.2.8-4.8-3.5-3.4 4.8-.7L12 4.2Z" />
+    </svg>
+  );
+}

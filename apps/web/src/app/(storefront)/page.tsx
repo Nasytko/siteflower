@@ -34,9 +34,7 @@ const LIST_PAGE_SIZE = 48;
  * the homepage has no seasonal blocks.
  */
 function heroImageUrl(homepage: HomepageConfigDto): string {
-  const uploaded =
-    homepage.heroSlides?.find((slide) => slide.enabled && slide.imageUrl)?.imageUrl ??
-    homepage.hero.imageUrl;
+  const uploaded = homepage.heroSlides?.find((slide) => slide.enabled && slide.imageUrl)?.imageUrl;
   return uploaded && !uploaded.startsWith('/categories/') ? uploaded : HERO_FALLBACK_IMAGE;
 }
 

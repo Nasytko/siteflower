@@ -840,7 +840,7 @@ class ProductFacetQueryDto {
   @IsIn(PRODUCT_KINDS)
   productKind?: ProductKind;
 
-  /** Managed product traits, e.g. winter_collection. */
+  /** Managed product traits, e.g. authorial. */
   @IsOptional()
   @Transform(toStringList)
   @IsArray()

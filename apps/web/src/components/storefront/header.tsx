@@ -110,12 +110,16 @@ export function StorefrontHeader({ addressLabel, contacts, navItems }: Props) {
                 <span>{contacts.phone}</span>
               </a>
             ) : null}
-            <Link href="/favorites" className="sf-header__icon-btn" aria-label="Избранное">
+            <Link
+              href="/favorites"
+              className="sf-header__icon-btn sf-header__icon-btn--heart"
+              aria-label="Избранное"
+            >
               <HeartIcon />
             </Link>
             <Link
               href="/cart"
-              className="sf-header__icon-btn"
+              className="sf-header__icon-btn sf-header__icon-btn--bag"
               aria-label={cartCount > 0 ? `Корзина, позиций: ${cartCount}` : 'Корзина'}
             >
               <BagIcon />

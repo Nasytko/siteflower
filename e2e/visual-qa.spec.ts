@@ -46,7 +46,7 @@ test('visual QA capture matrix', async ({ page }, testInfo) => {
   await expect(page.getByRole('img', { name: 'BUKET №1' }).first()).toBeVisible();
   await shot(page, 'desktop-1440-home');
 
-  await page.goto(`${webUrl}/bukety`, { waitUntil: 'domcontentloaded' });
+  await page.goto(`${webUrl}/catalog/bouquets`, { waitUntil: 'domcontentloaded' });
   await expect(page.getByRole('heading', { level: 1, name: 'Букеты' })).toBeVisible();
   await shot(page, 'desktop-1440-catalog');
 
@@ -58,7 +58,7 @@ test('visual QA capture matrix', async ({ page }, testInfo) => {
     await page.keyboard.press('Escape');
   }
 
-  await page.goto(`${webUrl}/bukety/ameli`, { waitUntil: 'domcontentloaded' });
+  await page.goto(`${webUrl}/products/ameli`, { waitUntil: 'domcontentloaded' });
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
   await shot(page, 'desktop-1440-product-ameli');
 
@@ -102,7 +102,7 @@ test('visual QA capture matrix', async ({ page }, testInfo) => {
   await page.goto(webUrl, { waitUntil: 'domcontentloaded' });
   await shot(page, 'mobile-390-home');
 
-  await page.goto(`${webUrl}/bukety`, { waitUntil: 'domcontentloaded' });
+  await page.goto(`${webUrl}/catalog/bouquets`, { waitUntil: 'domcontentloaded' });
   await shot(page, 'mobile-390-catalog');
 
   await page.getByRole('button', { name: 'Фильтры' }).click();
@@ -116,7 +116,7 @@ test('visual QA capture matrix', async ({ page }, testInfo) => {
   await shot(page, 'mobile-390-search-open', false);
   await page.keyboard.press('Escape');
 
-  await page.goto(`${webUrl}/bukety/ameli`, { waitUntil: 'domcontentloaded' });
+  await page.goto(`${webUrl}/products/ameli`, { waitUntil: 'domcontentloaded' });
   await shot(page, 'mobile-390-product-ameli');
 
   // Phase 4 commerce surfaces
@@ -134,7 +134,7 @@ test('visual QA capture matrix', async ({ page }, testInfo) => {
     await page.setViewportSize(VIEWPORTS[key]);
     await page.goto(webUrl, { waitUntil: 'domcontentloaded' });
     await shot(page, `${key}-home`);
-    await page.goto(`${webUrl}/bukety`, { waitUntil: 'domcontentloaded' });
+    await page.goto(`${webUrl}/catalog/bouquets`, { waitUntil: 'domcontentloaded' });
     await shot(page, `${key}-catalog`);
   }
 
@@ -142,9 +142,9 @@ test('visual QA capture matrix', async ({ page }, testInfo) => {
     await page.setViewportSize(VIEWPORTS[key]);
     await page.goto(webUrl, { waitUntil: 'domcontentloaded' });
     await shot(page, `${key}-home`);
-    await page.goto(`${webUrl}/bukety`, { waitUntil: 'domcontentloaded' });
+    await page.goto(`${webUrl}/catalog/bouquets`, { waitUntil: 'domcontentloaded' });
     await shot(page, `${key}-catalog`);
-    await page.goto(`${webUrl}/bukety/ameli`, { waitUntil: 'domcontentloaded' });
+    await page.goto(`${webUrl}/products/ameli`, { waitUntil: 'domcontentloaded' });
     await shot(page, `${key}-product`);
   }
 

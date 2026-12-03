@@ -14,6 +14,7 @@ import {
   type AdminOrdersSummaryDto,
   type CheckoutCartLineInput,
   type CheckoutValidateRequest,
+  type CheckoutValidatedLineDto,
   type CheckoutValidateResponse,
   type CreateOrderRequest,
   type ErpSyncStatus,
@@ -56,6 +57,7 @@ import { resolvePricedOptions, type OptionValueRow } from '../catalog/product-op
 import {
   confirmedQuoteMatches,
   validateCartLines,
+  type ValidatedCartLine,
   type VariantPriceSource,
 } from './cart-validation';
 import { FulfillmentSettingsService } from './fulfillment-settings.service';
@@ -275,7 +277,7 @@ export class OrdersService {
     return {
       ok: result.ok,
       currency: 'BYN',
-      items: result.items,
+      items: result.items.map(toPublicValidatedLine),
       issues: result.issues,
       subtotalMinor: result.subtotalMinor.toString(),
       deliveryFeeMinor: deliveryFee.toString(),
@@ -470,7 +472,7 @@ export class OrdersService {
           const current: CheckoutValidateResponse = {
             ok: true,
             currency: 'BYN',
-            items: fresh.items,
+            items: fresh.items.map(toPublicValidatedLine),
             issues: fresh.issues,
             subtotalMinor: fresh.subtotalMinor.toString(),
             deliveryFeeMinor: deliveryFee.toString(),
@@ -635,7 +637,6 @@ export class OrdersService {
       }
 
       return {
-        id: order.order.id,
         orderNumber: order.order.orderNumber,
         status: order.order.status,
         trackingToken,
@@ -733,7 +734,6 @@ export class OrdersService {
     trackingToken: string | null,
   ): OrderCreatedResponse {
     return {
-      id: existing.id,
       orderNumber: existing.orderNumber,
       status: existing.status,
       trackingToken,
@@ -784,7 +784,7 @@ export class OrdersService {
       fulfillmentType: order.fulfillmentType,
       fulfillmentDate: order.fulfillmentDate,
       timeWindowLabel: order.timeWindowLabel,
-      items: order.items.map(mapItem),
+      items: order.items.map(mapTrackingItem),
       subtotalMinor: order.subtotalMinor.toString(),
       deliveryFeeMinor: order.deliveryFeeMinor.toString(),
       totalMinor: order.totalMinor.toString(),
@@ -1154,6 +1154,25 @@ function mapItem(item: {
     optionsSnapshot: snapshot,
     lineTotalMinor: item.lineTotalMinor.toString(),
     currency: 'BYN',
+  };
+}
+
+/** Public tracking — no ERP article codes (admin detail keeps them via mapItem). */
+function mapTrackingItem(item: Parameters<typeof mapItem>[0]): OrderItemPublicDto {
+  const mapped = mapItem(item);
+  const { productErpSku: _sku, ...rest } = mapped;
+  return {
+    ...rest,
+    optionsSnapshot: mapped.optionsSnapshot?.map(({ erpSku: _erp, ...opt }) => opt) ?? null,
+  };
+}
+
+function toPublicValidatedLine(line: ValidatedCartLine): CheckoutValidatedLineDto {
+  const { productErpSku: _sku, originalUnitPriceMinor: _orig, promotionType: _promo, ...rest } =
+    line;
+  return {
+    ...rest,
+    optionsSnapshot: line.optionsSnapshot.map(({ erpSku: _erp, ...opt }) => opt),
   };
 }
 

@@ -13,7 +13,7 @@ const adminPassword = process.env.E2E_ADMIN_PASSWORD;
 const FIXTURE_PRODUCT = {
   slug: 'ameli',
   name: 'Амели',
-  path: '/bukety/ameli',
+  path: '/products/ameli',
 } as const;
 
 async function resetBrowserCommerceState(page: Page) {

@@ -53,7 +53,7 @@ export class AuthService {
         ipHash,
         userAgent: input.userAgent,
       });
-      this.logger.warn({ email, requestId: input.requestId }, 'Admin login failed');
+      this.logger.warn({ requestId: input.requestId }, 'Admin login failed');
       throw new UnauthorizedException(GENERIC_AUTH_ERROR);
     }
 

@@ -75,6 +75,8 @@ const nextConfig: NextConfig = {
       { source: '/admin/fulfillment', destination: '/admin', permanent: true },
       { source: '/admin/legal', destination: '/admin', permanent: true },
       { source: '/admin/legal/:path*', destination: '/admin', permanent: true },
+      { source: '/zimnyaya-kollekciya', destination: '/catalog', permanent: true },
+      { source: '/zimnyaya-kollekciya/:path*', destination: '/catalog', permanent: true },
       {
         source: '/catalog/bouquets',
         has: [{ type: 'query', key: 'featured' }],

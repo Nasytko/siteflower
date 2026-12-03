@@ -1242,10 +1242,9 @@ export class ProductsService {
         await tx.product.delete({ where: { id } });
         for (const mediaAssetId of mediaAssetIds) {
           const productRefs = await tx.productMedia.count({ where: { mediaAssetId } });
-          const navRefs = await tx.navigationMenuItem.count({ where: { mediaAssetId } });
           await tx.mediaAsset.update({
             where: { id: mediaAssetId },
-            data: { orphanedAt: productRefs + navRefs === 0 ? new Date() : null },
+            data: { orphanedAt: productRefs === 0 ? new Date() : null },
           });
         }
         await this.recordAudit(tx, actor, 'PRODUCT_DELETED', id, {
@@ -1569,12 +1568,9 @@ export class ProductsService {
       const productRefs = await tx.productMedia.count({
         where: { mediaAssetId: media.mediaAssetId },
       });
-      const navRefs = await tx.navigationMenuItem.count({
-        where: { mediaAssetId: media.mediaAssetId },
-      });
       await tx.mediaAsset.update({
         where: { id: media.mediaAssetId },
-        data: { orphanedAt: productRefs + navRefs === 0 ? new Date() : null },
+        data: { orphanedAt: productRefs === 0 ? new Date() : null },
       });
       await this.products.bumpVersion(id, tx);
       await this.recordAudit(tx, actor, 'PRODUCT_MEDIA_REMOVED', id, {

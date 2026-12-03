@@ -1092,7 +1092,6 @@ export type CatalogPageDeleteImpactDto = {
   canUnpublish: boolean;
   blockers: CatalogUsageBlockerDto[];
   childrenCount: number;
-  navigationCount: number;
   assignedProductsCount: number;
 };
 
@@ -1101,7 +1100,6 @@ export function evaluateCatalogPageDeleteImpact(input: {
   isSystem: boolean;
   status: CatalogPageStatus | 'LIVE';
   childrenCount: number;
-  navigationCount: number;
   assignedProductsCount: number;
 }): CatalogPageDeleteImpactDto {
   const blockers: CatalogUsageBlockerDto[] = [];
@@ -1117,13 +1115,6 @@ export function evaluateCatalogPageDeleteImpact(input: {
       code: 'CHILDREN',
       message: `Есть ${input.childrenCount} дочерних страниц. Сначала перенесите или удалите их.`,
       count: input.childrenCount,
-    });
-  }
-  if (input.navigationCount > 0) {
-    blockers.push({
-      code: 'NAVIGATION',
-      message: `Страница указана в ${input.navigationCount} пунктах меню сайта. Сначала уберите её из меню.`,
-      count: input.navigationCount,
     });
   }
   if (input.assignedProductsCount > 0) {
@@ -1146,7 +1137,6 @@ export function evaluateCatalogPageDeleteImpact(input: {
     canUnpublish: input.pageKind === 'THEMATIC' && input.status === 'PUBLISHED',
     blockers,
     childrenCount: input.childrenCount,
-    navigationCount: input.navigationCount,
     assignedProductsCount: input.assignedProductsCount,
   };
 }
@@ -1861,13 +1851,6 @@ function parseNonNegativeMinor(raw: string | bigint): bigint {
   }
 }
 
-export type BudgetRangePublicDto = {
-  id: string;
-  label: string;
-  minMinor: string | null;
-  maxMinor: string | null;
-};
-
 export type ProductVariantDto = {
   id: string;
   name: string;
@@ -2187,14 +2170,6 @@ export type BestsellerGroupAdminDto = {
   }>;
   createdAt: string;
   updatedAt: string;
-};
-
-export type BestsellerGroupPublicDto = {
-  id: string;
-  slug: string;
-  name: string;
-  title: string | null;
-  products: ProductListItemDto[];
 };
 
 export type PaginatedResponse<T> = {

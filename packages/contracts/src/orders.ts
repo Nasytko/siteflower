@@ -271,8 +271,6 @@ export type CheckoutValidatedLineDto = {
   quantity: number;
   productName: string;
   productSlug: string;
-  /** ERP article snapshotted from product at validation/order time; null when unset. */
-  productErpSku: string | null;
   variantName: string;
   primaryImageUrl: string | null;
   availability: CommercialAvailability;
@@ -285,6 +283,7 @@ export type CheckoutValidatedLineDto = {
   baseUnitPriceMinor: string;
   /** Line-level option surcharges (not baked into unitPriceMinor). */
   optionsTotalMinor: string;
+  /** Public validate omits option `erpSku`; server snapshots keep it internally. */
   optionsSnapshot: CheckoutOptionSnapshotDto[];
   /** unitPriceMinor * quantity + optionsTotalMinor */
   lineTotalMinor: string;
@@ -391,7 +390,6 @@ export type OrderItemPublicDto = {
 };
 
 export type OrderCreatedResponse = {
-  id: string;
   orderNumber: string;
   status: OrderStatus;
   /**

@@ -7,7 +7,6 @@ import {
 import {
   normalizeSlug,
   type BestsellerGroupAdminDto,
-  type BestsellerGroupPublicDto,
   type ProductListItemDto,
 } from '@bouquet-one/contracts';
 import type { Prisma } from '@bouquet-one/database';
@@ -21,11 +20,10 @@ import { StorefrontRevalidateService } from '../storefront/storefront-revalidate
 import { OCC_CONFLICT_MESSAGE } from './catalog.logic';
 import {
   toBestsellerGroupAdminDto,
-  toBestsellerGroupPublicDto,
   toProductListItemDto,
   type BestsellerGroupWithProducts,
 } from './catalog.mapper';
-import { effectivelyPublishedWhere, ProductsRepository } from './products.repository';
+import { ProductsRepository } from './products.repository';
 
 const GROUP_INCLUDE = {
   products: { orderBy: { sortOrder: 'asc' } },
@@ -72,46 +70,14 @@ export class BestsellersService {
       include: GROUP_INCLUDE,
       orderBy: [{ sortOrder: 'asc' }, { name: 'asc' }],
     });
-    const productsById = await this.loadProducts(groups, { publicOnly: false });
+    const productsById = await this.loadProducts(groups);
     return groups.map((group) => toBestsellerGroupAdminDto(group, productsById));
   }
 
   async getAdmin(id: string): Promise<BestsellerGroupAdminDto> {
     const group = await this.findOrThrow(id);
-    const productsById = await this.loadProducts([group], { publicOnly: false });
+    const productsById = await this.loadProducts([group]);
     return toBestsellerGroupAdminDto(group, productsById);
-  }
-
-  /** Public groups: active groups, orderable products only, single batched product query. */
-  async listPublic(): Promise<BestsellerGroupPublicDto[]> {
-    const groups = await this.prisma.client.bestsellerGroup.findMany({
-      where: { active: true },
-      include: GROUP_INCLUDE,
-      orderBy: [{ sortOrder: 'asc' }, { name: 'asc' }],
-    });
-    const productsById = await this.loadProducts(groups, { publicOnly: true });
-    return groups
-      .map((group) => toBestsellerGroupPublicDto(group, productsById))
-      .filter((group) => group.products.length > 0);
-  }
-
-  async getPublicBySlug(slug: string): Promise<BestsellerGroupPublicDto> {
-    const group = await this.prisma.client.bestsellerGroup.findUnique({
-      where: { slug },
-      include: GROUP_INCLUDE,
-    });
-    // Optional shelf: missing/inactive groups are empty, not 404 (avoids homepage noise).
-    if (!group || !group.active) {
-      return {
-        id: group?.id ?? '00000000-0000-4000-8000-000000000000',
-        slug,
-        name: group?.name ?? slug,
-        title: group?.title ?? null,
-        products: [],
-      };
-    }
-    const productsById = await this.loadProducts([group], { publicOnly: true });
-    return toBestsellerGroupPublicDto(group, productsById);
   }
 
   async create(
@@ -339,18 +305,13 @@ export class BestsellersService {
   /** One query for every group's products — keeps group listings free of N+1. */
   private async loadProducts(
     groups: BestsellerGroupWithProducts[],
-    options: { publicOnly: boolean },
   ): Promise<Map<string, ProductListItemDto>> {
     const ids = [...new Set(groups.flatMap((group) => group.products.map((p) => p.productId)))];
     if (ids.length === 0) {
       return new Map();
     }
     const now = new Date();
-    const rows = options.publicOnly
-      ? await this.products.findMany({
-          AND: [effectivelyPublishedWhere(now), { id: { in: ids } }],
-        })
-      : await this.products.findManyByIds(ids);
+    const rows = await this.products.findManyByIds(ids);
     return new Map(
       rows.map((row) => [row.id, toProductListItemDto(row, this.urlFor, now)] as const),
     );

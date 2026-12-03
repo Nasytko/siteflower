@@ -3,13 +3,8 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import {
-  parseInstagramHandle,
-  type InstagramFeedPublicDto,
-  type InstagramPostDto,
-} from '@bouquet-one/contracts';
+import { type InstagramPostDto } from '@bouquet-one/contracts';
 import { PrismaService } from '../database/prisma.service';
-import { StorefrontSettingsService } from './storefront-settings.service';
 
 export type CreateInstagramPostInput = {
   imageUrl: string;
@@ -92,32 +87,13 @@ function optionalCaption(value: string | null | undefined): string | null {
 
 @Injectable()
 export class InstagramService {
-  constructor(
-    private readonly prisma: PrismaService,
-    private readonly settings: StorefrontSettingsService,
-  ) {}
+  constructor(private readonly prisma: PrismaService) {}
 
   async listAdmin(): Promise<InstagramPostDto[]> {
     const rows = await this.prisma.client.instagramPost.findMany({
       orderBy: [{ sortOrder: 'asc' }, { createdAt: 'asc' }],
     });
     return rows.map(toDto);
-  }
-
-  async getPublicFeed(): Promise<InstagramFeedPublicDto> {
-    const [settings, rows] = await Promise.all([
-      this.settings.getPublic(),
-      this.prisma.client.instagramPost.findMany({
-        where: { enabled: true },
-        orderBy: [{ sortOrder: 'asc' }, { createdAt: 'asc' }],
-      }),
-    ]);
-    return {
-      brandName: settings.brandName,
-      profileUrl: settings.instagramUrl,
-      handle: parseInstagramHandle(settings.instagramUrl),
-      posts: rows.map(toDto),
-    };
   }
 
   async create(input: CreateInstagramPostInput): Promise<InstagramPostDto> {

@@ -1,7 +1,6 @@
 import type { ReactNode } from 'react';
 import { CartAddedDialogProvider } from '@/components/storefront/cart-added-dialog';
 import { FavoritesProvider } from '@/components/storefront/favorites-provider';
-import { MobileCallChip } from '@/components/storefront/mobile-call-chip';
 import { StorefrontFooter } from '@/components/storefront/footer';
 import { StorefrontHeader } from '@/components/storefront/header';
 import type { SiteContacts } from '@/components/storefront/site-menu';
@@ -67,7 +66,6 @@ export default async function StorefrontLayout({ children }: { children: ReactNo
             showPromotions={promotionsLive}
           />
           <SiteFloatDock contacts={contacts} />
-          {settings.phone ? <MobileCallChip phone={settings.phone} /> : null}
           <script
             type="application/ld+json"
             dangerouslySetInnerHTML={{ __html: serializeJsonLd(orgLd) }}

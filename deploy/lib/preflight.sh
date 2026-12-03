@@ -17,7 +17,6 @@ PREFLIGHT_COUNT_TABLES=(
   flower_types
   flower_items
   product_components
-  navigation_menu_items
   seo_landing_pages
   slug_redirects
   orders

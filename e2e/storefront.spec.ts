@@ -23,8 +23,8 @@ test.describe('storefront catalog journey', () => {
       }
     }
 
-    await page.goto(`${webUrl}/bukety`, { waitUntil: 'domcontentloaded' });
-    await expect(page).toHaveURL(/\/bukety/);
+    await page.goto(`${webUrl}/catalog/bouquets`, { waitUntil: 'domcontentloaded' });
+    await expect(page).toHaveURL(/\/catalog\/bouquets/);
     await expect(page.getByRole('heading', { name: 'Букеты' })).toBeVisible({ timeout: 15_000 });
 
     // Desktop discovery pills (budget / occasion / …)
@@ -40,12 +40,12 @@ test.describe('storefront catalog journey', () => {
     await expect(page.getByRole('link', { name: /Амели/i }).first()).toBeVisible({ timeout: 10_000 });
     await page.keyboard.press('Escape');
 
-    await page.goto(`${webUrl}/bukety?sort=price_asc`);
+    await page.goto(`${webUrl}/catalog/bouquets?sort=price_asc`);
     await expect(page.getByRole('heading', { name: 'Букеты' })).toBeVisible();
 
-    const productLink = page.locator('main a[href^="/bukety/"]').first();
+    const productLink = page.locator('main a[href^="/products/"]').first();
     const href = await productLink.getAttribute('href');
-    test.skip(!href || href === '/bukety', 'No published products — seed required');
+    test.skip(!href || href === '/catalog/bouquets', 'No published products — seed required');
 
     await page.goto(`${webUrl}${href}`);
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
@@ -77,7 +77,7 @@ test.describe('storefront catalog journey', () => {
     await expect(page).toHaveURL(/\/akcii/);
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
     // Seeded PERCENT/FIXED promotions should surface at least one card when catalog is seeded.
-    const promoCard = page.locator('main a[href^="/bukety/"]').first();
+    const promoCard = page.locator('main a[href^="/products/"]').first();
     if (await promoCard.count()) {
       await expect(promoCard).toBeVisible();
     }
@@ -88,7 +88,7 @@ test.describe('storefront catalog journey', () => {
     await page.goto(webUrl);
     await expect(page.getByRole('img', { name: /BUKET\s*№?\s*1/i }).first()).toBeVisible();
 
-    await page.goto(`${webUrl}/bukety`);
+    await page.goto(`${webUrl}/catalog/bouquets`);
     await expect(page.getByRole('heading', { name: 'Букеты' })).toBeVisible();
     const filtersTrigger = page.getByRole('button', { name: /^Фильтры/ }).first();
     await expect(filtersTrigger).toBeVisible();
@@ -97,7 +97,7 @@ test.describe('storefront catalog journey', () => {
     await page.getByRole('button', { name: /^Показать / }).click();
     await expect(page.getByRole('dialog', { name: 'Фильтры каталога' })).toHaveCount(0);
 
-    const productLink = page.locator('main a[href^="/bukety/"]').first();
+    const productLink = page.locator('main a[href^="/products/"]').first();
     const href = await productLink.getAttribute('href');
     test.skip(!href, 'No products');
     await page.goto(`${webUrl}${href}`);

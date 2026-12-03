@@ -47,12 +47,6 @@ describe('MediaOrphanService durable purge', () => {
           return 0;
         },
       },
-      navigationMenuItem: {
-        count: async () => {
-          events.push(`${phase}.nav.ref.count`);
-          return 0;
-        },
-      },
       mediaAsset: {
         update: async (args: { data: { purgeStartedAt?: Date } }) => {
           if (args.data.purgeStartedAt) {
@@ -108,7 +102,6 @@ describe('MediaOrphanService durable purge', () => {
       'tx.claim.begin',
       'claim.FOR UPDATE',
       'claim.ref.count',
-      'claim.nav.ref.count',
       'claim.purgeStartedAt',
       'tx.claim.commit',
       `storage.delete:${masterKey}`,
@@ -116,7 +109,6 @@ describe('MediaOrphanService durable purge', () => {
       'tx.finalize.begin',
       'finalize.FOR UPDATE',
       'finalize.ref.count',
-      'finalize.nav.ref.count',
       'db.mediaDerivative.deleteMany',
       'db.mediaAsset.delete',
       'tx.finalize.commit',
@@ -156,7 +148,6 @@ describe('MediaOrphanService durable purge', () => {
               },
             ],
             productMedia: { count: async () => 0 },
-            navigationMenuItem: { count: async () => 0 },
             mediaAsset: {
               update: async (args: { data: { purgeStartedAt?: Date } }) => {
                 if (args.data.purgeStartedAt) purgeStartedAt = args.data.purgeStartedAt;
@@ -225,7 +216,6 @@ describe('MediaOrphanService durable purge', () => {
               },
             ],
             productMedia: { count: async () => 1 },
-            navigationMenuItem: { count: async () => 0 },
             mediaAsset: {
               update: async () => {
                 events.push('clear.claim');

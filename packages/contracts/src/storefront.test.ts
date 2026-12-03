@@ -2,9 +2,9 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
   HOME_BUDGET_BANDS,
-  WINTER_COLLECTION_TRAIT_KEY,
+  defaultHomepageConfig,
   defaultHomepageHeroSlides,
-  isHomepageBannerHeight,
+  homepageHeroSlidesForDisplay,
   isHomeBudgetBandId,
   priceInBudgetBand,
 } from './storefront';
@@ -26,11 +26,22 @@ test('home budget helpers recognize band ids', () => {
   assert.equal(isHomeBudgetBandId('nope'), false);
 });
 
-test('banner height presets and winter trait key are stable', () => {
-  assert.equal(isHomepageBannerHeight('regular'), true);
-  assert.equal(isHomepageBannerHeight('huge'), false);
-  assert.equal(WINTER_COLLECTION_TRAIT_KEY, 'winter_collection');
-  const slide = defaultHomepageHeroSlides()[0];
-  assert.equal(slide?.layoutHeight, 'regular');
-  assert.equal(slide?.overlayStrength, 'medium');
+test('default homepage config is image + SEO only', () => {
+  const config = defaultHomepageConfig();
+  assert.equal(config.heroSlides.length, 1);
+  assert.ok(config.heroSlides[0]?.imageUrl);
+  assert.equal(config.seoTitle, null);
+  assert.equal(config.h1, null);
+  assert.equal('sections' in config, false);
+  assert.equal('perks' in config, false);
+});
+
+test('homepageHeroSlidesForDisplay keeps first by sortOrder', () => {
+  const slides = homepageHeroSlidesForDisplay([
+    { id: 'b', imageUrl: '/b.jpg', enabled: true, sortOrder: 20 },
+    { id: 'a', imageUrl: '/a.jpg', enabled: true, sortOrder: 10 },
+  ]);
+  assert.equal(slides.length, 1);
+  assert.equal(slides[0]?.id, 'a');
+  assert.equal(defaultHomepageHeroSlides()[0]?.id, 'main');
 });

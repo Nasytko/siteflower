@@ -98,6 +98,13 @@ function toListItem(event: OutboxEvent): OutboxEventAdminListItem {
   };
 }
 
+function maskFreeText(value: string): string {
+  const trimmed = value.trim();
+  if (trimmed.length === 0) return trimmed;
+  if (trimmed.length <= 4) return '***';
+  return `${trimmed.slice(0, 2)}…`;
+}
+
 function maskPayloadPhones(payload: unknown): Record<string, unknown> | null {
   if (!payload || typeof payload !== 'object') return null;
   const clone = structuredClone(payload) as Record<string, unknown>;
@@ -125,6 +132,19 @@ function maskPayloadPhones(payload: unknown): Record<string, unknown> | null {
       const d = delivery as Record<string, unknown>;
       if (typeof d.address === 'string' && d.address.length > 8) {
         d.address = `${d.address.slice(0, 8)}…`;
+      }
+      if (typeof d.addressDetails === 'string' && d.addressDetails.length > 0) {
+        d.addressDetails = maskFreeText(d.addressDetails);
+      }
+    }
+    if (typeof o.customerComment === 'string' && o.customerComment.length > 0) {
+      o.customerComment = maskFreeText(o.customerComment);
+    }
+    const card = o.card;
+    if (card && typeof card === 'object') {
+      const c = card as Record<string, unknown>;
+      if (typeof c.message === 'string' && c.message.length > 0) {
+        c.message = maskFreeText(c.message);
       }
     }
   }

@@ -8,35 +8,40 @@ Catalog filters, promotions, and bestsellers: [catalog.md](./catalog.md).
 
 | Path | Purpose |
 | --- | --- |
-| `/` | Homepage (hero + configured sections) |
-| `/bukety` | Catalog listing + filters (budget, occasion, recipient, flower, size) |
-| `/bukety/[slug]` | Product PDP (canonical slug) |
+| `/` | Homepage (hero photo + fixed commercial blocks in code) |
+| `/catalog`, `/catalog/[slug]` | Catalog hub / category PLP + filters |
+| `/products/[slug]` | Product PDP (canonical slug) |
 | `/akcii` | Effective promotions |
 | `/cvety`, `/cvety/[slug]` | Flowers hub / landing |
 | `/povod`, `/povod/[slug]` | Occasions hub / landing |
-| `/komu/[slug]` | Recipient landing |
-| `/izbrannoe` | Favorites (client-only) |
+| `/komu`, `/komu/[slug]` | Recipients hub / landing |
+| `/favorites` | Favorites (client-only) |
 | `/dostavka`, `/o-nas`, `/kontakty` | Static business pages |
 
-Legacy `/collections` and `/collections/:slug` permanently redirect (see `apps/web/next.config.ts`). `?featured=` is stripped toward the catalog.
+Legacy `/bukety`, `/bukety/[slug]`, `/collections` permanently redirect (see `apps/web/next.config.ts`).
 
-## Homepage sections
+## Homepage
 
-Fixed layout with configurable content via API / seed (no admin UI to reorder blocks). Section kinds: `bestsellers` | `promotions` | `occasions` | `recipients` | `discovery` | `help` | `delivery`. Legacy stored kinds `featured` / `collection` migrate to `bestsellers` / `promotions` on load.
+Layout and copy (kicker, lead, CTA, shelves, perks) live in code. Admin manages:
+
+- hero **background photo** (`PATCH /admin/storefront/homepage/hero-slides`)
+- SEO title / description / H1 (`PATCH /admin/storefront/homepage/seo`)
+
+Stored homepage JSON no longer carries CMS sections / discovery tiles / perk lists.
 
 ## Admin storefront config
 
 | Path | Permission | API |
 | --- | --- | --- |
 | `/admin/storefront/settings` | `SETTINGS_READ` / `SETTINGS_UPDATE` | `GET/PATCH /api/v1/admin/storefront/settings` |
-
-Homepage config remains available at `GET/PATCH /api/v1/admin/storefront/homepage` for ops/scripts; `/admin/storefront/homepage` redirects to the dashboard. Budget ranges are edited from storefront settings. Settings editor uses optimistic concurrency (`expectedVersion`) and surfaces HTTP 409 on conflict.
+| `/admin/storefront/hero` | `CONTENT_READ` / `CONTENT_UPDATE` | hero photo |
+| `/admin/seo` | `SEO_READ` / `SEO_UPDATE` | homepage SEO |
 
 Related merchandising admin: `/admin/promotions`, `/admin/bestsellers` (see [admin-cms.md](./admin-cms.md)).
 
 ## Dev catalog seed
 
-Idempotent upsert of published bouquets, taxonomies, budget ranges, sizes, promotions/bestsellers as needed, local placeholder media, and storefront defaults.
+Idempotent upsert of published bouquets, taxonomies, budget ranges, promotions/bestsellers as needed, local placeholder media, and storefront defaults.
 
 ```bash
 # from repo root — refused unless NODE_ENV is not production AND ALLOW_DEV_CATALOG_SEED=true
@@ -48,8 +53,8 @@ Media files are written under `MEDIA_LOCAL_ROOT` (default `./storage/media`) as 
 
 ## SEO: filters, canonical, noindex
 
-- **Canonical product URL** is always `/bukety/{canonicalSlug}`. Old slugs resolve via `SlugRedirect` and should redirect, not compete.
-- **Filtered catalog URLs** (`?flower=…`, `?budget=…`, sort, etc.) are discovery aids: prefer `noindex` (or omit from sitemap) so filter permutations do not create thin duplicate index entries. Keep a clean canonical on `/bukety` (and taxonomy hubs/landings) instead.
+- **Canonical product URL** is always `/products/{canonicalSlug}`. Old slugs resolve via `SlugRedirect` and should redirect, not compete.
+- **Filtered catalog URLs** (`?flower=…`, `?min=…`, sort, etc.) are discovery aids: prefer `noindex` (or omit from sitemap) so filter permutations do not create thin duplicate index entries.
 - **Environment indexing**: non-production stays `noindex` unless `ALLOW_INDEXING=true`. Production indexes by default; set `ALLOW_INDEXING=false` only for deliberate holdbacks.
 
 ## Favorites

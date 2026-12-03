@@ -54,8 +54,12 @@ export type VariantPriceSource = {
   } | null;
 };
 
-/** Adds the promotion snapshot the order aggregate persists on each item. */
+/**
+ * Server-side validated line — includes ERP SKUs for order persistence.
+ * Public `CheckoutValidatedLineDto` deliberately omits them.
+ */
 export type ValidatedCartLine = CheckoutValidatedLineDto & {
+  productErpSku: string | null;
   originalUnitPriceMinor: string | null;
   promotionType: PromotionType | null;
 };

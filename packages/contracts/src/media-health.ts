@@ -11,10 +11,7 @@ export type MediaAssetAdminListItemDto = {
   height: number | null;
   orphanedAt: string | null;
   createdAt: string;
-  refs: Array<
-    | { kind: 'product'; productId: string; productSlug: string; productName: string }
-    | { kind: 'navigation'; itemId: string; label: string }
-  >;
+  refs: Array<{ kind: 'product'; productId: string; productSlug: string; productName: string }>;
 };
 
 export type MediaAssetAdminListDto = {

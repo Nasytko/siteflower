@@ -44,6 +44,15 @@ function tomorrowBusinessDate(): string {
   return `${t.getUTCFullYear()}-${String(t.getUTCMonth() + 1).padStart(2, '0')}-${String(t.getUTCDate()).padStart(2, '0')}`;
 }
 
+async function orderIdByNumber(pool: pg.Pool, orderNumber: string): Promise<string> {
+  const row = await pool.query<{ id: string }>(
+    `SELECT id FROM orders WHERE order_number = $1`,
+    [orderNumber],
+  );
+  expect(row.rows[0]?.id).toBeTruthy();
+  return row.rows[0]!.id;
+}
+
 describe('Commerce orders (integration)', () => {
   let child: ChildProcessWithoutNullStreams;
   let pool: pg.Pool;
@@ -404,23 +413,26 @@ describe('Commerce orders (integration)', () => {
     expect(track.body.recipientSummary).not.toContain('29122');
     expect(track.body.recipientSummary).toMatch(/\*\*\*/);
 
+    const createdId = await orderIdByNumber(pool, created.body.orderNumber);
     const outbox = await pool.query(
       `SELECT event_type, payload FROM outbox_events WHERE aggregate_id = $1`,
-      [created.body.id],
+      [createdId],
     );
     expect(outbox.rows).toHaveLength(1);
     expect(outbox.rows[0].event_type).toBe('ORDER_CREATED');
 
     const rawStored = await pool.query(
       `SELECT tracking_token_hash FROM orders WHERE id = $1`,
-      [created.body.id],
+      [createdId],
     );
     expect(rawStored.rows[0].tracking_token_hash).not.toBe(created.body.trackingToken);
     expect(rawStored.rows[0].tracking_token_hash).toHaveLength(64);
+    expect(created.body.id).toBeUndefined();
+    expect(track.body.items[0].productErpSku).toBeUndefined();
 
     const events = await pool.query(
       `SELECT type FROM order_events WHERE order_id = $1`,
-      [created.body.id],
+      [createdId],
     );
     expect(events.rows.map((r: { type: string }) => r.type)).toContain('ORDER_CREATED');
   });
@@ -433,7 +445,6 @@ describe('Commerce orders (integration)', () => {
 
     // Lost-response recovery: same key + same payload must return usable original token
     const second = await request(base).post('/api/v1/orders').send(body).expect(201);
-    expect(second.body.id).toBe(first.body.id);
     expect(second.body.orderNumber).toBe(first.body.orderNumber);
     expect(second.body.replayed).toBe(true);
     expect(second.body.trackingToken).toBe(first.body.trackingToken);
@@ -468,8 +479,8 @@ describe('Commerce orders (integration)', () => {
     );
     const ok = results.filter((r) => r.status === 201);
     expect(ok.length).toBe(8);
-    const ids = new Set(ok.map((r) => r.body.id));
-    expect(ids.size).toBe(1);
+    const numbers = new Set(ok.map((r) => r.body.orderNumber));
+    expect(numbers.size).toBe(1);
     const tokens = new Set(ok.map((r) => r.body.trackingToken).filter(Boolean));
     expect(tokens.size).toBe(1);
     const count = await pool.query(`SELECT COUNT(*)::int AS c FROM orders WHERE idempotency_key = $1`, [
@@ -522,40 +533,41 @@ describe('Commerce orders (integration)', () => {
     const cookieHeader = (await http.get('/api/v1/admin/auth/me')).headers;
     void cookieHeader;
 
+    const orderId = await orderIdByNumber(pool, created.body.orderNumber);
     let detail = await http
-      .get(`/api/v1/admin/orders/${created.body.id}`)
+      .get(`/api/v1/admin/orders/${orderId}`)
       .expect(200);
     expect(detail.body.fulfillmentType).toBe('PICKUP');
     expect(detail.body.allowedTransitions).toContain('CONFIRMED');
 
     detail = await http
-      .post(`/api/v1/admin/orders/${created.body.id}/transition`)
+      .post(`/api/v1/admin/orders/${orderId}/transition`)
       .set('Origin', origin)
       .send({ toStatus: 'CONFIRMED' })
       .expect(201);
     expect(detail.body.status).toBe('CONFIRMED');
 
     detail = await http
-      .post(`/api/v1/admin/orders/${created.body.id}/transition`)
+      .post(`/api/v1/admin/orders/${orderId}/transition`)
       .set('Origin', origin)
       .send({ toStatus: 'PREPARING' })
       .expect(201);
 
     detail = await http
-      .post(`/api/v1/admin/orders/${created.body.id}/transition`)
+      .post(`/api/v1/admin/orders/${orderId}/transition`)
       .set('Origin', origin)
       .send({ toStatus: 'READY' })
       .expect(201);
 
     detail = await http
-      .post(`/api/v1/admin/orders/${created.body.id}/transition`)
+      .post(`/api/v1/admin/orders/${orderId}/transition`)
       .set('Origin', origin)
       .send({ toStatus: 'COMPLETED' })
       .expect(201);
     expect(detail.body.status).toBe('COMPLETED');
 
     await http
-      .post(`/api/v1/admin/orders/${created.body.id}/transition`)
+      .post(`/api/v1/admin/orders/${orderId}/transition`)
       .set('Origin', origin)
       .send({ toStatus: 'DELIVERING' })
       .expect(409);
@@ -566,6 +578,7 @@ describe('Commerce orders (integration)', () => {
       .post('/api/v1/orders')
       .send(orderPayload({ fulfillmentType: 'PICKUP' }))
       .expect(201);
+    const orderId = await orderIdByNumber(pool, created.body.orderNumber);
 
     const a = request.agent(base);
     const b = request.agent(base);
@@ -582,11 +595,11 @@ describe('Commerce orders (integration)', () => {
 
     const [r1, r2] = await Promise.all([
       a
-        .post(`/api/v1/admin/orders/${created.body.id}/transition`)
+        .post(`/api/v1/admin/orders/${orderId}/transition`)
         .set('Origin', origin)
         .send({ toStatus: 'CONFIRMED' }),
       b
-        .post(`/api/v1/admin/orders/${created.body.id}/transition`)
+        .post(`/api/v1/admin/orders/${orderId}/transition`)
         .set('Origin', origin)
         .send({ toStatus: 'CONFIRMED' }),
     ]);
@@ -596,7 +609,7 @@ describe('Commerce orders (integration)', () => {
 
     const events = await pool.query(
       `SELECT COUNT(*)::int AS c FROM order_events WHERE order_id = $1 AND type = 'ORDER_CONFIRMED'`,
-      [created.body.id],
+      [orderId],
     );
     expect(events.rows[0].c).toBe(1);
   });
@@ -624,8 +637,9 @@ describe('Commerce orders (integration)', () => {
       .send({ email: superEmail, password })
       .expect(201);
 
+    const orderId = await orderIdByNumber(pool, created.body.orderNumber);
     await http
-      .post(`/api/v1/admin/orders/${created.body.id}/cancel`)
+      .post(`/api/v1/admin/orders/${orderId}/cancel`)
       .set('Origin', origin)
       .send({ reason: 'Нет курьера на окно' })
       .expect(201);
@@ -738,8 +752,7 @@ describe('Commerce orders (integration)', () => {
 
     expect(validated.body.ok).toBe(true);
     expect(validated.body.items[0].unitPriceMinor).toBe('15000');
-    expect(validated.body.items[0].originalUnitPriceMinor).toBe('20000');
-    expect(validated.body.items[0].promotionType).toBe('PERCENT');
+    expect(validated.body.items[0].productErpSku).toBeUndefined();
     expect(validated.body.subtotalMinor).toBe('15000');
 
     const created = await request(base)
@@ -755,11 +768,13 @@ describe('Commerce orders (integration)', () => {
       .get(`/api/v1/orders/track/${created.body.trackingToken}`)
       .expect(200);
     expect(track.body.items[0].unitPriceMinor).toBe('15000');
+    expect(track.body.items[0].productErpSku).toBeUndefined();
 
+    const createdId = await orderIdByNumber(pool, created.body.orderNumber);
     const row = await pool.query(
       `SELECT unit_price_minor::text AS unit, original_unit_price_minor::text AS original, promotion_type
        FROM order_items WHERE order_id = $1`,
-      [created.body.id],
+      [createdId],
     );
     expect(row.rows[0].unit).toBe('15000');
     expect(row.rows[0].original).toBe('20000');

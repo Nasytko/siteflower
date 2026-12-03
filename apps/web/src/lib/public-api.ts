@@ -1,7 +1,5 @@
 import { cache } from 'react';
 import type {
-  BestsellerGroupPublicDto,
-  BudgetRangePublicDto,
   CatalogCategoryDto,
   CatalogCategoryTreeNodeDto,
   HomepageConfigDto,
@@ -103,7 +101,7 @@ export type CatalogListParams = {
   maxPriceMinor?: string;
   /** Only products with an effective promotion (powers /akcii). */
   promotion?: boolean;
-  /** Managed product traits, e.g. winter_collection. */
+  /** Managed product traits, e.g. authorial. */
   traitKeys?: string | string[];
   sort?: ProductSort;
 };
@@ -225,28 +223,6 @@ export function listHolidays() {
 
 export function listRecipients() {
   return publicFetch<TaxonomyRefDto[]>('/catalog/recipients', { tags: ['catalog', 'taxonomies'] });
-}
-
-/** Admin-managed budget bands — never hardcode price brackets in the UI. */
-export function listBudgetRanges() {
-  return publicFetch<BudgetRangePublicDto[]>('/catalog/budget-ranges', {
-    tags: ['catalog', 'budget-ranges'],
-  });
-}
-
-/** Homepage bestsellers: Admin-curated groups, each already carrying its products. */
-export function listBestsellerGroups() {
-  return publicFetch<BestsellerGroupPublicDto[]>('/catalog/bestsellers', {
-    tags: ['catalog', 'bestsellers'],
-  });
-}
-
-/** Single bestseller / gifts shelf by slug (e.g. `podarki`). */
-export function getBestsellerGroup(slug: string) {
-  return publicFetch<BestsellerGroupPublicDto>(
-    `/catalog/bestsellers/${encodeURIComponent(slug)}`,
-    { tags: ['catalog', 'bestsellers', cacheSlugTag('bestseller', slug)] },
-  );
 }
 
 /** Shared delivery/pickup rules from Admin fulfillment settings. */

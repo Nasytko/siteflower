@@ -44,7 +44,7 @@ const ORPHAN_CLAIM_TX_MAX_WAIT_MS = 10_000;
 const ORPHAN_FINALIZE_TX_TIMEOUT_MS = 15_000;
 
 /**
- * Orphan = MediaAsset with zero ProductMedia and zero NavigationMenuItem refs.
+ * Orphan = MediaAsset with zero ProductMedia refs.
  * Physical delete only after orphanedAt + grace period. Idempotent; missing objects OK.
  *
  * Deletion order (durable across partial storage failures):
@@ -77,9 +77,6 @@ export class MediaOrphanService {
         AND NOT EXISTS (
           SELECT 1 FROM product_media pm WHERE pm.media_asset_id = ma.id
         )
-        AND NOT EXISTS (
-          SELECT 1 FROM navigation_menu_items nmi WHERE nmi.media_asset_id = ma.id
-        )
     `;
     const cleared = await this.prisma.client.$executeRaw`
       UPDATE media_assets AS ma
@@ -89,10 +86,7 @@ export class MediaOrphanService {
           ma.orphaned_at IS NOT NULL
           OR ma.purge_started_at IS NOT NULL
         )
-        AND (
-          EXISTS (SELECT 1 FROM product_media pm WHERE pm.media_asset_id = ma.id)
-          OR EXISTS (SELECT 1 FROM navigation_menu_items nmi WHERE nmi.media_asset_id = ma.id)
-        )
+        AND EXISTS (SELECT 1 FROM product_media pm WHERE pm.media_asset_id = ma.id)
     `;
     return { marked: Number(marked), cleared: Number(cleared) };
   }
@@ -122,9 +116,6 @@ export class MediaOrphanService {
               product: { select: { id: true, slug: true, name: true } },
             },
           },
-          navigationMenuItems: {
-            select: { id: true, label: true },
-          },
         },
         orderBy:
           options.status === 'referenced'
@@ -142,11 +133,6 @@ export class MediaOrphanService {
         productSlug: pm.product.slug,
         productName: pm.product.name,
       }));
-      const navRefs = asset.navigationMenuItems.map((item) => ({
-        kind: 'navigation' as const,
-        itemId: item.id,
-        label: item.label,
-      }));
       return {
         id: asset.id,
         storageKey: asset.storageKey,
@@ -157,7 +143,7 @@ export class MediaOrphanService {
         height: asset.height,
         orphanedAt: asset.orphanedAt?.toISOString() ?? null,
         createdAt: asset.createdAt.toISOString(),
-        refs: [...productRefs, ...navRefs],
+        refs: productRefs,
       };
     });
 
@@ -181,7 +167,6 @@ export class MediaOrphanService {
       include: {
         derivatives: { select: { storageKey: true, byteSize: true } },
         productMedia: { select: { id: true } },
-        navigationMenuItems: { select: { id: true } },
       },
     });
 
@@ -189,7 +174,7 @@ export class MediaOrphanService {
       throw new NotFoundException('Media asset not found');
     }
 
-    if (asset.productMedia.length + asset.navigationMenuItems.length > 0) {
+    if (asset.productMedia.length > 0) {
       throw new BadRequestException('Media asset is still referenced');
     }
 
@@ -250,13 +235,12 @@ export class MediaOrphanService {
   ): Prisma.MediaAssetWhereInput {
     const unreferenced: Prisma.MediaAssetWhereInput = {
       productMedia: { none: {} },
-      navigationMenuItems: { none: {} },
     };
 
     switch (status) {
       case 'referenced':
         return {
-          OR: [{ productMedia: { some: {} } }, { navigationMenuItems: { some: {} } }],
+          productMedia: { some: {} },
         };
       case 'grace':
         return {
@@ -295,7 +279,6 @@ export class MediaOrphanService {
     const assets = await this.prisma.client.mediaAsset.findMany({
       where: {
         productMedia: { none: {} },
-        navigationMenuItems: { none: {} },
         OR: [
           { purgeStartedAt: { not: null } },
           { orphanedAt: { not: null, lte: cutoff } },
@@ -390,10 +373,7 @@ export class MediaOrphanService {
         const productRefs = await tx.productMedia.count({
           where: { mediaAssetId: candidate.id },
         });
-        const navRefs = await tx.navigationMenuItem.count({
-          where: { mediaAssetId: candidate.id },
-        });
-        if (productRefs + navRefs > 0) {
+        if (productRefs > 0) {
           await tx.mediaAsset.update({
             where: { id: candidate.id },
             data: { orphanedAt: null, purgeStartedAt: null },
@@ -448,10 +428,7 @@ export class MediaOrphanService {
         const productRefs = await tx.productMedia.count({
           where: { mediaAssetId: candidate.id },
         });
-        const navRefs = await tx.navigationMenuItem.count({
-          where: { mediaAssetId: candidate.id },
-        });
-        if (productRefs + navRefs > 0) {
+        if (productRefs > 0) {
           await tx.mediaAsset.update({
             where: { id: candidate.id },
             data: { orphanedAt: null, purgeStartedAt: null },

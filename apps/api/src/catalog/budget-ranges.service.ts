@@ -4,7 +4,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import type { BudgetRangeDto, BudgetRangePublicDto } from '@bouquet-one/contracts';
+import type { BudgetRangeDto } from '@bouquet-one/contracts';
 import type { Prisma } from '@bouquet-one/database';
 import { AuditService } from '../audit/audit.service';
 import { hashIp } from '../auth/crypto.util';
@@ -13,7 +13,7 @@ import { AppConfigService } from '../config/app-config.service';
 import { PrismaService } from '../database/prisma.service';
 import { StorefrontRevalidateService } from '../storefront/storefront-revalidate.service';
 import { OCC_CONFLICT_MESSAGE } from './catalog.logic';
-import { toBudgetRangeAdminDto, toBudgetRangePublicDto } from './catalog.mapper';
+import { toBudgetRangeAdminDto } from './catalog.mapper';
 import type { BudgetBound } from './products.repository';
 
 export type CreateBudgetRangeInput = {
@@ -56,14 +56,6 @@ export class BudgetRangesService {
       orderBy: [{ sortOrder: 'asc' }, { label: 'asc' }],
     });
     return rows.map(toBudgetRangeAdminDto);
-  }
-
-  async listPublic(): Promise<BudgetRangePublicDto[]> {
-    const rows = await this.prisma.client.budgetRange.findMany({
-      where: { active: true },
-      orderBy: [{ sortOrder: 'asc' }, { label: 'asc' }],
-    });
-    return rows.map(toBudgetRangePublicDto);
   }
 
   async getById(id: string): Promise<BudgetRangeDto> {

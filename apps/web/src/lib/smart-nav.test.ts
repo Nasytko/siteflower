@@ -30,17 +30,12 @@ test('buildSmartPrimaryNav is a flat roses-first menu without dropdowns', () => 
   const nav = buildSmartPrimaryNav();
   assert.deepEqual(
     nav.map((item) => item.label),
-    ['Розы', 'Букеты', 'Подарки', 'Открытки', 'Зимняя коллекция', 'Акции'],
+    ['Розы', 'Букеты', 'Подарки', 'Открытки', 'Акции'],
   );
   assert.equal(nav.at(-1)?.accent, true);
   assert.equal(nav.at(-1)?.href, '/akcii');
-  assert.equal(nav.find((item) => item.id === 'winter')?.href, '/zimnyaya-kollekciya');
   assert.equal(nav.find((item) => item.id === 'rozy')?.href, '/catalog/roses');
   assert.equal(nav.find((item) => item.id === 'otkrytki')?.href, '/catalog/otkrytki');
-  for (const item of nav) {
-    assert.equal(item.children, undefined);
-    assert.equal(item.groups, undefined);
-  }
 });
 
 test('buildSmartPrimaryNav hides Акции when there are no live promotions', () => {
@@ -51,6 +46,6 @@ test('buildSmartPrimaryNav hides Акции when there are no live promotions', 
   );
   assert.deepEqual(
     nav.map((item) => item.label),
-    ['Розы', 'Букеты', 'Подарки', 'Открытки', 'Зимняя коллекция'],
+    ['Розы', 'Букеты', 'Подарки', 'Открытки'],
   );
 });

@@ -6,7 +6,6 @@ import { AdminInstagramController } from './admin-instagram.controller';
 import { AdminStorefrontSettingsController } from './admin-storefront-settings.controller';
 import { HomepageConfigService } from './homepage-config.service';
 import { InstagramService } from './instagram.service';
-import { NavigationMenuService } from './navigation-menu.service';
 import { PublicStorefrontController } from './public-storefront.controller';
 import { StorefrontSettingsService } from './storefront-settings.service';
 
@@ -18,17 +17,7 @@ import { StorefrontSettingsService } from './storefront-settings.service';
     AdminStorefrontSettingsController,
     PublicStorefrontController,
   ],
-  providers: [
-    StorefrontSettingsService,
-    HomepageConfigService,
-    InstagramService,
-    NavigationMenuService,
-  ],
-  exports: [
-    StorefrontSettingsService,
-    HomepageConfigService,
-    InstagramService,
-    NavigationMenuService,
-  ],
+  providers: [StorefrontSettingsService, HomepageConfigService, InstagramService],
+  exports: [StorefrontSettingsService, HomepageConfigService, InstagramService],
 })
 export class StorefrontModule {}

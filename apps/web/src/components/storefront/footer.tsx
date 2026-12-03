@@ -60,6 +60,7 @@ export function StorefrontFooter({
                 <li>
                   <a
                     href={contacts.telegramUrl}
+                    className="sf-social-btn sf-social-btn--telegram"
                     target="_blank"
                     rel="noopener noreferrer"
                     aria-label="Telegram"
@@ -72,6 +73,7 @@ export function StorefrontFooter({
                 <li>
                   <a
                     href={contacts.instagramUrl}
+                    className="sf-social-btn sf-social-btn--instagram"
                     target="_blank"
                     rel="noopener noreferrer"
                     aria-label="Instagram"

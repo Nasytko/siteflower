@@ -1,35 +1,4 @@
-import {
-  gateListingFiltersByEnabledKeys,
-  navigationCategoryTargetAvailability,
-} from '@bouquet-one/contracts';
-
-describe('navigationCategoryTargetAvailability', () => {
-  it('marks VISIBLE categories available', () => {
-    const status = navigationCategoryTargetAvailability({
-      name: 'Розы',
-      visibility: 'VISIBLE',
-    });
-    expect(status.available).toBe(true);
-    expect(status.reason).toBeNull();
-    expect(status.targetLabel).toContain('Розы');
-  });
-
-  it('marks HIDDEN categories unavailable without deleting the concept', () => {
-    const status = navigationCategoryTargetAvailability({
-      name: 'Розы',
-      visibility: 'HIDDEN',
-    });
-    expect(status.available).toBe(false);
-    expect(status.reason).toMatch(/скрыта/i);
-    expect(status.targetLabel).toMatch(/скрыта/i);
-  });
-
-  it('marks missing categories unavailable', () => {
-    const status = navigationCategoryTargetAvailability(null);
-    expect(status.available).toBe(false);
-    expect(status.reason).toMatch(/удалена/i);
-  });
-});
+import { gateListingFiltersByEnabledKeys } from '@bouquet-one/contracts';
 
 describe('gateListingFiltersByEnabledKeys', () => {
   it('keeps enabled facets and drops disabled ones', () => {

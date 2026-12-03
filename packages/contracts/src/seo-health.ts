@@ -89,7 +89,7 @@ export type ProductSeoAnalysisInput = {
   hasPrice: boolean;
   /** Variant/offer data sufficient for Product JSON-LD. */
   jsonLdReady: boolean;
-  /** Path relative to site origin, e.g. /bukety/slug */
+  /** Path relative to site origin, e.g. /products/slug */
   path: string;
   adminHref: string;
   /** Expected in sitemap when published && !noIndex. */

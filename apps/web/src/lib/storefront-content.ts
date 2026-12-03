@@ -25,7 +25,7 @@ export const SHOP_PHOTO_URL: string | null = null;
 
 /**
  * Catalog links for the side menu — not editable in admin.
- * Order: Розы → Букеты → Подарки → Открытки → Зима → Акции.
+ * Order: Розы → Букеты → Подарки → Открытки → Акции.
  */
 export const FIXED_PRIMARY_NAV: PrimaryNavItem[] = [
   {
@@ -47,11 +47,6 @@ export const FIXED_PRIMARY_NAV: PrimaryNavItem[] = [
     id: 'otkrytki',
     label: 'Открытки',
     href: '/catalog/otkrytki',
-  },
-  {
-    id: 'winter',
-    label: 'Зимняя коллекция',
-    href: '/zimnyaya-kollekciya',
   },
   {
     id: 'akcii',

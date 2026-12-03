@@ -1021,7 +1021,6 @@ test('evaluateFlowerFormDeleteImpact and catalog page delete', () => {
     isSystem: true,
     status: 'LIVE',
     childrenCount: 0,
-    navigationCount: 0,
     assignedProductsCount: 0,
   });
   assert.equal(hub.canDelete, false);
@@ -1032,7 +1031,6 @@ test('evaluateFlowerFormDeleteImpact and catalog page delete', () => {
     isSystem: false,
     status: 'PUBLISHED',
     childrenCount: 0,
-    navigationCount: 0,
     assignedProductsCount: 0,
   });
   assert.equal(published.canDelete, false);
@@ -1043,7 +1041,6 @@ test('evaluateFlowerFormDeleteImpact and catalog page delete', () => {
     isSystem: false,
     status: 'DRAFT',
     childrenCount: 0,
-    navigationCount: 0,
     assignedProductsCount: 0,
   });
   assert.equal(draft.canDelete, true);

@@ -3,8 +3,6 @@ import {
   gateListingFiltersByEnabledKeys,
   heightBandWhere,
   isHeightBandId,
-  type BestsellerGroupPublicDto,
-  type BudgetRangePublicDto,
   type PaginatedResponse,
   type ProductListItemDto,
   type ProductResolveDto,
@@ -15,7 +13,6 @@ import {
 import type { Prisma } from '@bouquet-one/database';
 import { PrismaService } from '../database/prisma.service';
 import { MediaService } from '../media/media.service';
-import { BestsellersService } from './bestsellers.service';
 import { BudgetRangesService } from './budget-ranges.service';
 import { CatalogCategoriesService } from './catalog-categories.service';
 import { CatalogFiltersService } from './catalog-filters.service';
@@ -63,7 +60,6 @@ const OCCASION_TABLE_KIND: Partial<Record<PublicTaxonomyKind, 'OCCASION' | 'HOLI
 export class PublicCatalogService {
   constructor(
     private readonly products: ProductsRepository,
-    private readonly bestsellers: BestsellersService,
     private readonly budgetRanges: BudgetRangesService,
     private readonly categories: CatalogCategoriesService,
     private readonly catalogFilters: CatalogFiltersService,
@@ -414,18 +410,6 @@ export class PublicCatalogService {
 
   listRecipients(): Promise<TaxonomyRefDto[]> {
     return this.listVisibleTaxonomyRefs('recipient');
-  }
-
-  listBudgetRanges(): Promise<BudgetRangePublicDto[]> {
-    return this.budgetRanges.listPublic();
-  }
-
-  listBestsellers(): Promise<BestsellerGroupPublicDto[]> {
-    return this.bestsellers.listPublic();
-  }
-
-  getBestsellerGroup(slug: string): Promise<BestsellerGroupPublicDto> {
-    return this.bestsellers.getPublicBySlug(slug);
   }
 
   listPromotionalProducts(limit = 24): Promise<ProductListItemDto[]> {

@@ -2,7 +2,7 @@ import { ConflictException } from '@nestjs/common';
 import type { Prisma } from '@bouquet-one/database';
 
 /**
- * Blocks ProductMedia / NavigationMenuItem attach while orphan purge has claimed
+ * Blocks ProductMedia attach while orphan purge has claimed
  * the asset (`purgeStartedAt` set). Call before create/update that references an
  * existing MediaAsset id.
  */
