@@ -18,8 +18,45 @@ import {
   fitMasterDimensions,
 } from './media.constants';
 import { MEDIA_ERROR_CODES, mediaHttpException } from './media-errors';
-import { MediaService } from './media.service';
+import { MediaService, hasImageSignature } from './media.service';
 import { pickDerivativeStorageUrl } from './media-url.util';
+
+describe('media image magic-byte gate', () => {
+  const head = (bytes: number[]) => Buffer.concat([Buffer.from(bytes), Buffer.alloc(24, 0x20)]);
+  const riff = (form: string) =>
+    Buffer.concat([Buffer.from('RIFF'), Buffer.from([8, 0, 0, 0]), Buffer.from(form), Buffer.alloc(12)]);
+
+  it('passes the four allowed raster containers', () => {
+    expect(hasImageSignature(head([0xff, 0xd8, 0xff, 0xe0]))).toBe(true);
+    expect(hasImageSignature(head([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))).toBe(true);
+    expect(hasImageSignature(riff('WEBP'))).toBe(true);
+    expect(
+      hasImageSignature(
+        Buffer.concat([Buffer.from([0x18, 0, 0, 0]), Buffer.from('ftypavif'), Buffer.alloc(12)]),
+      ),
+    ).toBe(true);
+  });
+
+  it('blocks containers that only share a prefix', () => {
+    expect(hasImageSignature(riff('WAVE'))).toBe(false);
+    expect(hasImageSignature(head([0x47, 0x49, 0x46, 0x38, 0x39, 0x61]))).toBe(false);
+    expect(hasImageSignature(head([0x50, 0x4b, 0x03, 0x04]))).toBe(false);
+    expect(hasImageSignature(Buffer.from('not-an-image'))).toBe(false);
+    expect(hasImageSignature(Buffer.alloc(4))).toBe(false);
+  });
+
+  it('passes real encoded images (no upload regression)', async () => {
+    const canvas = {
+      width: 64,
+      height: 64,
+      channels: 3 as const,
+      background: { r: 8, g: 120, b: 60 },
+    };
+    expect(hasImageSignature(await sharp({ create: canvas }).jpeg().toBuffer())).toBe(true);
+    expect(hasImageSignature(await sharp({ create: canvas }).png().toBuffer())).toBe(true);
+    expect(hasImageSignature(await sharp({ create: canvas }).webp().toBuffer())).toBe(true);
+  });
+});
 
 describe('media path safety', () => {
   it('rejects traversal and absolute paths', () => {
@@ -504,6 +541,34 @@ describe('MediaService uploadImage storage compensate', () => {
     await expect(service.uploadImage(Buffer.from('not-an-image'))).rejects.toMatchObject({
       response: { code: 'MEDIA_UNSUPPORTED' },
     });
+  });
+
+  it('rejects an ASF container before file-type parses it', async () => {
+    const storage = {
+      put: jest.fn(),
+      delete: jest.fn(),
+      getPublicUrl: (key: string) => key,
+      get: jest.fn(),
+      head: jest.fn(),
+      listKeys: jest.fn(),
+    };
+    const service = new MediaService(
+      { client: {} } as never,
+      { mediaMaxBytes: MEDIA_UPLOAD_MAX_INPUT_BYTES } as never,
+      storage as never,
+    );
+    // ASF header GUID 1A45DFA3-A877-005A-0E2A-005A005F2F0C — the parser whose
+    // advisory keeps file-type pinned to the CJS-compatible 16.x line.
+    const asf = Buffer.concat([
+      Buffer.from([0x30, 0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00]),
+      Buffer.from([0x1a, 0x45, 0xdf, 0xa3, 0xa8, 0x77, 0x00, 0x5a]),
+      Buffer.alloc(64, 0x41),
+    ]);
+    expect(hasImageSignature(asf)).toBe(false);
+    await expect(service.uploadImage(asf)).rejects.toMatchObject({
+      response: { code: 'MEDIA_UNSUPPORTED' },
+    });
+    expect(storage.put).not.toHaveBeenCalled();
   });
 
   it(

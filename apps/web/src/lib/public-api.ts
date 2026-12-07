@@ -17,6 +17,7 @@ import {
   getFixedHomepageConfig,
   getFixedStorefrontSettings,
 } from '@/lib/storefront-content';
+import { safeOptionalStorefrontHref } from '@/lib/safe-href';
 
 const API_URL = process.env.API_URL ?? 'http://localhost:3001';
 
@@ -247,7 +248,21 @@ export function getStorefrontSettings(): Promise<StorefrontSettingsPublicDto> {
   return publicFetch<StorefrontSettingsPublicDto>('/storefront/settings', {
     tags: ['storefront', 'settings'],
     revalidate: 60,
-  }).catch(() => getFixedStorefrontSettings());
+  })
+    .then(vetCmsContactLinks)
+    .catch(() => getFixedStorefrontSettings());
+}
+
+/** These three fields land directly in storefront `href` sinks. */
+function vetCmsContactLinks(
+  settings: StorefrontSettingsPublicDto,
+): StorefrontSettingsPublicDto {
+  return {
+    ...settings,
+    instagramUrl: safeOptionalStorefrontHref(settings.instagramUrl),
+    telegramUrl: safeOptionalStorefrontHref(settings.telegramUrl),
+    whatsappUrl: safeOptionalStorefrontHref(settings.whatsappUrl),
+  };
 }
 
 export function getHomepageConfig(): Promise<HomepageConfigDto> {

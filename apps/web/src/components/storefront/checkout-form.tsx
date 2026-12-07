@@ -63,8 +63,16 @@ function buildConfirmedQuote(
 const IDEMPOTENCY_STORAGE_KEY = 'bouquet-one:checkout-idempotency';
 
 function newIdempotencyKey(): string {
-  if (typeof crypto !== 'undefined' && 'randomUUID' in crypto) {
+  if (typeof crypto === 'undefined') {
+    return `idemp-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+  }
+  if (typeof crypto.randomUUID === 'function') {
     return crypto.randomUUID();
+  }
+  // randomUUID needs a secure context; getRandomValues also works on plain-HTTP dev origins.
+  if (typeof crypto.getRandomValues === 'function') {
+    const bytes = crypto.getRandomValues(new Uint8Array(16));
+    return `idemp-${Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('')}`;
   }
   return `idemp-${Date.now()}-${Math.random().toString(36).slice(2)}`;
 }

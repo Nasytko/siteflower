@@ -18,6 +18,41 @@ const e2eRecoveryKey =
   process.env.ORDER_RECOVERY_ENCRYPTION_KEY ??
   Buffer.from('e2e-recovery-key-32-bytes-exact!').toString('base64');
 
+/**
+ * E2E boots the API with `NODE_ENV=production`, so an ambient production `DATABASE_URL` would be
+ * *written to* (orders, sessions, audit rows), not just read. Loopback host only, and never a
+ * non-disposable database name — that also covers a production dump restored locally. The isolated
+ * run in docs/release-runbook.md § 9.1 exports the URL explicitly; leaving it unset keeps `.env`.
+ */
+const E2E_LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '::1']);
+const E2E_FORBIDDEN_DATABASES = new Set(['bouquet_one', 'postgres', 'template0', 'template1']);
+
+function assertE2eDatabaseIsLocal(): void {
+  const raw = process.env.DATABASE_URL?.trim();
+  if (!raw) return;
+  let url: URL;
+  try {
+    url = new URL(raw);
+  } catch {
+    throw new Error('playwright: DATABASE_URL is not a valid URL — refusing to start the stack.');
+  }
+  const host = url.hostname.toLowerCase();
+  if (!E2E_LOCAL_HOSTS.has(host)) {
+    throw new Error(
+      `playwright: refusing E2E against non-local database host "${host}". ` +
+        'Use a throwaway loopback database (docs/release-runbook.md § 9.1).',
+    );
+  }
+  const database = decodeURIComponent(url.pathname.replace(/^\//, '').split('/')[0] ?? '');
+  if (E2E_FORBIDDEN_DATABASES.has(database)) {
+    throw new Error(
+      `playwright: refusing E2E against database "${database}" — it is not disposable.`,
+    );
+  }
+}
+
+assertE2eDatabaseIsLocal();
+
 export default defineConfig({
   testDir: './e2e',
   globalSetup: './e2e/global-setup.ts',
@@ -70,6 +105,9 @@ export default defineConfig({
         ORDER_RECOVERY_ENCRYPTION_KEY: e2eRecoveryKey,
         // Local E2E uses filesystem media; production still requires S3 unless explicitly opted in.
         ALLOW_PRODUCTION_LOCAL_MEDIA: 'true',
+        // E2E is served over http://127.0.0.1 while NODE_ENV=production, so the
+        // admin cookie needs an explicit opt-out of Secure here only.
+        ALLOW_INSECURE_ADMIN_COOKIE: 'true',
         MEDIA_STORAGE: process.env.MEDIA_STORAGE ?? 'local',
         MEDIA_LOCAL_ROOT: process.env.MEDIA_LOCAL_ROOT ?? './storage/media',
         MEDIA_PUBLIC_BASE_URL:

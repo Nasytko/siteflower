@@ -39,6 +39,13 @@ export const envSchema = z
     /** Explicit opt-in for temporary/emergency local media in production. Prefer S3. */
     ALLOW_PRODUCTION_LOCAL_MEDIA: booleanFromString.default(false),
     /**
+     * Development / E2E only: issue the admin session cookie without `Secure`
+     * while NODE_ENV=production (Playwright boots the API on http://127.0.0.1).
+     * Production path refuses it twice: `deploy/lib/common.sh` aborts the deploy,
+     * and AppConfigService ignores the flag unless every CORS origin is loopback.
+     */
+    ALLOW_INSECURE_ADMIN_COOKIE: booleanFromString.default(false),
+    /**
      * Optional Next.js on-demand revalidation endpoint.
      * Production Compose default: http://web:3000/api/revalidate (Docker DNS).
      * Prefer internal network over public HTTPS. Both URL and secret required to enable.

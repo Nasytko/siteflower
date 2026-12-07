@@ -6,6 +6,7 @@ import {
   shouldAllowLocalImageIp,
   type MediaImageEnv,
 } from './src/lib/media-image-config';
+import { buildSecurityHeaderEntries, mediaOriginsFromPatterns } from './src/lib/security-headers';
 
 const imageEnv: MediaImageEnv = {
   MEDIA_PUBLIC_BASE_URL: process.env.MEDIA_PUBLIC_BASE_URL,
@@ -18,6 +19,7 @@ const imageEnv: MediaImageEnv = {
 
 const uniquePatterns = buildMediaRemotePatterns(imageEnv);
 const allowLocalImageIp = shouldAllowLocalImageIp(imageEnv);
+const cspMediaOrigins = mediaOriginsFromPatterns(uniquePatterns);
 
 /** Keep in sync with packages/contracts/src/public-routes.ts LEGACY_PATH_REDIRECTS. */
 const LEGACY_PATH_REDIRECTS: Array<{
@@ -106,6 +108,7 @@ const nextConfig: NextConfig = {
   },
   async headers() {
     return [
+      ...buildSecurityHeaderEntries(cspMediaOrigins),
       {
         source: '/order/:path*',
         headers: [

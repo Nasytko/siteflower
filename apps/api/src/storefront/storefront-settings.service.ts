@@ -8,7 +8,11 @@ import {
 import type { Prisma } from '@bouquet-one/database';
 import { AuditService } from '../audit/audit.service';
 import { hashIp } from '../auth/crypto.util';
-import { optionalPublicMediaUrl } from '../common/public-media-url.util';
+import {
+  coercePublicHttpUrl,
+  optionalPublicHttpUrl,
+  optionalPublicMediaUrl,
+} from '../common/public-media-url.util';
 import { AppConfigService } from '../config/app-config.service';
 import { PrismaService } from '../database/prisma.service';
 import type { ActorContext } from '../common/actor.util';
@@ -63,16 +67,16 @@ export class StorefrontSettingsService {
         : { aboutSummary: this.nullableTrim(input.aboutSummary) }),
       ...(input.instagramUrl === undefined
         ? {}
-        : { instagramUrl: this.nullableTrim(input.instagramUrl) }),
+        : { instagramUrl: optionalPublicHttpUrl(input.instagramUrl, 'instagramUrl') }),
       ...(input.telegramUrl === undefined
         ? {}
-        : { telegramUrl: this.nullableTrim(input.telegramUrl) }),
+        : { telegramUrl: optionalPublicHttpUrl(input.telegramUrl, 'telegramUrl') }),
       ...(input.substitutionNote === undefined
         ? {}
         : { substitutionNote: this.nullableTrim(input.substitutionNote) }),
       ...(input.whatsappUrl === undefined
         ? {}
-        : { whatsappUrl: this.nullableTrim(input.whatsappUrl) }),
+        : { whatsappUrl: optionalPublicHttpUrl(input.whatsappUrl, 'whatsappUrl') }),
       ...(input.outOfCityDeliveryNote === undefined
         ? {}
         : { outOfCityDeliveryNote: this.nullableTrim(input.outOfCityDeliveryNote) }),
@@ -164,10 +168,13 @@ export class StorefrontSettingsService {
       workingHours: row.workingHours,
       deliverySummary: row.deliverySummary,
       aboutSummary: row.aboutSummary,
-      instagramUrl: row.instagramUrl,
-      telegramUrl: row.telegramUrl,
+      // Rows predating the href validator may store a bare host (`t.me/…`);
+      // normalize on read so legacy links keep rendering and the admin can save
+      // the form without first re-typing an untouched field.
+      instagramUrl: coercePublicHttpUrl(row.instagramUrl),
+      telegramUrl: coercePublicHttpUrl(row.telegramUrl),
       substitutionNote: row.substitutionNote,
-      whatsappUrl: row.whatsappUrl,
+      whatsappUrl: coercePublicHttpUrl(row.whatsappUrl),
       outOfCityDeliveryNote: row.outOfCityDeliveryNote,
       photoReportNote: row.photoReportNote,
       packagingNote: row.packagingNote,

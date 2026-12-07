@@ -6,6 +6,17 @@ import type { AppEnv } from './env.validation';
 /** Stable 32-byte all-zero key for local/test only — never use in production. */
 const DEV_RECOVERY_KEY = Buffer.alloc(32, 0);
 
+/** Hosts a browser still treats as a secure context over plain http. */
+const LOOPBACK_HOSTS = new Set(['localhost', '127.0.0.1', '::1', '[::1]']);
+
+function isLoopbackOrigin(origin: string): boolean {
+  try {
+    return LOOPBACK_HOSTS.has(new URL(origin).hostname.toLowerCase());
+  } catch {
+    return false;
+  }
+}
+
 @Injectable()
 export class AppConfigService {
   constructor(private readonly config: ConfigService<AppEnv, true>) {}
@@ -136,6 +147,27 @@ export class AppConfigService {
 
   get allowProductionLocalMedia(): boolean {
     return this.config.get('ALLOW_PRODUCTION_LOCAL_MEDIA', { infer: true });
+  }
+
+  /** Raw ALLOW_INSECURE_ADMIN_COOKIE — used only to explain an ignored opt-in at boot. */
+  get requestsInsecureAdminCookie(): boolean {
+    return this.config.get('ALLOW_INSECURE_ADMIN_COOKIE', { infer: true });
+  }
+
+  /**
+   * Dev/E2E escape hatch only (see ALLOW_INSECURE_ADMIN_COOKIE in env.validation.ts).
+   * Media storage and cookie transport are separate concerns: switching media to
+   * local must never silently downgrade the admin session cookie.
+   *
+   * In production the opt-in is honored only while *every* CORS origin is
+   * loopback, which is precisely the shape of the Playwright harness. A public
+   * origin means a real deployment, so a stray flag in the env file cannot strip
+   * `Secure` from the admin cookie — the effective value stays false.
+   */
+  get allowInsecureAdminCookie(): boolean {
+    if (!this.requestsInsecureAdminCookie) return false;
+    if (!this.isProduction) return true;
+    return this.corsOrigins.length > 0 && this.corsOrigins.every(isLoopbackOrigin);
   }
 
   get s3Endpoint(): string | undefined {

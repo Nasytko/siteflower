@@ -18,6 +18,7 @@
     "ALLOW_INDEXING",
     "SWAGGER_ENABLED",
     "TRUST_PROXY",
+    "ALLOW_INSECURE_ADMIN_COOKIE",
     "LOG_LEVEL"
   ],
   "tasks": {

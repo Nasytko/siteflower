@@ -23,6 +23,20 @@ async function bootstrap(): Promise<void> {
   if (appConfig.trustProxy && typeof httpAdapter.set === 'function') {
     httpAdapter.set('trust proxy', 1);
   }
+  if (appConfig.isProduction) {
+    if (!appConfig.trustProxy) {
+      logger.error(
+        'TRUST_PROXY is off in production: req.ip becomes the proxy address, so login/checkout throttles share one bucket and audit ipHash is useless. Enable it behind Nginx.',
+      );
+    }
+    if (appConfig.requestsInsecureAdminCookie) {
+      logger.error(
+        appConfig.allowInsecureAdminCookie
+          ? 'ALLOW_INSECURE_ADMIN_COOKIE is on and every CORS origin is loopback: the admin session cookie is issued WITHOUT Secure. Local E2E only.'
+          : 'ALLOW_INSECURE_ADMIN_COOKIE is on but IGNORED: CORS_ORIGINS has a non-loopback origin, so the admin cookie keeps Secure. Remove the flag from this deployment.',
+      );
+    }
+  }
 
   // Bound JSON/urlencoded payloads for admin/checkout; media uploads use multipart separately.
   // Capture rawBody for integration HMAC verification (exact bytes).

@@ -167,9 +167,30 @@ async function main() {
 
     const passwordHash = await hashPassword(password);
 
-    const result = await prisma.adminUser.updateMany({
-      where: { id: user.id, email: user.email },
-      data: { passwordHash },
+    // Mirror AdminUsersService.resetPassword: a password reset is the incident-response
+    // path, so every live session must die with it or a stolen cookie survives the reset.
+    const revokedAt = new Date();
+    const result = await prisma.$transaction(async (tx) => {
+      const updated = await tx.adminUser.updateMany({
+        where: { id: user.id, email: user.email },
+        data: { passwordHash },
+      });
+      if (updated.count !== 1) return updated;
+
+      const revoked = await tx.adminSession.updateMany({
+        where: { adminUserId: user.id, revokedAt: null },
+        data: { revokedAt },
+      });
+      await tx.auditLog.create({
+        data: {
+          actorAdminUserId: user.id,
+          action: 'ADMIN_PASSWORD_RESET',
+          entityType: 'AdminUser',
+          entityId: user.id,
+          metadata: { via: 'deploy/ops/admin-reset-password-existing', revokedSessions: revoked.count },
+        },
+      });
+      return { ...updated, revokedSessions: revoked.count };
     });
 
     if (result.count !== 1) {
@@ -180,7 +201,7 @@ async function main() {
 
     // Success: identity only — never password or hash.
     stdout.write(
-      `PASSWORD_UPDATED email=${user.email} id=${user.id} role=${user.role} status=${user.status}\n`,
+      `PASSWORD_UPDATED email=${user.email} id=${user.id} role=${user.role} status=${user.status} revokedSessions=${result.revokedSessions}\n`,
     );
   } finally {
     await prisma.$disconnect();

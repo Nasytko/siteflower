@@ -35,6 +35,38 @@ const ALLOWED = new Map<string, MediaFormat>([
   ['image/avif', 'AVIF'],
 ]);
 
+/**
+ * Cheap image magic-byte gate run before `file-type`.
+ *
+ * `file-type` is pinned to 16.5.4 for CommonJS interop (17+ is ESM-only) and that
+ * line carries an infinite-loop advisory in its ASF (`.wmv`/`.wma`) parser. Uploads
+ * are permission-gated, but detection runs before the MIME allowlist, so a crafted
+ * container would reach the parser and block the event loop. Only signatures that
+ * can still become an allowed format are passed through; the authoritative MIME
+ * check below is unchanged.
+ */
+export function hasImageSignature(buffer: Buffer): boolean {
+  if (buffer.length < 12) {
+    return false;
+  }
+  // JPEG: SOI marker FFD8FF
+  if (buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff) {
+    return true;
+  }
+  // PNG: 89 50 4E 47 0D 0A 1A 0A
+  if (buffer.readUInt32BE(0) === 0x8950_4e47 && buffer.readUInt32BE(4) === 0x0d0a_1a0a) {
+    return true;
+  }
+  const text = (from: number, to: number) => buffer.toString('latin1', from, to);
+  // WebP: RIFF....WEBP (a bare RIFF/WAVE or RIFF/AVI must not reach the parser)
+  if (text(0, 4) === 'RIFF' && text(8, 12) === 'WEBP') {
+    return true;
+  }
+  // AVIF / HEIF: ISO base media file box ("ftyp") at offset 4; brand is validated by
+  // file-type, which reports image/avif only for the image brands.
+  return text(4, 8) === 'ftyp';
+}
+
 /** Long cache for UUID-keyed immutable objects. */
 const IMMUTABLE_CACHE = 'public, max-age=31536000, immutable';
 
@@ -191,6 +223,10 @@ export class MediaService {
   private async uploadImageInner(buffer: Buffer): Promise<MediaAssetDto> {
     if (buffer.byteLength > this.appConfig.mediaMaxBytes) {
       throw mediaHttpException(MEDIA_ERROR_CODES.MEDIA_TOO_LARGE);
+    }
+
+    if (!hasImageSignature(buffer)) {
+      throw mediaHttpException(MEDIA_ERROR_CODES.MEDIA_UNSUPPORTED);
     }
 
     const detected = await FileType.fromBuffer(buffer);
