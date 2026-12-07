@@ -47,6 +47,8 @@ export function buildPricedOptionSelections(input: {
   variantId: string | undefined;
   selectedByGroup: Record<string, string[]>;
   baseLineMinor?: bigint;
+  /** Decoration shade; only the matching value row is annotated, prices never change. */
+  decorShade?: { valueId: string; shadeId: string } | null;
 }): PricedOptionSelection[] {
   const baseLineMinor = input.baseLineMinor ?? 0n;
   const selections: PricedOptionSelection[] = [];
@@ -55,14 +57,23 @@ export function buildPricedOptionSelections(input: {
     for (const valueId of picked) {
       const value = group.values.find((row) => row.id === valueId && row.active);
       if (!value) continue;
-      selections.push({
+      const selection: PricedOptionSelection = {
         groupId: group.id,
         groupName: group.name,
         valueId: value.id,
         valueName: value.name,
         surchargeMinor: resolveOptionSurchargeMinor(value, input.variantId, baseLineMinor),
         chargeMode: value.chargeMode,
-      });
+      };
+      if (input.decorShade && input.decorShade.valueId === value.id) {
+        const shade = value.shades.find((row) => row.id === input.decorShade?.shadeId);
+        if (shade) {
+          selection.shadeId = shade.id;
+          selection.shadeName = shade.name;
+          selection.shadeHex = shade.hex;
+        }
+      }
+      selections.push(selection);
     }
   }
   return selections;
@@ -75,6 +86,7 @@ export function estimateOptionsTotalMinor(input: {
   selectedByGroup: Record<string, string[]>;
   quantity: number;
   baseUnitPriceMinor: string;
+  decorShade?: { valueId: string; shadeId: string } | null;
 }): { optionValueIds: string[]; optionsTotalMinor: string; lineTotalMinor: string } {
   const unit = BigInt(input.baseUnitPriceMinor);
   const baseLineMinor = unit * BigInt(input.quantity);

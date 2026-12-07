@@ -25,6 +25,52 @@ export type AnalyticsEventMap = {
   home_choose_bouquet: Record<string, never>;
   catalog_link: { target: 'roses' | 'bouquets' | 'catalog' | 'cart'; placement: string };
   contact_click: { channel: 'telegram' | 'phone' | 'instagram' | 'route'; placement: string };
+  /**
+   * Rose decoration funnel (§ 13). Product/variant/shade ids only — no names, no PII, and no
+   * new paid provider; the ids are opaque uuids.
+   */
+  rose_decoration_opened: {
+    productId: string;
+    variantId: string;
+    quantity: number;
+    entry: 'catalog' | 'product' | 'cart';
+  };
+  rose_decoration_type_selected: {
+    productId: string;
+    decoration: 'ribbon' | 'wrap';
+    variantId?: string;
+    entry?: 'catalog' | 'product' | 'cart';
+  };
+  rose_decoration_shade_selected: {
+    productId: string;
+    decoration: 'ribbon' | 'wrap';
+    shadeId: string;
+    variantId?: string;
+    entry?: 'catalog' | 'product' | 'cart';
+    /** true when the buyer left the shade to the florist. */
+    floristChoice: boolean;
+  };
+  rose_decoration_confirmed: {
+    productId: string;
+    variantId: string;
+    quantity?: number;
+    decoration: 'ribbon' | 'wrap';
+    shadeId: string;
+    totalMinor?: string;
+    entry?: 'catalog' | 'product' | 'cart';
+  };
+  rose_decoration_dismissed: {
+    productId: string;
+    entry: 'catalog' | 'product' | 'cart';
+  };
+  rose_added_to_cart: {
+    productId: string;
+    variantId: string;
+    quantity: number;
+    decoration: 'ribbon' | 'wrap';
+    shadeId: string;
+    totalMinor: string;
+  };
 };
 
 export type AnalyticsEventName = keyof AnalyticsEventMap;

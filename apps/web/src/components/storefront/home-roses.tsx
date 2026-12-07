@@ -10,13 +10,12 @@ import {
   formatPriceFromMinor,
   type ProductListItemDto,
 } from '@bouquet-one/contracts';
-import { trackEvent } from '@/lib/analytics';
 import { pluralRu } from '@/lib/cart-labels';
 import { stemLengthLabel } from '@/lib/home-content';
-import { addQuoteToCart, canQuickBuy, productHref, quoteQuickBuy } from '@/lib/quick-buy';
-import { useCartAddedDialog } from './cart-added-dialog';
+import { canQuickBuy, productHref, quoteQuickBuy } from '@/lib/quick-buy';
 import { FavoriteButton } from './favorite-button';
 import { CartGlyph } from './site-icons';
+import { useQuotedAddToCart } from './use-quoted-add-to-cart';
 
 function rosesLabel(n: number): string {
   return `${n} ${pluralRu(n, 'роза', 'розы', 'роз')}`;
@@ -40,12 +39,12 @@ export function HomeRoses({ products }: { products: ProductListItemDto[] }) {
 }
 
 function RoseCard({ product, eager }: { product: ProductListItemDto; eager: boolean }) {
-  const { showAdded } = useCartAddedDialog();
+  const addQuoted = useQuotedAddToCart();
   const [qty, setQtyState] = useState(MIN_STEM_LINE_QUANTITY);
   const [draft, setDraft] = useState(String(MIN_STEM_LINE_QUANTITY));
   const name = product.name?.trim() || 'Роза';
   const stemMeta = stemLengthLabel(name, product.stemLengthCm);
-  const quote = quoteQuickBuy(product, qty, 'none');
+  const quote = quoteQuickBuy(product, qty);
   const quickBuy = quote != null && canQuickBuy(product);
   const href = `/products/${product.slug}`;
   const wasUnit = product.promotion ? product.promotion.originalPrice.minMinor : null;
@@ -63,18 +62,8 @@ function RoseCard({ product, eager }: { product: ProductListItemDto; eager: bool
 
   function onBuy() {
     if (!quote) return;
-    addQuoteToCart(product, quote);
-    trackEvent('add_to_cart', {
-      productId: product.id,
-      variantId: quote.variantId,
-      quantity: quote.qty,
-      productKind: product.productKind,
-    });
-    showAdded({
-      name,
-      imageUrl: product.primaryImageUrl,
+    addQuoted(product, quote, {
       detail: [rosesLabel(quote.qty), ...quote.decorNames].join(' · '),
-      totalLabel: money(quote.lineTotalMinor),
     });
   }
 

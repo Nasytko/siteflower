@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { CartAddedDialogProvider } from '@/components/storefront/cart-added-dialog';
+import { RoseDecorationDialogProvider } from '@/components/storefront/rose-decoration-dialog';
 import { FavoritesProvider } from '@/components/storefront/favorites-provider';
 import { StorefrontFooter } from '@/components/storefront/footer';
 import { StorefrontHeader } from '@/components/storefront/header';
@@ -51,6 +52,7 @@ export default async function StorefrontLayout({ children }: { children: ReactNo
   return (
     <FavoritesProvider>
       <CartAddedDialogProvider>
+        <RoseDecorationDialogProvider>
         <div data-area="storefront" className="flex min-h-screen flex-col bg-background text-foreground">
           <StorefrontHeader
             addressLabel={shortShopAddress(settings.address) ?? settings.city}
@@ -71,6 +73,7 @@ export default async function StorefrontLayout({ children }: { children: ReactNo
             dangerouslySetInnerHTML={{ __html: serializeJsonLd(orgLd) }}
           />
         </div>
+        </RoseDecorationDialogProvider>
       </CartAddedDialogProvider>
     </FavoritesProvider>
   );

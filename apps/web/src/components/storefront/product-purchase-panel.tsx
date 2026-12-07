@@ -27,9 +27,23 @@ import {
   requiredOptionsMissing,
   resolveOptionSurchargeMinor,
 } from '@/lib/product-options';
+import {
+  ROSE_DECOR_SUMMARY,
+  decorChoiceFrom,
+  decorDisplayLabels,
+  decorShadeParam,
+  roseDecorOptions,
+  selectDecorOption,
+  shadeLabel,
+  withDefaultDecor,
+  type RoseDecorChoice,
+  type RoseDecorKind,
+  type RoseDecorOption,
+} from '@/lib/rose-decoration';
 import { categoryNavHref } from '@/lib/storefront-nav';
 import { HomeSectionHead } from '@/components/storefront/home-section-head';
 import { useCartAddedDialog } from '@/components/storefront/cart-added-dialog';
+import { RoseDecorPicker } from '@/components/storefront/rose-decor-picker';
 
 type Variant = ProductPublicDto['variants'][number];
 
@@ -64,6 +78,12 @@ type PurchaseState = {
   optionGroups: ProductOptionGroupDto[];
   selectedByGroup: Record<string, string[]>;
   toggleOptionValue: (groupId: string, valueId: string, multi: boolean) => void;
+  /** Decoration cards for roses (§ 1); empty for bouquets and other kinds. */
+  decorOptions: RoseDecorOption[];
+  decorChoice: RoseDecorChoice | null;
+  selectDecorKind: (kind: RoseDecorKind) => void;
+  selectDecorShade: (shadeId: string) => void;
+  decorSurchargeOf: (option: RoseDecorOption) => bigint;
   optionsTotalMinor: string;
   /** Bouquet line total (qty × unit + options). */
   lineTotalMinor: string;
@@ -126,6 +146,7 @@ export function ProductPurchaseProvider({
     [product.optionGroups],
   );
   const [selectedByGroup, setSelectedByGroup] = useState<Record<string, string[]>>({});
+  const [decorShadeId, setDecorShadeId] = useState<string | null>(null);
 
   const selected = sorted.find((v) => v.id === selectedId) ?? sorted[0];
   const priceLabel = selected
@@ -134,13 +155,43 @@ export function ProductPurchaseProvider({
   const discounted = selected != null && selected.effectivePriceMinor !== selected.priceMinor;
   const originalLabel =
     discounted && selected ? formatPriceFromMinor(selected.priceMinor, product.currency) : null;
+
+  // § 1–§ 4: roses always carry exactly one decoration, priced once per composition. The
+  // decoration groups are rendered by RoseDecorPicker, so they leave the generic option block.
+  const decorOptions = useMemo(() => {
+    if (product.productKind !== 'STEM' || !selected) return [] as RoseDecorOption[];
+    const byKind = roseDecorOptions(
+      optionGroups,
+      selected.id,
+      BigInt(selected.effectivePriceMinor) * BigInt(qty),
+    );
+    return [byKind.ribbon, byKind.wrap].filter((row): row is RoseDecorOption => row != null);
+  }, [product.productKind, selected, optionGroups, qty]);
+  const decorGroupIds = useMemo(
+    () => new Set(decorOptions.map((option) => option.group.id)),
+    [decorOptions],
+  );
+  const plainOptionGroups = useMemo(
+    () => optionGroups.filter((group) => !decorGroupIds.has(group.id)),
+    [optionGroups, decorGroupIds],
+  );
+  const decorSelection = useMemo(
+    () => withDefaultDecor(selectedByGroup, decorOptions),
+    [selectedByGroup, decorOptions],
+  );
+  const decorChoice = useMemo(
+    () => decorChoiceFrom(decorSelection, decorOptions, decorShadeId),
+    [decorSelection, decorOptions, decorShadeId],
+  );
+
   const optionsEstimate = selected
     ? estimateOptionsTotalMinor({
         groups: optionGroups,
         variantId: selected.id,
-        selectedByGroup,
+        selectedByGroup: decorSelection,
         quantity: qty,
         baseUnitPriceMinor: selected.effectivePriceMinor,
+        decorShade: decorShadeParam(decorChoice),
       })
     : { optionValueIds: [] as string[], optionsTotalMinor: '0', lineTotalMinor: '0' };
   const lineTotalMinor = optionsEstimate.lineTotalMinor;
@@ -153,7 +204,9 @@ export function ProductPurchaseProvider({
     ? (BigInt(lineTotalMinor) + BigInt(selectedPostcard.defaultVariant.priceMinor)).toString()
     : lineTotalMinor;
   const cartAddTotalLabel = formatPriceFromMinor(cartAddTotalMinor, product.currency);
-  const optionsMissing = requiredOptionsMissing(optionGroups, selectedByGroup);
+  const optionsMissing = requiredOptionsMissing(plainOptionGroups, decorSelection)
+    ? true
+    : decorOptions.length > 0 && decorChoice == null;
   const blocked =
     product.availability === 'TEMPORARILY_UNAVAILABLE' || !selected || optionsMissing;
 
@@ -171,6 +224,42 @@ export function ProductPurchaseProvider({
       }
       return { ...prev, [groupId]: [valueId] };
     });
+  }
+
+  function selectDecorKind(kind: RoseDecorKind) {
+    const target = decorOptions.find((option) => option.kind === kind);
+    if (!target) return;
+    setSelectedByGroup((prev) => selectDecorOption(prev, decorOptions, target));
+    setDecorShadeId(null);
+    trackEvent('rose_decoration_type_selected', {
+      productId: product.id,
+      variantId: selected?.id ?? '',
+      decoration: kind,
+      entry: 'product',
+    });
+  }
+
+  function selectDecorShade(shadeId: string) {
+    setDecorShadeId(shadeId);
+    if (!decorChoice) return;
+    const picked = decorChoice.option.shades.find((row) => row.id === shadeId);
+    trackEvent('rose_decoration_shade_selected', {
+      productId: product.id,
+      variantId: selected?.id ?? '',
+      decoration: decorChoice.kind,
+      shadeId,
+      floristChoice: picked?.system === true,
+      entry: 'product',
+    });
+  }
+
+  function decorSurchargeOf(option: RoseDecorOption): bigint {
+    if (!selected) return 0n;
+    return resolveOptionSurchargeMinor(
+      option.value,
+      selected.id,
+      BigInt(selected.effectivePriceMinor) * BigInt(qty),
+    );
   }
 
   useEffect(() => {
@@ -193,7 +282,6 @@ export function ProductPurchaseProvider({
       }
       if (Object.keys(preset).length > 0) setSelectedByGroup(preset);
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {
@@ -234,12 +322,14 @@ export function ProductPurchaseProvider({
   function onAdd() {
     if (!selected || blocked) return;
     const primary = sortProductMedia(product.media)[0]?.url ?? null;
+    const decorParam = decorShadeParam(decorChoice);
     const estimate = estimateOptionsTotalMinor({
       groups: optionGroups,
       variantId: selected.id,
-      selectedByGroup,
+      selectedByGroup: decorSelection,
       quantity: qty,
       baseUnitPriceMinor: selected.effectivePriceMinor,
+      decorShade: decorParam,
     });
     const isStem = product.productKind === 'STEM';
     const parentLine = {
@@ -248,12 +338,23 @@ export function ProductPurchaseProvider({
       quantity: qty,
       productKind: product.productKind,
       optionValueIds: estimate.optionValueIds.length ? estimate.optionValueIds : undefined,
+      decorShade: decorParam ?? undefined,
       productName: product.name,
       productSlug: product.slug,
       variantName: selected.name,
       unitPriceMinor: selected.effectivePriceMinor,
       optionsTotalMinor: estimate.optionsTotalMinor,
       primaryImageUrl: primary,
+      ...decorDisplayLabels(
+        decorChoice,
+        decorChoice && selected
+          ? resolveOptionSurchargeMinor(
+              decorChoice.option.value,
+              selected.id,
+              BigInt(selected.effectivePriceMinor) * BigInt(qty),
+            )
+          : 0n,
+      ),
       ...(isPostcard
         ? { inscription: true, cardMessage: cardMessage.trim() || undefined }
         : {}),
@@ -283,18 +384,41 @@ export function ProductPurchaseProvider({
       quantity: qty,
       productKind: product.productKind,
     });
+    if (isStem && decorChoice) {
+      trackEvent('rose_decoration_confirmed', {
+        productId: product.id,
+        variantId: selected.id,
+        decoration: decorChoice.kind,
+        shadeId: decorChoice.shade?.id ?? '',
+        entry: 'product',
+      });
+      trackEvent('rose_added_to_cart', {
+        productId: product.id,
+        variantId: selected.id,
+        quantity: qty,
+        decoration: decorChoice.kind,
+        shadeId: decorChoice.shade?.id ?? '',
+        totalMinor: BigInt(estimate.lineTotalMinor).toString(),
+      });
+    }
     const stemFeedback = isStem ? `Букет · ${stemCountLabel(qty)}` : 'Добавлено в корзину';
     setFeedback(postcard ? `${stemFeedback} + открытка` : stemFeedback);
     window.setTimeout(() => setFeedback(null), 2800);
     const chosen = new Set(estimate.optionValueIds);
+    const decorValueIds = new Set(decorOptions.map((option) => option.value.id));
     const addOnNames = optionGroups.flatMap((group) =>
-      group.values.filter((value) => chosen.has(value.id)).map((value) => value.name),
+      group.values
+        .filter((value) => chosen.has(value.id) && !decorValueIds.has(value.id))
+        .map((value) => value.name),
     );
+    const shade = shadeLabel(decorChoice);
     showAdded({
       name: product.name,
       imageUrl: primary,
       detail: [
         isStem ? stemCountLabel(qty) : qty > 1 ? `${selected.name} × ${qty}` : selected.name,
+        isStem && decorChoice ? ROSE_DECOR_SUMMARY[decorChoice.kind] : null,
+        isStem ? shade : null,
         ...addOnNames,
         postcard ? 'открытка' : null,
       ]
@@ -316,9 +440,14 @@ export function ProductPurchaseProvider({
     setSelectedId,
     qty,
     setQty: (n) => setQty(clampLineQuantity(product.productKind, n)),
-    optionGroups,
-    selectedByGroup,
+    optionGroups: plainOptionGroups,
+    selectedByGroup: decorSelection,
     toggleOptionValue,
+    decorOptions,
+    decorChoice,
+    selectDecorKind,
+    selectDecorShade,
+    decorSurchargeOf,
     optionsTotalMinor: optionsEstimate.optionsTotalMinor,
     lineTotalMinor,
     lineTotalLabel,
@@ -385,6 +514,11 @@ export function ProductBuyCard({
     optionGroups,
     selectedByGroup,
     toggleOptionValue,
+    decorOptions,
+    decorChoice,
+    selectDecorKind,
+    selectDecorShade,
+    decorSurchargeOf,
     optionsTotalMinor,
     lineTotalLabel,
     cartAddTotalLabel,
@@ -436,7 +570,7 @@ export function ProductBuyCard({
       <h1 className="sf-pdp-buy__title">{product.name}</h1>
       <p className="sf-pdp-buy__lead">{product.shortDescription}</p>
 
-      {(sorted.length > 1 || children || optionGroups.length > 0) ? (
+      {(sorted.length > 1 || children || decorOptions.length > 0 || optionGroups.length > 0) ? (
         <div className="sf-pdp-buy__configure">
           {sorted.length > 1 ? (
             <div className="sf-pdp-buy__block">
@@ -461,6 +595,19 @@ export function ProductBuyCard({
                   );
                 })}
               </div>
+            </div>
+          ) : null}
+
+          {decorOptions.length > 0 ? (
+            <div className="sf-pdp-buy__block" data-testid="rose-decoration">
+              <p className="sf-pdp-buy__label">Оформление букета</p>
+              <RoseDecorPicker
+                options={decorOptions}
+                value={decorChoice}
+                surchargeOf={decorSurchargeOf}
+                onKind={selectDecorKind}
+                onShade={selectDecorShade}
+              />
             </div>
           ) : null}
 
@@ -559,7 +706,7 @@ export function ProductBuyCard({
       {product.productKind === 'STEM' ? (
         <p className="sf-pdp-buy__stem-hint" role="note">
           {stemCountLabel(qty)} собираем в один букет
-          {optionGroups.length > 0 ? '; лента и упаковка — один раз' : ''}.
+          {decorOptions.length > 0 ? '; оформление считаем один раз на букет' : ''}.
         </p>
       ) : null}
 

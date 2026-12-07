@@ -99,6 +99,7 @@ export default async function OrderTrackingPage({ params }: Props) {
                       {item.optionsSnapshot.map((opt) => (
                         <li key={opt.valueId}>
                           {opt.groupName}: {opt.valueName}
+                          {opt.shadeName ? ` · ${opt.shadeName.toLowerCase()}` : ''}
                         </li>
                       ))}
                     </ul>

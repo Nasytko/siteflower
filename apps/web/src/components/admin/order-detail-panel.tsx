@@ -169,6 +169,7 @@ export function OrderDetailPanel({
                       {item.optionsSnapshot.map((opt) => (
                         <li key={opt.valueId}>
                           {opt.groupName}: {opt.valueName}
+                          {opt.shadeName ? ` · ${opt.shadeName.toLowerCase()}` : ''}
                           {opt.surchargeMinor !== '0'
                             ? ` (+${formatPriceFromMinor(opt.surchargeMinor, item.currency)})`
                             : ''}

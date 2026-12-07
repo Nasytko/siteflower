@@ -91,12 +91,14 @@ test('quote: per-stem × qty plus the cheapest ribbon', () => {
   assert.equal(quote.decorMissing, false);
 });
 
-test('quote: wrap and no decor', () => {
+test('quote: wrap costs the wrap once, never the ribbon on top', () => {
   const wrap = quoteQuickBuy(rose(), 11, 'wrap');
   assert.equal(wrap?.lineTotalMinor, 450n * 11n + 800n);
-  const plain = quoteQuickBuy(rose(), 11, 'none');
-  assert.equal(plain?.lineTotalMinor, 450n * 11n);
-  assert.deepEqual(plain?.optionValueIds, []);
+  assert.deepEqual(wrap?.optionValueIds, ['kraft']);
+  // § 2/§ 4: there is no decoration-free rose quote — omitting the kind falls back to the ribbon.
+  const implicit = quoteQuickBuy(rose(), 11);
+  assert.equal(implicit?.lineTotalMinor, 450n * 11n + 200n);
+  assert.deepEqual(implicit?.optionValueIds, ['ribbon-cheap']);
 });
 
 test('quote: missing decor is flagged, required group is auto-filled', () => {
@@ -109,17 +111,29 @@ test('quote: missing decor is flagged, required group is auto-filled', () => {
   assert.equal(quote?.lineTotalMinor, 450n * 5n + 1000n);
 });
 
-test('quote: stem qty is clamped to the STEM range 3…101', () => {
-  assert.equal(quoteQuickBuy(rose(), 500, 'none')?.qty, 101);
-  assert.equal(quoteQuickBuy(rose(), 0, 'none')?.qty, 3);
-  assert.equal(quoteQuickBuy(rose(), 2, 'none')?.qty, 3);
+test('quote: a non-rose product is never flagged as missing a decoration', () => {
+  const bouquet = rose({
+    productKind: 'BOUQUET',
+    optionGroups: [group('base', 'Основа', [value('box', 'Коробка', '1000')], true)],
+  });
+  const quote = quoteQuickBuy(bouquet, 1);
+  assert.equal(quote?.decorMissing, false);
+  assert.equal(quote?.decorOption, null);
 });
 
-test('decor kinds: ribbon is the default when offered', () => {
+test('quote: stem qty is clamped to the STEM range 3…101', () => {
+  assert.equal(quoteQuickBuy(rose(), 500, 'ribbon')?.qty, 101);
+  assert.equal(quoteQuickBuy(rose(), 0, 'ribbon')?.qty, 3);
+  assert.equal(quoteQuickBuy(rose(), 2, 'ribbon')?.qty, 3);
+});
+
+test('decor kinds: exactly two, ribbon first and always the default', () => {
   const kinds = availableDecorKinds([rose()]);
-  assert.deepEqual(kinds, ['ribbon', 'wrap', 'none']);
+  assert.deepEqual(kinds, ['ribbon', 'wrap']);
   assert.equal(defaultDecorKind(kinds), 'ribbon');
-  assert.equal(defaultDecorKind(availableDecorKinds([rose({ optionGroups: [] })])), 'none');
+  // A catalogue that is not linked to the decoration directory yet still shows the ribbon chip.
+  assert.deepEqual(availableDecorKinds([rose({ optionGroups: [] })]), ['ribbon']);
+  assert.equal(defaultDecorKind(availableDecorKinds([rose({ optionGroups: [] })])), 'ribbon');
 });
 
 test('quick-buy eligibility', () => {

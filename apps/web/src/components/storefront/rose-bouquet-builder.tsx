@@ -14,11 +14,9 @@ import {
   type HomeBudgetBandId,
   type ProductListItemDto,
 } from '@bouquet-one/contracts';
-import { trackEvent } from '@/lib/analytics';
 import { pluralRu } from '@/lib/cart-labels';
 import {
   DECOR_LABELS,
-  addQuoteToCart,
   availableDecorKinds,
   canQuickBuy,
   defaultDecorKind,
@@ -28,7 +26,7 @@ import {
   type DecorKind,
   type QuickQuote,
 } from '@/lib/quick-buy';
-import { useCartAddedDialog } from './cart-added-dialog';
+import { useQuotedAddToCart } from './use-quoted-add-to-cart';
 import { CartGlyph } from './site-icons';
 
 type Props = {
@@ -42,7 +40,6 @@ const DEFAULT_QTY = 15;
 const DECOR_SUMMARY: Record<DecorKind, string> = {
   ribbon: 'с лентой',
   wrap: 'в упаковке',
-  none: 'без оформления',
 };
 
 function rosesLabel(n: number): string {
@@ -332,7 +329,7 @@ function RoseCard({
   quote: QuickQuote | null;
   priority: boolean;
 }) {
-  const { showAdded } = useCartAddedDialog();
+  const addQuoted = useQuotedAddToCart();
   const href = productHref(product, quote);
   const name = product.name?.trim() || 'Роза';
   const percentOff = product.promotion?.percentOff ?? null;
@@ -341,18 +338,9 @@ function RoseCard({
 
   function onBuy() {
     if (!quote) return;
-    addQuoteToCart(product, quote);
-    trackEvent('add_to_cart', {
-      productId: product.id,
-      variantId: quote.variantId,
-      quantity: quote.qty,
-      productKind: product.productKind,
-    });
-    showAdded({
-      name,
-      imageUrl: product.primaryImageUrl,
+    // Roses open «Оформление букета» first; the shelf choice is only a preselection.
+    addQuoted(product, quote, {
       detail: [rosesLabel(quote.qty), ...quote.decorNames].join(' · '),
-      totalLabel: money(quote.lineTotalMinor),
     });
   }
 

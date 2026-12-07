@@ -9,6 +9,7 @@ import {
   parseCart,
   formatOrderCardMessage,
   removeFromCart,
+  replaceCartLine,
   setCartQuantity,
   syncCardDraftWithCart,
   writeCardDraft,
@@ -65,6 +66,136 @@ test('addToCart merges identical option sets and sums quantity', () => {
   assert.equal(cart.items.length, 1);
   assert.equal(cart.items[0]?.quantity, 5);
   assert.deepEqual([...(cart.items[0]?.optionValueIds ?? [])].sort(), ['ribbon', 'wrap']);
+});
+
+test('the same roses in different decoration shades stay separate lines (§ 10)', () => {
+  let cart = addToCart(emptyCart(), {
+    productId: 'r1',
+    variantId: 'rv1',
+    quantity: 5,
+    productKind: 'STEM',
+    optionValueIds: ['v-ribbon'],
+    decorShade: { valueId: 'v-ribbon', shadeId: 'sh-cream' },
+  });
+  cart = addToCart(cart, {
+    productId: 'r1',
+    variantId: 'rv1',
+    quantity: 5,
+    productKind: 'STEM',
+    optionValueIds: ['v-ribbon'],
+    decorShade: { valueId: 'v-ribbon', shadeId: 'sh-florist' },
+  });
+  assert.equal(cart.items.length, 2);
+
+  // Identical composition and shade merge instead of duplicating.
+  cart = addToCart(cart, {
+    productId: 'r1',
+    variantId: 'rv1',
+    quantity: 3,
+    productKind: 'STEM',
+    optionValueIds: ['v-ribbon'],
+    decorShade: { valueId: 'v-ribbon', shadeId: 'sh-cream' },
+  });
+  assert.equal(cart.items.length, 2);
+  assert.equal(cart.items[0]?.quantity, 8);
+});
+
+test('a different decoration is a different composition too', () => {
+  let cart = addToCart(emptyCart(), {
+    productId: 'r1',
+    variantId: 'rv1',
+    quantity: 5,
+    productKind: 'STEM',
+    optionValueIds: ['v-ribbon'],
+    decorShade: { valueId: 'v-ribbon', shadeId: 'sh-cream' },
+  });
+  cart = addToCart(cart, {
+    productId: 'r1',
+    variantId: 'rv1',
+    quantity: 5,
+    productKind: 'STEM',
+    optionValueIds: ['v-wrap'],
+    decorShade: { valueId: 'v-wrap', shadeId: 'sh-cream' },
+  });
+  assert.equal(cart.items.length, 2);
+});
+
+test('replaceCartLine keeps the position, re-keys the line and follows its postcard', () => {
+  const bouquet = {
+    productId: 'r1',
+    variantId: 'rv1',
+    quantity: 7,
+    productKind: 'STEM' as const,
+    productName: 'Роза',
+    optionValueIds: ['v-ribbon'],
+    decorShade: { valueId: 'v-ribbon', shadeId: 'sh-cream' },
+    optionsTotalMinor: '200',
+  };
+  let cart = addToCart(emptyCart(), bouquet);
+  const key = cartLineKey(bouquet);
+  cart = addToCart(cart, {
+    productId: 'card',
+    variantId: 'card-v',
+    quantity: 1,
+    productName: 'Открытка',
+    inscription: true,
+    attachedToKey: key,
+  });
+
+  cart = replaceCartLine(cart, key, {
+    ...bouquet,
+    optionValueIds: ['v-wrap'],
+    decorShade: { valueId: 'v-wrap', shadeId: 'sh-florist' },
+    decorName: 'Упаковка',
+    shadeName: 'На выбор флориста',
+    shadeHex: null,
+    optionsTotalMinor: '900',
+  });
+
+  assert.equal(cart.items.length, 2);
+  const edited = cart.items.find((item) => item.productId === 'r1')!;
+  assert.equal(edited.quantity, 7);
+  assert.deepEqual(edited.decorShade, { valueId: 'v-wrap', shadeId: 'sh-florist' });
+  assert.equal(edited.shadeName, 'На выбор флориста');
+  // The postcard must not be orphaned by the new key.
+  assert.equal(cart.items.find((item) => item.productId === 'card')?.attachedToKey, cartLineKey(edited));
+  assert.equal(removeFromCart(cart, cartLineKey(edited)).items.length, 0);
+});
+
+test('decoration display fields survive storage round-trips and junk is dropped', () => {
+  const parsed = parseCart(
+    JSON.stringify({
+      version: 1,
+      items: [
+        {
+          productId: 'r1',
+          variantId: 'rv1',
+          quantity: 5,
+          productKind: 'STEM',
+          decorShade: { valueId: 'v-ribbon', shadeId: 'sh-cream' },
+          decorName: '  Упаковка  ',
+          shadeName: 'Кремовая',
+          shadeHex: '#D8C3A5',
+          decorTotalMinor: '900',
+        },
+        {
+          productId: 'r2',
+          variantId: 'rv2',
+          quantity: 5,
+          decorName: '<script>alert(1)</script>',
+          shadeHex: 'javascript:alert(1)',
+          decorTotalMinor: '-5',
+        },
+      ],
+    }),
+  );
+  assert.equal(parsed.items[0]?.decorName, 'Упаковка');
+  assert.equal(parsed.items[0]?.shadeHex, '#d8c3a5');
+  assert.equal(parsed.items[0]?.decorTotalMinor, '900');
+  // A hex that is not a colour is dropped, so it can never reach an inline style.
+  assert.equal(parsed.items[1]?.shadeHex, undefined);
+  assert.equal(parsed.items[1]?.decorTotalMinor, undefined);
+  assert.equal(parsed.items[1]?.decorName, '<script>alert(1)</script>');
 });
 
 test('quantity capped at 20', () => {

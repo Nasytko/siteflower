@@ -26,6 +26,20 @@ export type CartLine = {
   quantity: number;
   /** Selected ProductOptionValue ids (server-validated at checkout). */
   optionValueIds?: string[];
+  /**
+   * Shade of the chosen decoration. Ids only — the name/HEX/price are re-read server-side.
+   * Part of the line identity: the same roses in different shades stay separate compositions.
+   */
+  decorShade?: { valueId: string; shadeId: string };
+  /**
+   * Display cache of that decoration (§ 10 shows «упаковка · кремовая»). Only decorShade reaches
+   * the API; these strings are never priced and refresh whenever the line is rewritten.
+   */
+  decorName?: string;
+  shadeName?: string;
+  shadeHex?: string | null;
+  /** Cached decoration surcharge for the whole composition (§ 10 shows it apart from flowers). */
+  decorTotalMinor?: string;
   /** Display cache — STEM means qty = stems in one bouquet. */
   productKind?: ProductKind;
   /** Display cache only — never trust for checkout totals. */
@@ -54,20 +68,55 @@ export function emptyCart(): CartState {
   return { version: 1, items: [] };
 }
 
-/** Merge identity: same variant with different options or a different bouquet = separate lines. */
+/** Merge identity: same variant with different options/shade or a different bouquet = separate lines. */
 export function cartLineKey(line: {
   variantId: string;
   optionValueIds?: readonly string[];
+  decorShade?: { valueId: string; shadeId: string };
   attachedToKey?: string;
 }): string {
   const opts = [...(line.optionValueIds ?? [])].filter(Boolean).sort().join(',');
+  const shade = line.decorShade ? `#${line.decorShade.valueId}:${line.decorShade.shadeId}` : '';
   const parent = line.attachedToKey ? `@${line.attachedToKey}` : '';
-  return `${line.variantId}:${opts}${parent}`;
+  return `${line.variantId}:${opts}${shade}${parent}`;
+}
+
+function normalizeDecorShade(
+  value: { valueId?: unknown; shadeId?: unknown } | null | undefined,
+): { valueId: string; shadeId: string } | undefined {
+  if (
+    !value ||
+    typeof value.valueId !== 'string' ||
+    typeof value.shadeId !== 'string' ||
+    !value.valueId ||
+    !value.shadeId
+  ) {
+    return undefined;
+  }
+  return { valueId: value.valueId, shadeId: value.shadeId };
 }
 
 function normalizeOptionValueIds(ids: string[] | undefined): string[] | undefined {
   if (!ids || ids.length === 0) return undefined;
   return [...new Set(ids.filter(Boolean))];
+}
+
+/** localStorage is buyer-editable: the decoration labels are capped and never rendered raw. */
+function normalizeDecorText(value: unknown): string | undefined {
+  if (typeof value !== 'string') return undefined;
+  const trimmed = value.trim();
+  return trimmed ? trimmed.slice(0, 60) : undefined;
+}
+
+function normalizeShadeHex(value: unknown): string | null | undefined {
+  if (value === null) return null;
+  if (typeof value !== 'string' || !/^#[0-9a-fA-F]{6}$/.test(value)) return undefined;
+  return value.toLowerCase();
+}
+
+function normalizeMinorString(value: unknown): string | undefined {
+  if (typeof value !== 'string' || !/^\d+$/.test(value)) return undefined;
+  return value;
 }
 
 export function parseCart(raw: string | null): CartState {
@@ -92,6 +141,11 @@ export function parseCart(raw: string | null): CartState {
               ? item.optionValueIds.filter((id): id is string => typeof id === 'string')
               : undefined,
           ),
+          decorShade: normalizeDecorShade(item.decorShade),
+          decorName: normalizeDecorText(item.decorName),
+          shadeName: normalizeDecorText(item.shadeName),
+          shadeHex: normalizeShadeHex(item.shadeHex),
+          decorTotalMinor: normalizeMinorString(item.decorTotalMinor),
           cardMessage:
             typeof item.cardMessage === 'string' && item.cardMessage.trim()
               ? item.cardMessage.trim().slice(0, CARD_MESSAGE_MAX)
@@ -134,7 +188,8 @@ export function addToCart(state: CartState, line: CartLine): CartState {
   const max = maxLineQuantity(line.productKind);
   const qty = clampLineQuantity(line.productKind, line.quantity);
   const optionValueIds = normalizeOptionValueIds(line.optionValueIds);
-  const key = cartLineKey({ variantId: line.variantId, optionValueIds });
+  const decorShade = normalizeDecorShade(line.decorShade);
+  const key = cartLineKey({ variantId: line.variantId, optionValueIds, decorShade });
   const existing = state.items.find((i) => cartLineKey(i) === key);
   if (existing) {
     return {
@@ -145,6 +200,7 @@ export function addToCart(state: CartState, line: CartLine): CartState {
               ...i,
               ...line,
               optionValueIds,
+              decorShade,
               quantity: Math.min(max, i.quantity + qty),
             }
           : i,
@@ -153,7 +209,7 @@ export function addToCart(state: CartState, line: CartLine): CartState {
   }
   return {
     version: 1,
-    items: [...state.items, { ...line, optionValueIds, quantity: qty }],
+    items: [...state.items, { ...line, optionValueIds, decorShade, quantity: qty }],
   };
 }
 
@@ -184,6 +240,36 @@ export function removeFromCart(state: CartState, lineKey: string): CartState {
     items: state.items.filter(
       (i) => cartLineKey(i) !== lineKey && i.attachedToKey !== lineKey,
     ),
+  };
+}
+
+/**
+ * Rewrites one line in place (the cart decoration editor). Attached postcards follow the new
+ * key, otherwise editing a bouquet would silently orphan its card.
+ */
+export function replaceCartLine(state: CartState, lineKey: string, line: CartLine): CartState {
+  const existing = state.items.find((item) => cartLineKey(item) === lineKey);
+  if (!existing) return addToCart(state, line);
+  const optionValueIds = normalizeOptionValueIds(line.optionValueIds);
+  const decorShade = normalizeDecorShade(line.decorShade);
+  const merged: CartLine = {
+    ...existing,
+    ...line,
+    optionValueIds,
+    decorShade,
+    quantity: clampLineQuantity(
+      line.productKind ?? existing.productKind,
+      line.quantity || existing.quantity,
+    ),
+  };
+  const nextKey = cartLineKey(merged);
+  return {
+    version: 1,
+    items: state.items.map((item) => {
+      if (cartLineKey(item) === lineKey) return merged;
+      if (item.attachedToKey === lineKey) return { ...item, attachedToKey: nextKey };
+      return item;
+    }),
   };
 }
 

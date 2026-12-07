@@ -2,12 +2,16 @@
 
 import { useMemo, useState } from 'react';
 import {
+  FLORIST_CHOICE_SHADE_NAME,
   PACKAGING_ADDON_KIND_LABELS,
   PACKAGING_ADDON_KINDS,
+  isDecorationAddonKind,
+  normalizeShadeHex,
   type PackagingAddonDto,
   type PackagingAddonKind,
   type PackagingAddonPricingMode,
 } from '@bouquet-one/contracts';
+import { ImagePicker } from '@/components/admin/image-picker';
 import { AdminLabelWithTip } from '@/components/admin/admin-tip';
 import {
   adminDelete,
@@ -22,6 +26,11 @@ type Props = {
   initialItems: PackagingAddonDto[];
   canCreate: boolean;
   canUpdate: boolean;
+  /**
+   * «Оформление роз» sub-section (§ 12): the same dictionary, scoped to the two decoration
+   * types roses actually use. Nothing else changes — prices and shades stay one source.
+   */
+  decorationOnly?: boolean;
 };
 
 type TierDraft = {
@@ -32,12 +41,27 @@ type TierDraft = {
   surchargeMajor: string;
 };
 
+/** Mirrors the server cap in packaging-addons.service.ts so the form cannot outrun it. */
+const MAX_SHADES = 24;
+
+type ShadeDraft = {
+  key: string;
+  /** Existing row id; null for a shade that has never been saved. */
+  id: string | null;
+  name: string;
+  hex: string;
+  system: boolean;
+  active: boolean;
+};
+
 type Draft = {
   name: string;
   kind: PackagingAddonKind;
   pricingMode: PackagingAddonPricingMode;
   surchargeMajor: string;
   tiers: TierDraft[];
+  illustrationUrl: string | null;
+  shades: ShadeDraft[];
   erpSku: string;
   active: boolean;
 };
@@ -46,6 +70,20 @@ let tierKeySeq = 0;
 function nextTierKey() {
   tierKeySeq += 1;
   return `tier-${tierKeySeq}`;
+}
+
+let shadeKeySeq = 0;
+function nextShadeKey() {
+  shadeKeySeq += 1;
+  return `shade-${shadeKeySeq}`;
+}
+
+function floristShade(): ShadeDraft {
+  return { key: nextShadeKey(), id: null, name: FLORIST_CHOICE_SHADE_NAME, hex: '', system: true, active: true };
+}
+
+function emptyShade(): ShadeDraft {
+  return { key: nextShadeKey(), id: null, name: '', hex: '#d8c3a5', system: false, active: true };
 }
 
 function emptyTier(openEnded = false): TierDraft {
@@ -64,6 +102,8 @@ function emptyDraft(): Draft {
     pricingMode: 'FIXED',
     surchargeMajor: '0',
     tiers: [emptyTier(false), emptyTier(true)],
+    illustrationUrl: null,
+    shades: [floristShade()],
     erpSku: '',
     active: true,
   };
@@ -88,7 +128,12 @@ function pricingLabel(item: PackagingAddonDto): string {
     .join('; ');
 }
 
-export function PackagingAddonsManager({ initialItems, canCreate, canUpdate }: Props) {
+export function PackagingAddonsManager({
+  initialItems,
+  canCreate,
+  canUpdate,
+  decorationOnly = false,
+}: Props) {
   const [items, setItems] = useState(initialItems);
   const [draft, setDraft] = useState<Draft>(emptyDraft);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -102,6 +147,22 @@ export function PackagingAddonsManager({ initialItems, canCreate, canUpdate }: P
 
   const showTierEditor =
     draft.kind !== 'RIBBON' && draft.pricingMode === 'TIERED';
+
+  // Only rose-decoration kinds get a palette and an illustration (§ 12).
+  const showDecorationFields = isDecorationAddonKind(draft.kind);
+
+  const visibleItems = useMemo(
+    () => (decorationOnly ? items.filter((item) => isDecorationAddonKind(item.kind)) : items),
+    [items, decorationOnly],
+  );
+
+  const kindOptions = useMemo(
+    () =>
+      decorationOnly
+        ? PACKAGING_ADDON_KINDS.filter((kind) => isDecorationAddonKind(kind))
+        : PACKAGING_ADDON_KINDS,
+    [decorationOnly],
+  );
 
   function startEdit(item: PackagingAddonDto) {
     setEditingId(item.id);
@@ -119,6 +180,18 @@ export function PackagingAddonsManager({ initialItems, canCreate, canUpdate }: P
               surchargeMajor: minorToMajorInput(tier.surchargeMinor),
             }))
           : [emptyTier(false), emptyTier(true)],
+      illustrationUrl: item.illustrationUrl,
+      shades:
+        item.shades.length > 0
+          ? item.shades.map((shade) => ({
+              key: nextShadeKey(),
+              id: shade.id,
+              name: shade.name,
+              hex: shade.hex ?? '',
+              system: shade.system,
+              active: shade.active,
+            }))
+          : [floristShade()],
       erpSku: item.erpSku ?? '',
       active: item.active,
     });
@@ -131,6 +204,39 @@ export function PackagingAddonsManager({ initialItems, canCreate, canUpdate }: P
     setError(null);
   }
 
+  /** Shade rows for the API, or null when the palette as typed cannot be saved. */
+  function buildShadePayload() {
+    const rows = draft.shades
+      .map((shade) => ({ ...shade, name: shade.name.trim() }))
+      .filter((shade) => shade.name.length > 0);
+    if (rows.length > MAX_SHADES) {
+      setError(`Не больше ${MAX_SHADES} оттенков`);
+      return null;
+    }
+    const seen = new Set<string>();
+    for (const shade of rows) {
+      const key = shade.name.toLocaleLowerCase('ru-RU');
+      if (seen.has(key)) {
+        setError(`Оттенок «${shade.name}» указан дважды`);
+        return null;
+      }
+      seen.add(key);
+      if (!shade.system && !normalizeShadeHex(shade.hex)) {
+        setError(`Оттенок «${shade.name}»: нужен цвет в формате #rrggbb`);
+        return null;
+      }
+    }
+    return rows.map((shade, index) => ({
+      id: shade.id ?? undefined,
+      name: shade.name,
+      // The system shade is drawn as a colour wheel, so it never carries a hex.
+      hex: shade.system ? null : normalizeShadeHex(shade.hex),
+      system: shade.system,
+      active: shade.system ? true : shade.active,
+      sortOrder: shade.system ? -1 : index,
+    }));
+  }
+
   function buildPayload() {
     const name = draft.name.trim();
     if (!name) {
@@ -140,6 +246,12 @@ export function PackagingAddonsManager({ initialItems, canCreate, canUpdate }: P
     const erpSku = draft.erpSku.trim().toUpperCase().replace(/\s+/g, '');
     const pricingMode: PackagingAddonPricingMode =
       draft.kind === 'RIBBON' ? 'FIXED' : draft.pricingMode;
+
+    // Only decoration kinds carry a palette; for anything else the field is omitted so the
+    // server leaves stored shades untouched instead of deleting them.
+    const shades = isDecorationAddonKind(draft.kind) ? buildShadePayload() : undefined;
+    if (shades === null) return null;
+    const illustration = draft.illustrationUrl?.trim() || null;
 
     if (pricingMode === 'TIERED') {
       const tiers = [];
@@ -170,6 +282,8 @@ export function PackagingAddonsManager({ initialItems, canCreate, canUpdate }: P
         pricingMode,
         surchargeMinor: tiers[0]!.surchargeMinor,
         tiers,
+        illustrationUrl: illustration,
+        shades,
         erpSku: erpSku || null,
         active: draft.active,
       };
@@ -186,6 +300,8 @@ export function PackagingAddonsManager({ initialItems, canCreate, canUpdate }: P
       pricingMode: 'FIXED' as const,
       surchargeMinor,
       tiers: [] as Array<{ maxBaseMinor: string | null; surchargeMinor: string }>,
+      illustrationUrl: illustration,
+      shades,
       erpSku: erpSku || null,
       active: draft.active,
     };
@@ -278,7 +394,7 @@ export function PackagingAddonsManager({ initialItems, canCreate, canUpdate }: P
                   }));
                 }}
               >
-                {PACKAGING_ADDON_KINDS.map((kind) => (
+                {kindOptions.map((kind) => (
                   <option key={kind} value={kind}>
                     {PACKAGING_ADDON_KIND_LABELS[kind]}
                   </option>
@@ -421,6 +537,152 @@ export function PackagingAddonsManager({ initialItems, canCreate, canUpdate }: P
                 onChange={(event) => setDraft((prev) => ({ ...prev, erpSku: event.target.value }))}
               />
             </label>
+
+            {showDecorationFields ? (
+              <div className="sm:col-span-2 space-y-3 rounded-md border border-[var(--admin-border)] p-3">
+                <div className="space-y-1">
+                  <p className="text-sm font-medium">Оттенки оформления</p>
+                  <p className="admin-help">
+                    Покупатель выбирает оттенок, цена от этого не меняется.{' '}
+                    {draft.kind === 'RIBBON'
+                      ? '«На выбор флориста» остаётся доступным всегда — ленту нельзя оставить без варианта по умолчанию.'
+                      : '«На выбор флориста» остаётся доступным всегда. Упаковка уже включает ленту.'}
+                  </p>
+                </div>
+                <ul className="space-y-2">
+                  {draft.shades.map((shade, index) => (
+                    <li key={shade.key} className="grid items-end gap-2 sm:grid-cols-[1fr_auto_auto]">
+                      {shade.system ? (
+                        <div className="sf-pe-field">
+                          <span>Название</span>
+                          <p className="flex items-center gap-2 rounded-md border border-[var(--admin-border)] px-2 py-1.5 text-sm">
+                            {shade.name}
+                            <span className="rounded bg-[var(--admin-bg)] px-1.5 py-0.5 text-xs text-[var(--admin-muted)]">
+                              всегда доступен
+                            </span>
+                          </p>
+                        </div>
+                      ) : (
+                        <>
+                          <label className="sf-pe-field">
+                            <span>Название</span>
+                            <input
+                              className="sf-pe-input"
+                              value={shade.name}
+                              disabled={busy}
+                              maxLength={60}
+                              placeholder="Кремовая"
+                              onChange={(event) =>
+                                setDraft((prev) => ({
+                                  ...prev,
+                                  shades: prev.shades.map((row, i) =>
+                                    i === index ? { ...row, name: event.target.value } : row,
+                                  ),
+                                }))
+                              }
+                            />
+                          </label>
+                          <div className="sf-pe-field">
+                            <span>Цвет</span>
+                            <span className="flex items-center gap-2">
+                              <input
+                                type="color"
+                                aria-label={`Цвет оттенка ${index + 1}`}
+                                className="h-9 w-10 rounded border border-[var(--admin-border)] bg-white p-0.5"
+                                value={normalizeShadeHex(shade.hex) ?? '#d8c3a5'}
+                                disabled={busy}
+                                onChange={(event) =>
+                                  setDraft((prev) => ({
+                                    ...prev,
+                                    shades: prev.shades.map((row, i) =>
+                                      i === index ? { ...row, hex: event.target.value } : row,
+                                    ),
+                                  }))
+                                }
+                              />
+                              <input
+                                className="sf-pe-input w-24 font-mono"
+                                value={shade.hex}
+                                disabled={busy}
+                                spellCheck={false}
+                                placeholder="#d8c3a5"
+                                aria-label={`HEX оттенка ${index + 1}`}
+                                onChange={(event) =>
+                                  setDraft((prev) => ({
+                                    ...prev,
+                                    shades: prev.shades.map((row, i) =>
+                                      i === index ? { ...row, hex: event.target.value } : row,
+                                    ),
+                                  }))
+                                }
+                              />
+                            </span>
+                          </div>
+                        </>
+                      )}
+                      <div className="flex items-center gap-3">
+                        {!shade.system ? (
+                          <label className="flex items-center gap-2 whitespace-nowrap text-sm">
+                            <input
+                              type="checkbox"
+                              checked={shade.active}
+                              disabled={busy}
+                              onChange={(event) =>
+                                setDraft((prev) => ({
+                                  ...prev,
+                                  shades: prev.shades.map((row, i) =>
+                                    i === index ? { ...row, active: event.target.checked } : row,
+                                  ),
+                                }))
+                              }
+                            />
+                            в продаже
+                          </label>
+                        ) : null}
+                        {!shade.system ? (
+                          <button
+                            type="button"
+                            className="sf-pe-btn sf-pe-btn--quiet"
+                            disabled={busy}
+                            onClick={() =>
+                              setDraft((prev) => ({
+                                ...prev,
+                                shades: prev.shades.filter((_, i) => i !== index),
+                              }))
+                            }
+                          >
+                            Удалить
+                          </button>
+                        ) : null}
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+                <div className="admin-row-actions">
+                  <button
+                    type="button"
+                    className="sf-pe-btn sf-pe-btn--quiet"
+                    disabled={busy || draft.shades.length >= MAX_SHADES}
+                    onClick={() =>
+                      setDraft((prev) => ({ ...prev, shades: [...prev.shades, emptyShade()] }))
+                    }
+                  >
+                    Ещё оттенок
+                  </button>
+                </div>
+                <ImagePicker
+                  label="Иллюстрация (необязательно)"
+                  value={draft.illustrationUrl}
+                  disabled={busy}
+                  onChange={(url) => setDraft((prev) => ({ ...prev, illustrationUrl: url }))}
+                />
+                <p className="admin-help">
+                  Загрузите jpg/png/webp, чтобы показать свою картинку. Если оставить пусто, на
+                  витрине сработает встроенная иллюстрация {draft.kind === 'RIBBON' ? 'ленты' : 'упаковки'}.
+                </p>
+              </div>
+            ) : null}
+
             <label className="flex items-center gap-2 text-sm sm:col-span-2">
               <input
                 type="checkbox"
@@ -454,15 +716,19 @@ export function PackagingAddonsManager({ initialItems, canCreate, canUpdate }: P
 
       <section className="sf-pe-card">
         <div className="sf-pe-card__head">
-          <h2>Позиции справочника</h2>
-          <p className="sf-pe-card__lead">В карточке товара выбираете из этого списка.</p>
+          <h2>{decorationOnly ? 'Оформление роз' : 'Позиции справочника'}</h2>
+          <p className="sf-pe-card__lead">
+            {decorationOnly
+              ? 'Розы всегда идут с лентой; упаковка — вместо неё, лента уже включена в цену. Оттенки меняют только вид, не цену.'
+              : 'В карточке товара выбираете из этого списка.'}
+          </p>
         </div>
         <div className="sf-pe-card__body">
-          {items.length === 0 ? (
+          {visibleItems.length === 0 ? (
             <p className="text-sm text-[var(--admin-muted)]">Пока пусто. Добавьте ленту или упаковку.</p>
           ) : (
             <ul className="divide-y divide-[var(--admin-border)]">
-              {items.map((item) => (
+              {visibleItems.map((item) => (
                 <li
                   key={item.id}
                   className="flex flex-wrap items-center justify-between gap-3 py-3"
@@ -480,7 +746,22 @@ export function PackagingAddonsManager({ initialItems, canCreate, canUpdate }: P
                       {PACKAGING_ADDON_KIND_LABELS[item.kind]}
                       {item.pricingMode === 'TIERED' ? ' · шкала' : ''} · {pricingLabel(item)}
                       {item.erpSku ? ` · ${item.erpSku}` : ''}
+                      {item.illustrationUrl ? ' · своя иллюстрация' : ''}
                     </p>
+                    {item.shades.length > 0 ? (
+                      <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[var(--admin-muted)]">
+                        {item.shades.map((shade) => (
+                          <span key={shade.id} className="inline-flex items-center gap-1">
+                            <span
+                              className={`sf-pe-shade-swatch${shade.system ? ' sf-pe-shade-swatch--wheel' : ''}`}
+                              style={shade.hex ? { backgroundColor: shade.hex } : undefined}
+                            />
+                            {shade.system ? 'на выбор флориста' : shade.name}
+                            {!shade.active ? ' · скрыт' : ''}
+                          </span>
+                        ))}
+                      </p>
+                    ) : null}
                   </div>
                   {canUpdate ? (
                     <div className="admin-row-actions">

@@ -7,51 +7,45 @@ import {
 } from '@bouquet-one/contracts';
 import { addToCart, readCart, writeCart, type CartLine } from './cart';
 import { estimateOptionsTotalMinor, resolveOptionSurchargeMinor } from './product-options';
+import {
+  decorDisplayLabels,
+  decorShadeParam,
+  defaultShade,
+  quoteRoseDecor,
+  roseDecorOptions,
+  type RoseDecorChoice,
+  type RoseDecorKind,
+  type RoseDecorOption,
+} from './rose-decoration';
 
-/** Shelf-level decor choice; each product resolves it to its own option value. */
-export type DecorKind = 'ribbon' | 'wrap' | 'none';
-
-const RIBBON_RE = /лент/i;
-const WRAP_RE = /упаков|плен|плён|крафт|бумаг|фетр|корейск|сетк|wrap/i;
+/**
+ * Shelf-level decoration choice. There is deliberately no «Без оформления»: a rose composition
+ * always carries a ribbon (§ 2), so the shelf only ever offers the two real kinds.
+ */
+export type DecorKind = RoseDecorKind;
 
 export const DECOR_LABELS: Record<DecorKind, string> = {
   ribbon: 'Лента',
   wrap: 'Упаковка',
-  none: 'Без оформления',
 };
-
-function valueDecorKind(
-  group: ProductOptionGroupDto,
-  value: ProductOptionValueDto,
-): Exclude<DecorKind, 'none'> | null {
-  if (RIBBON_RE.test(value.name)) return 'ribbon';
-  if (WRAP_RE.test(value.name)) return 'wrap';
-  if (RIBBON_RE.test(group.name)) return 'ribbon';
-  if (WRAP_RE.test(group.name)) return 'wrap';
-  return null;
-}
 
 /** Decor chips worth showing: only kinds at least one product can actually deliver. */
 export function availableDecorKinds(products: ProductListItemDto[]): DecorKind[] {
   const found = new Set<DecorKind>();
   for (const product of products) {
-    for (const group of product.optionGroups ?? []) {
-      for (const value of group.values) {
-        if (!value.active) continue;
-        const kind = valueDecorKind(group, value);
-        if (kind) found.add(kind);
-      }
-    }
+    const options = roseDecorOptions(product.optionGroups ?? [], product.defaultVariant?.id);
+    if (options.ribbon) found.add('ribbon');
+    if (options.wrap) found.add('wrap');
   }
   const kinds: DecorKind[] = [];
   if (found.has('ribbon')) kinds.push('ribbon');
   if (found.has('wrap')) kinds.push('wrap');
-  kinds.push('none');
-  return kinds;
+  // A catalogue that has not been linked to the decoration directory yet still renders its shelf.
+  return kinds.length > 0 ? kinds : ['ribbon'];
 }
 
 export function defaultDecorKind(kinds: DecorKind[]): DecorKind {
-  return kinds.includes('ribbon') ? 'ribbon' : 'none';
+  return kinds.includes('ribbon') ? 'ribbon' : 'wrap';
 }
 
 export type QuickQuote = {
@@ -66,7 +60,11 @@ export type QuickQuote = {
   lineTotalMinor: bigint;
   /** Names of the add-ons included in the total. */
   decorNames: string[];
-  /** Shelf asked for decor this product does not offer. */
+  /** Decoration option the shelf priced — the dialog seeds its kind + default shade from it. */
+  decorOption: RoseDecorOption | null;
+  /** Decoration surcharge inside optionsTotalMinor, so the dialog can show the rest separately. */
+  decorMinor: bigint;
+  /** Shelf asked for a decoration this product does not offer. */
   decorMissing: boolean;
 };
 
@@ -90,11 +88,13 @@ function cheapestValue(
 /**
  * Display quote for one shelf card. Mirrors the PDP estimate; the server
  * re-prices at checkout, so this never becomes commercial truth.
+ *
+ * `decor` omitted → the product's own mandatory minimum (ribbon when offered).
  */
 export function quoteQuickBuy(
   product: ProductListItemDto,
   qty: number,
-  decor: DecorKind,
+  decor?: DecorKind,
 ): QuickQuote | null {
   const variant = product.defaultVariant;
   if (!variant) return null;
@@ -111,16 +111,15 @@ export function quoteQuickBuy(
   const flowersMinor = unitMinor * BigInt(safeQty);
   const selectedByGroup: Record<string, string[]> = {};
 
+  const byKind =
+    product.productKind === 'STEM' ? roseDecorOptions(groups, variant.id, flowersMinor) : {};
+  const decoration =
+    (decor ? byKind[decor] : undefined) ?? byKind.ribbon ?? byKind.wrap ?? null;
   let decorMissing = false;
-  if (decor !== 'none') {
-    const candidates = groups.flatMap((group) =>
-      group.values
-        .filter((value) => value.active && valueDecorKind(group, value) === decor)
-        .map((value) => ({ group, value })),
-    );
-    const pick = cheapestValue(candidates, variant.id, flowersMinor);
-    if (pick) selectedByGroup[pick.group.id] = [pick.value.id];
-    else decorMissing = true;
+  if (decoration) {
+    selectedByGroup[decoration.group.id] = [decoration.value.id];
+  } else if (product.productKind === 'STEM') {
+    decorMissing = true;
   }
 
   // Required groups must carry a value or checkout rejects the line.
@@ -156,6 +155,10 @@ export function quoteQuickBuy(
     optionsTotalMinor: BigInt(estimate.optionsTotalMinor),
     lineTotalMinor: BigInt(estimate.lineTotalMinor),
     decorNames,
+    decorOption: decoration,
+    decorMinor: decoration
+      ? resolveOptionSurchargeMinor(decoration.value, variant.id, flowersMinor)
+      : 0n,
     decorMissing,
   };
 }
@@ -182,19 +185,43 @@ export function productHref(product: ProductListItemDto, quote?: QuickQuote | nu
   return `${base}?${params.toString()}`;
 }
 
-export function addQuoteToCart(product: ProductListItemDto, quote: QuickQuote): CartLine {
+/**
+ * Persists a quoted rose line. `choice` carries the decoration value + shade so the same roses
+ * in two shades stay two compositions (§ 10) and the surcharge stays once per composition.
+ * Without a choice the shelf's own default decoration (already priced into the quote) is kept.
+ */
+export function addQuoteToCart(
+  product: ProductListItemDto,
+  quote: QuickQuote,
+  choice?: RoseDecorChoice | null,
+): CartLine {
+  const picked: RoseDecorChoice | null =
+    choice ?? (quote.decorOption ? { kind: quote.decorOption.kind, option: quote.decorOption, shade: defaultShade(quote.decorOption) } : null);
+  const otherOptionIds = quote.optionValueIds.filter(
+    (id) => id !== quote.decorOption?.value.id,
+  );
+  const optionValueIds = picked ? [...otherOptionIds, picked.option.value.id] : otherOptionIds;
+  const priced = quoteRoseDecor({
+    unitMinor: quote.unitMinor,
+    qty: quote.qty,
+    choice: picked,
+    variantId: quote.variantId,
+  });
   const line: CartLine = {
     productId: product.id,
     variantId: quote.variantId,
     quantity: quote.qty,
     productKind: product.productKind,
-    optionValueIds: quote.optionValueIds.length ? quote.optionValueIds : undefined,
+    optionValueIds: optionValueIds.length ? optionValueIds : undefined,
+    decorShade: decorShadeParam(picked) ?? undefined,
     productName: product.name?.trim() || 'Без названия',
     productSlug: product.slug,
     variantName: quote.variantName,
     unitPriceMinor: quote.unitMinor.toString(),
-    optionsTotalMinor: quote.optionsTotalMinor.toString(),
+    // Non-decoration options from the shelf quote stay charged; the decoration is re-priced here.
+    optionsTotalMinor: (priced.decorMinor + (quote.optionsTotalMinor - quote.decorMinor)).toString(),
     primaryImageUrl: product.primaryImageUrl,
+    ...decorDisplayLabels(picked, priced.decorMinor),
   };
   writeCart(addToCart(readCart(), line));
   return line;
@@ -219,4 +246,9 @@ export function maxQtyUnderBudget(
     else hi = mid - 1;
   }
   return lo;
+}
+
+/** The decoration value id of a quote, when the product offers one. */
+export function decorValueIdOf(quote: QuickQuote): string | null {
+  return quote.decorOption?.value.id ?? null;
 }

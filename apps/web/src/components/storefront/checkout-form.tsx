@@ -24,9 +24,11 @@ import {
   setLineCardMessage,
   writeCardDraft,
   writeCart,
+  type CartLine,
   type CartState,
 } from '@/lib/cart';
 import { isStemBouquetLine, stemCountLabel } from '@/lib/cart-labels';
+import { decorShadeKey } from '@/lib/rose-decoration';
 import {
   isFulfillmentSlotRejectionMessage,
   isSelectedSlotStale,
@@ -45,19 +47,42 @@ function buildConfirmedQuote(
   const totalMinor = (BigInt(subtotalMinor) + BigInt(deliveryFeeMinor)).toString();
   return {
     fulfillmentType,
-    items: validated.items.map((line) => ({
-      productId: line.productId,
-      variantId: line.variantId,
-      quantity: line.quantity,
-      optionValueIds: line.optionsSnapshot?.map((o) => o.valueId),
-      unitPriceMinor: line.unitPriceMinor,
-      optionsTotalMinor: line.optionsTotalMinor,
-      lineTotalMinor: line.lineTotalMinor,
-    })),
+    items: validated.items.map((line) => {
+      const shade = decorShadeFromSnapshot(line.optionsSnapshot ?? []);
+      return {
+        productId: line.productId,
+        variantId: line.variantId,
+        quantity: line.quantity,
+        optionValueIds: line.optionsSnapshot?.map((o) => o.valueId),
+        // The quote echo must carry the shade, or two shades of one composition collide here.
+        ...(shade ? { decorShade: shade } : {}),
+        unitPriceMinor: line.unitPriceMinor,
+        optionsTotalMinor: line.optionsTotalMinor,
+        lineTotalMinor: line.lineTotalMinor,
+      };
+    }),
     subtotalMinor,
     deliveryFeeMinor,
     totalMinor,
   };
+}
+
+function decorShadeFromSnapshot(
+  snapshot: Array<{ valueId: string; shadeId?: string | null }>,
+): { valueId: string; shadeId: string } | undefined {
+  const row = snapshot.find((option) => option.shadeId);
+  return row?.shadeId ? { valueId: row.valueId, shadeId: row.shadeId } : undefined;
+}
+
+/** Cart line → checkout payload. Ids only; the server re-reads names, shades and prices. */
+function toCheckoutItems(items: CartLine[]) {
+  return items.map((i) => ({
+    productId: i.productId,
+    variantId: i.variantId,
+    quantity: i.quantity,
+    ...(i.optionValueIds?.length ? { optionValueIds: i.optionValueIds } : {}),
+    ...(i.decorShade ? { decorShade: i.decorShade } : {}),
+  }));
 }
 
 const IDEMPOTENCY_STORAGE_KEY = 'bouquet-one:checkout-idempotency';
@@ -164,12 +189,7 @@ export function CheckoutForm() {
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({
           fulfillmentType: nextFulfillment,
-          items: nextCart.items.map((i) => ({
-            productId: i.productId,
-            variantId: i.variantId,
-            quantity: i.quantity,
-            ...(i.optionValueIds?.length ? { optionValueIds: i.optionValueIds } : {}),
-          })),
+          items: toCheckoutItems(nextCart.items),
           priorUnitPrices: nextCart.items
             .filter((i) => i.unitPriceMinor)
             .map((i) => ({
@@ -431,12 +451,7 @@ export function CheckoutForm() {
 
     const body: CreateOrderRequest = {
       idempotencyKey,
-      items: cart.items.map((i) => ({
-        productId: i.productId,
-        variantId: i.variantId,
-        quantity: i.quantity,
-        ...(i.optionValueIds?.length ? { optionValueIds: i.optionValueIds } : {}),
-      })),
+      items: toCheckoutItems(cart.items),
       fulfillmentType,
       purchaserName,
       purchaserPhone,
@@ -1011,27 +1026,26 @@ export function CheckoutForm() {
         <ul className="sf-checkout-lines">
           {(validated?.items ?? []).length > 0
             ? validated!.items.map((line) => {
+                const snapshot = line.optionsSnapshot ?? [];
                 const cartMatch = cart.items.find(
                   (c) =>
                     c.variantId === line.variantId &&
                     (c.optionValueIds ?? []).slice().sort().join(',') ===
-                      (line.optionsSnapshot ?? [])
-                        .map((o) => o.valueId)
-                        .sort()
-                        .join(','),
+                      snapshot.map((o) => o.valueId).sort().join(',') &&
+                    decorShadeKey(c.decorShade) === decorShadeKey(decorShadeFromSnapshot(snapshot)),
                 );
                 const stem = cartMatch ? isStemBouquetLine(cartMatch) : false;
                 return (
-                  <li
-                    key={`${line.variantId}:${(line.optionsSnapshot ?? []).map((o) => o.valueId).join(',')}`}
-                  >
+                  <li key={`${line.variantId}:${snapshot.map((o) => `${o.valueId}:${o.shadeId ?? ''}`).join(',')}`}>
                     <span className="sf-checkout-lines__name">
                       {line.productName}
                       {line.variantName ? ` · ${line.variantName}` : ''}
                     </span>
-                    {line.optionsSnapshot && line.optionsSnapshot.length > 0 ? (
+                    {snapshot.length > 0 ? (
                       <span className="sf-checkout-lines__meta">
-                        {line.optionsSnapshot.map((o) => o.valueName).join(', ')}
+                        {snapshot
+                          .map((o) => (o.shadeName ? `${o.valueName} · ${o.shadeName.toLowerCase()}` : o.valueName))
+                          .join(', ')}
                       </span>
                     ) : null}
                     <span className="sf-checkout-lines__meta">
@@ -1043,11 +1057,19 @@ export function CheckoutForm() {
                 );
               })
             : cart.items.map((line) => (
-                <li key={`${line.variantId}:${(line.optionValueIds ?? []).join(',')}`}>
+                <li
+                  key={`${line.variantId}:${(line.optionValueIds ?? []).join(',')}:${line.decorShade?.shadeId ?? ''}`}
+                >
                   <span className="sf-checkout-lines__name">
                     {line.productName ?? 'Букет'}
                     {line.variantName ? ` · ${line.variantName}` : ''}
                   </span>
+                  {line.decorName ? (
+                    <span className="sf-checkout-lines__meta">
+                      {line.decorName.toLowerCase()}
+                      {line.shadeName ? ` · ${line.shadeName.toLowerCase()}` : ''}
+                    </span>
+                  ) : null}
                   <span className="sf-checkout-lines__meta">
                     {isStemBouquetLine(line) ? stemCountLabel(line.quantity) : `× ${line.quantity}`}
                   </span>

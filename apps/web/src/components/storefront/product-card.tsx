@@ -67,7 +67,7 @@ export function ProductCard({
   function onAddToCart(event: MouseEvent) {
     event.preventDefault();
     event.stopPropagation();
-    const quote = quoteQuickBuy(product, 1, 'none');
+    const quote = quoteQuickBuy(product, 1);
     if (!quote) return;
     addQuoteToCart(product, quote);
     trackEvent('add_to_cart', {

@@ -486,7 +486,7 @@ export function OrdersManager({
                     <li key={item.id}>
                       {item.productName} ({item.variantName}) × {item.quantity}
                       {item.optionsSnapshot && item.optionsSnapshot.length > 0
-                        ? ` · ${item.optionsSnapshot.map((o) => o.valueName).join(', ')}`
+                        ? ` · ${item.optionsSnapshot.map((o) => (o.shadeName ? `${o.valueName} (${o.shadeName.toLowerCase()})` : o.valueName)).join(', ')}`
                         : ''}{' '}
                       — {formatPriceFromMinor(item.lineTotalMinor, item.currency)}
                     </li>

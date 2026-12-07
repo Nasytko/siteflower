@@ -3,6 +3,7 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
+import type { ProductOptionGroupDto } from '@bouquet-one/contracts';
 import { formatPriceFromMinor } from '@/lib/media';
 import { trackEvent } from '@/lib/analytics';
 import {
@@ -12,9 +13,11 @@ import {
   maxLineQuantity,
   minLineQuantity,
   removeFromCart,
+  replaceCartLine,
   setCartQuantity,
   syncCardDraftWithCart,
   writeCart,
+  type CartLine,
   type CartState,
 } from '@/lib/cart';
 import {
@@ -25,10 +28,88 @@ import {
   stemCountLabel,
   unitPriceSuffix,
 } from '@/lib/cart-labels';
+import {
+  decorChoiceFromLine,
+  decorDisplayLabels,
+  decorShadeParam,
+} from '@/lib/rose-decoration';
+import { resolveOptionSurchargeMinor } from '@/lib/product-options';
+import { useRoseDecoration } from './rose-decoration-dialog';
+
+/** Public product fields the cart needs to re-open the decoration picker. */
+type CartProductResponse = {
+  product?: { optionGroups?: ProductOptionGroupDto[] };
+};
 
 export function CartView() {
   const [cart, setCart] = useState<CartState>({ version: 1, items: [] });
   const [ready, setReady] = useState(false);
+  const [decorBusy, setDecorBusy] = useState<string | null>(null);
+  const [decorError, setDecorError] = useState<string | null>(null);
+  const { openDecoration } = useRoseDecoration();
+
+  /**
+   * § 10 — the cart edits the decoration with the same picker as the shelf. A line caches only
+   * ids, so the live palette is re-read from the catalogue before the dialog opens; prices are
+   * rebuilt from that catalogue too, never from what the old line remembered.
+   */
+  async function editDecoration(line: CartLine, key: string) {
+    if (!line.productSlug || decorBusy) return;
+    setDecorBusy(key);
+    setDecorError(null);
+    try {
+      const res = await fetch(`/api/v1/catalog/products/${encodeURIComponent(line.productSlug)}`, {
+        headers: { Accept: 'application/json' },
+      });
+      if (!res.ok) throw new Error('product');
+      const payload = (await res.json()) as CartProductResponse;
+      const groups = payload.product?.optionGroups ?? [];
+      const unitMinor = BigInt(line.unitPriceMinor ?? '0');
+      const baseLineMinor = unitMinor * BigInt(line.quantity);
+      const initial = decorChoiceFromLine(line, groups, baseLineMinor);
+      if (!initial) {
+        setDecorError('Оформление для этого букета подбирает флорист — напишите нам, чтобы изменить.');
+        return;
+      }
+      const staleId = line.decorShade?.valueId ?? initial.option.value.id;
+      const staleValue = groups
+        .flatMap((group) => group.values)
+        .find((row) => row.id === staleId);
+      const staleMinor = staleValue
+        ? resolveOptionSurchargeMinor(staleValue, line.variantId, baseLineMinor)
+        : 0n;
+      openDecoration({
+        productId: line.productId,
+        productName: line.productName ?? 'Букет',
+        imageUrl: line.primaryImageUrl,
+        variantId: line.variantId,
+        variantName: line.variantName,
+        qty: line.quantity,
+        unitMinor,
+        groups,
+        initial,
+        entry: 'cart',
+        ctaLabel: 'Сохранить оформление',
+        onConfirm: (choice, quote) => {
+          const others = (line.optionValueIds ?? []).filter((id) => id !== staleId);
+          const rest = BigInt(line.optionsTotalMinor ?? '0') - staleMinor;
+          update(
+            replaceCartLine(cart, key, {
+              ...line,
+              optionValueIds: [...others, choice.option.value.id],
+              decorShade: decorShadeParam(choice) ?? undefined,
+              optionsTotalMinor: (quote.decorMinor + (rest > 0n ? rest : 0n)).toString(),
+              ...decorDisplayLabels(choice, quote.decorMinor),
+            }),
+          );
+        },
+      });
+    } catch {
+      setDecorError('Не удалось загрузить оформление. Обновите корзину и попробуйте снова.');
+    } finally {
+      setDecorBusy(null);
+    }
+  }
 
   useEffect(() => {
     const sync = () => setCart(readCart());
@@ -80,6 +161,8 @@ export function CartView() {
           const lineTotal = unit * BigInt(line.quantity) + options;
           const stemLine = isStemBouquetLine(line);
           const subtitle = cartLineSubtitle(line);
+          const decorMinor = BigInt(line.decorTotalMinor ?? '0');
+          const extras = options > decorMinor ? options - decorMinor : 0n;
           const attached = cart.items.filter((item) => item.attachedToKey === key);
           return (
             <li key={key} className="sf-cart__item">
@@ -111,9 +194,53 @@ export function CartView() {
                     {!stemLine && line.variantName && subtitle !== line.variantName ? (
                       <p className="sf-cart__meta">{line.variantName}</p>
                     ) : null}
-                    {line.optionValueIds && line.optionValueIds.length > 0 && options > 0n ? (
+                    {line.decorName ? (
+                      <p className="sf-cart__decor">
+                        <span
+                          className={`sf-cart__decor-swatch${
+                            line.shadeHex ? '' : ' sf-cart__decor-swatch--wheel'
+                          }`}
+                          style={line.shadeHex ? { backgroundColor: line.shadeHex } : undefined}
+                          aria-hidden
+                        />
+                        <span>{line.decorName.toLowerCase()}</span>
+                        {line.shadeName ? (
+                          <span className="sf-cart__decor-shade">
+                            · {line.shadeName.toLowerCase()}
+                          </span>
+                        ) : null}
+                        <span className="sf-cart__decor-price">
+                          {line.decorTotalMinor && line.decorTotalMinor !== '0'
+                            ? `+${formatPriceFromMinor(line.decorTotalMinor)}`
+                            : 'включено'}
+                        </span>
+                        <button
+                          type="button"
+                          className="sf-cart__decor-edit"
+                          disabled={decorBusy === key}
+                          onClick={() => editDecoration(line, key)}
+                        >
+                          {decorBusy === key ? 'Загрузка…' : 'Изменить'}
+                        </button>
+                      </p>
+                    ) : stemLine ? (
+                      // A line saved before the decoration existed: the server already adds the
+                      // mandatory ribbon, the buyer can still pick another one here.
+                      <p className="sf-cart__decor sf-cart__decor--pending">
+                        <span>Лента · на выбор флориста</span>
+                        <button
+                          type="button"
+                          className="sf-cart__decor-edit"
+                          disabled={decorBusy === key}
+                          onClick={() => editDecoration(line, key)}
+                        >
+                          {decorBusy === key ? 'Загрузка…' : 'Выбрать оформление'}
+                        </button>
+                      </p>
+                    ) : null}
+                    {extras > 0n ? (
                       <p className="sf-cart__meta">
-                        +{formatPriceFromMinor(options.toString())} упаковка
+                        +{formatPriceFromMinor(extras.toString())} дополнения
                       </p>
                     ) : null}
                     {line.cardMessage ? (
@@ -143,6 +270,9 @@ export function CartView() {
                     })}
                     <p className="sf-cart__unit">
                       {formatPriceFromMinor(unit.toString())} {unitPriceSuffix(line.productKind)}
+                      {stemLine
+                        ? ` · цветы ${formatPriceFromMinor((unit * BigInt(line.quantity)).toString())}`
+                        : ''}
                     </p>
                   </div>
                   <p className="sf-cart__line-total">
@@ -203,6 +333,12 @@ export function CartView() {
           );
         })}
       </ul>
+
+      {decorError ? (
+        <p className="sf-cart__decor-error" role="alert">
+          {decorError}
+        </p>
+      ) : null}
 
       <aside className="sf-cart__summary">
         <p className="sf-cart__summary-label">Ваш заказ</p>
