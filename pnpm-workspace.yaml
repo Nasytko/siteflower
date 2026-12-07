@@ -7,6 +7,31 @@ injectWorkspacePackages: true
 syncInjectedDepsAfterScripts:
   - build
 
+# Security remediation (docs/security-audit.md, wave 1). Every override stays
+# inside the major its consumer was written against, so the resolver cannot
+# silently change an API contract:
+#   body-parser / qs / path-to-regexp  -> express 5 runtime (DoS advisories)
+#   multer                             -> NestJS 11 multipart adapter (4 advisories)
+#   cross-spawn / effect / fast-uri / js-yaml / lodash -> prisma CLI + ops tooling
+#                                  that ships in the API image (Dockerfile.api keeps
+#                                  node_modules/.bin/prisma)
+#   source-map-js                      -> Next build error mapping
+# Not overridden: file-type stays on 16.5.4 (v17+ is ESM-only, apps/api builds CJS and
+# `import FileType from 'file-type'` relies on the v16 default export); mysql2 and
+# deepmerge-ts need a major bump owned by prisma itself; lodash 4.18.x is the only
+# line with the template fix. Re-run `pnpm audit --prod` after each lockfile change.
+overrides:
+  "body-parser@>=2.0.0 <2.4.0": "^2.4.0"
+  "cross-spawn@>=7.0.0 <7.1.1": "^7.1.1"
+  "effect@>=3.0.0 <3.22.1": "^3.22.1"
+  "fast-uri@>=3.0.0 <3.1.9": "^3.1.9"
+  "js-yaml@>=4.0.0 <4.3.2": "^4.3.2"
+  "lodash@>=4.0.0 <4.18.0": "^4.18.1"
+  "multer@>=2.0.0 <2.5.0": "^2.5.0"
+  "path-to-regexp@>=8.0.0 <8.4.2": "^8.4.2"
+  "qs@>=6.13.0 <6.16.1": "^6.16.1"
+  "source-map-js@>=1.0.0 <1.2.2": "^1.2.2"
+
 onlyBuiltDependencies:
   - "@prisma/engines"
   - "@tailwindcss/oxide"
