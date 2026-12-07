@@ -8,9 +8,13 @@ import type {
   PackagingAddonKind,
   PackagingAddonPricingMode,
   PackagingAddonPriceTierDto,
+  PackagingAddonShadeDto,
 } from '@bouquet-one/contracts';
 import {
+  FLORIST_CHOICE_SHADE_NAME,
+  isDecorationAddonKind,
   normalizeErpSku,
+  normalizeShadeHex,
   PACKAGING_ADDON_KINDS,
   PACKAGING_ADDON_PRICING_MODES,
 } from '@bouquet-one/contracts';
@@ -29,11 +33,26 @@ import {
 
 const ADDON_INCLUDE = {
   priceTiers: { orderBy: { sortOrder: 'asc' as const } },
+  shades: { orderBy: { sortOrder: 'asc' as const } },
 } satisfies Prisma.PackagingAddonInclude;
+
+/** Palette cap keeps a bad admin payload from growing one decoration forever. */
+const MAX_SHADES = 24;
 
 export type PackagingAddonTierInput = {
   maxBaseMinor?: string | null;
   surchargeMinor: string;
+  sortOrder?: number;
+};
+
+export type PackagingAddonShadeInput = {
+  /** Existing row id, omit/null to create. Ids of rows that are dropped are deleted. */
+  id?: string | null;
+  name?: string | null;
+  /** '#rrggbb'; ignored (forced null) for the system shade. */
+  hex?: string | null;
+  system?: boolean;
+  active?: boolean;
   sortOrder?: number;
 };
 
@@ -43,10 +62,30 @@ export type PackagingAddonWriteInput = {
   pricingMode?: PackagingAddonPricingMode;
   surchargeMinor?: string;
   tiers?: PackagingAddonTierInput[];
+  illustrationUrl?: string | null;
+  shades?: PackagingAddonShadeInput[];
   erpSku?: string | null;
   active?: boolean;
   sortOrder?: number;
   expectedVersion?: number;
+};
+
+type ShadePlanRow = {
+  id: string | null;
+  name: string;
+  hex: string | null;
+  system: boolean;
+  active: boolean;
+  sortOrder: number;
+};
+
+type ShadeExisting = {
+  id: string;
+  name: string;
+  hex: string | null;
+  system: boolean;
+  active: boolean;
+  sortOrder: number;
 };
 
 @Injectable()
@@ -90,6 +129,7 @@ export class PackagingAddonsService {
     const kind = normalizeKind(input.kind);
     const pricingMode = normalizePricingMode(input.pricingMode, kind);
     const tiers = normalizeTiers(pricingMode, input.tiers);
+    const shades = planShades(kind, [], input.shades);
     const surchargeMinor =
       pricingMode === 'TIERED'
         ? tiers[0]
@@ -109,6 +149,7 @@ export class PackagingAddonsService {
             kind,
             pricingMode,
             surchargeMinor,
+            illustrationUrl: normalizeIllustrationUrl(input.illustrationUrl),
             erpSku,
             active: input.active ?? true,
             sortOrder: input.sortOrder ?? 0,
@@ -126,16 +167,23 @@ export class PackagingAddonsService {
           },
           include: ADDON_INCLUDE,
         });
+        await syncShades(tx, row.id, shades);
         await syncPackagingAddonErpSkuRegistry(tx, row.id, null, erpSku);
         await this.recordAudit(tx, actor, 'PACKAGING_ADDON_CREATED', row.id, {
           name,
           kind,
           pricingMode,
           erpSku,
+          shades: shades?.length ?? 0,
         });
-        return row;
+        // Re-read so the response carries the palette that was just written.
+        return (
+          (await tx.packagingAddon.findUnique({ where: { id: row.id }, include: ADDON_INCLUDE })) ??
+          row
+        );
       })
       .catch((err: unknown) => {
+        if (err instanceof ConflictException) throw err;
         if (isErpSkuUniqueViolation(err)) throw erpSkuConflict(erpSku);
         throw err;
       });
@@ -166,10 +214,13 @@ export class PackagingAddonsService {
         const name = (input.name ?? existing.name).trim();
         if (!name) throw new ConflictException('Укажите название');
         const kind = normalizeKind(input.kind ?? existing.kind);
+        const nextActive = input.active ?? existing.active;
+        await assertRibbonStaysOffered(tx, existing.id, existing.kind, kind, nextActive);
         const pricingMode = normalizePricingMode(
           input.pricingMode ?? existing.pricingMode,
           kind,
         );
+        const shades = planShades(kind, existing.shades, input.shades);
         const tiers =
           input.tiers !== undefined
             ? normalizeTiers(pricingMode, input.tiers)
@@ -201,8 +252,12 @@ export class PackagingAddonsService {
             kind,
             pricingMode,
             surchargeMinor,
+            illustrationUrl:
+              input.illustrationUrl === undefined
+                ? undefined
+                : normalizeIllustrationUrl(input.illustrationUrl),
             erpSku: nextErpSku,
-            active: input.active ?? existing.active,
+            active: nextActive,
             sortOrder: input.sortOrder ?? existing.sortOrder,
             version: { increment: 1 },
             priceTiers:
@@ -219,6 +274,7 @@ export class PackagingAddonsService {
           },
           include: ADDON_INCLUDE,
         });
+        await syncShades(tx, id, shades);
 
         await syncPackagingAddonErpSkuRegistry(
           tx,
@@ -242,8 +298,12 @@ export class PackagingAddonsService {
           kind,
           pricingMode,
           erpSku: nextErpSku,
+          shades: shades?.length ?? 'unchanged',
         });
-        return row;
+        if (!shades) return row;
+        return (
+          (await tx.packagingAddon.findUnique({ where: { id }, include: ADDON_INCLUDE })) ?? row
+        );
       })
       .catch((err: unknown) => {
         if (err instanceof ConflictException || err instanceof NotFoundException) throw err;
@@ -266,8 +326,7 @@ export class PackagingAddonsService {
         throw new ConflictException(
           'Позиция используется в товарах. Сначала уберите её из карточек или отметьте «Не показывать».',
         );
-      }
-      await syncPackagingAddonErpSkuRegistry(tx, id, existing.erpSku ?? null, null);
+      }      await syncPackagingAddonErpSkuRegistry(tx, id, existing.erpSku ?? null, null);
       await tx.packagingAddon.delete({ where: { id } });
       await this.recordAudit(tx, actor, 'PACKAGING_ADDON_DELETED', id, { name: existing.name });
     });
@@ -375,6 +434,7 @@ function toDto(row: {
   active: boolean;
   sortOrder: number;
   version: number;
+  illustrationUrl?: string | null;
   createdAt: Date;
   updatedAt: Date;
   priceTiers?: Array<{
@@ -383,6 +443,7 @@ function toDto(row: {
     surchargeMinor: bigint;
     sortOrder: number;
   }>;
+  shades?: ShadeExisting[];
 }): PackagingAddonDto {
   const tiers: PackagingAddonPriceTierDto[] = (row.priceTiers ?? []).map((tier) => ({
     id: tier.id,
@@ -401,9 +462,64 @@ function toDto(row: {
     active: row.active,
     sortOrder: row.sortOrder,
     version: row.version,
+    illustrationUrl: row.illustrationUrl ?? null,
+    shades: (row.shades ?? [])
+      .map(
+        (shade): PackagingAddonShadeDto => ({
+          id: shade.id,
+          name: shade.name,
+          hex: normalizeShadeHex(shade.hex),
+          system: shade.system,
+          active: shade.active,
+          sortOrder: shade.sortOrder,
+        }),
+      )
+      .sort((a, b) => (a.system !== b.system ? (a.system ? -1 : 1) : a.sortOrder - b.sortOrder)),
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
   };
+}
+
+/**
+ * Storefront illustration override. Raster only: the media upload gate refuses SVG, and the
+ * bundled fallbacks ship as static assets — an admin-supplied URL still has to be a path or an
+ * http(s) origin, never a `javascript:` payload.
+ */
+function normalizeIllustrationUrl(value: string | null | undefined): string | null {
+  if (value === undefined || value === null) return null;
+  const trimmed = value.trim();
+  if (!trimmed) return null;
+  if (trimmed.length > 1000) {
+    throw new ConflictException('Ссылка на иллюстрацию длиннее 1000 символов');
+  }
+  if (!/^\/[^/\\]/.test(trimmed) && !/^https?:\/\/\S+$/i.test(trimmed)) {
+    throw new ConflictException('Иллюстрация: путь должен начинаться с «/» или http(s)://');
+  }
+  return trimmed;
+}
+
+/**
+ * § 9 — the ribbon is the mandatory minimum for roses, so while roses still order it it can
+ * neither be switched off nor re-typed into packaging/other. Unlink it from the rose cards first.
+ */
+async function assertRibbonStaysOffered(
+  tx: Prisma.TransactionClient,
+  addonId: string,
+  currentKind: PackagingAddonKind,
+  nextKind: PackagingAddonKind,
+  nextActive: boolean,
+): Promise<void> {
+  if (currentKind !== 'RIBBON') return;
+  if (nextKind === 'RIBBON' && nextActive) return;
+  const usedByRoses = await tx.productOptionValue.count({
+    where: { addonId, group: { product: { productKind: 'STEM' } } },
+  });
+  if (usedByRoses === 0) return;
+  throw new ConflictException(
+    nextKind !== 'RIBBON'
+      ? 'Эта лента участвует в оформлении роз — перевести её в другой тип нельзя'
+      : 'Лента обязательна для роз — отключить её нельзя. Уберите её из карточек роз, если она больше не нужна',
+  );
 }
 
 function normalizeKind(kind: string | null | undefined): PackagingAddonKind {
@@ -424,11 +540,129 @@ function normalizePricingMode(
   return 'FIXED';
 }
 
+function floristChoiceShade(sortOrder: number): ShadePlanRow {
+  return {
+    id: null,
+    name: FLORIST_CHOICE_SHADE_NAME,
+    hex: null,
+    system: true,
+    active: true,
+    sortOrder,
+  };
+}
+
+function toPlanRow(shade: ShadeExisting): ShadePlanRow {
+  return {
+    id: shade.id,
+    name: shade.name,
+    hex: shade.hex,
+    system: shade.system,
+    active: shade.active,
+    sortOrder: shade.sortOrder,
+  };
+}
+
+/**
+ * Palette rules (§ 9): a decoration type always keeps the system «На выбор флориста» shade,
+ * which cannot be deactivated or deleted and never carries a hex; every other shade needs a
+ * valid `#rrggbb` (a bad one is refused instead of silently rendering a black swatch).
+ * Returns null when the palette must stay untouched (PATCH without `shades`).
+ */
+function planShades(
+  kind: PackagingAddonKind,
+  existing: ShadeExisting[] | undefined,
+  input: PackagingAddonShadeInput[] | undefined,
+): ShadePlanRow[] | null {
+  const decoration = isDecorationAddonKind(kind);
+  const current = existing ?? [];
+  if (!input) {
+    // A decoration that gained its palette after orders existed still needs the default.
+    if (!decoration || current.some((shade) => shade.system)) return null;
+    return [...current.map(toPlanRow), floristChoiceShade(current.length)];
+  }
+  if (input.length > MAX_SHADES) {
+    throw new ConflictException(`Не больше ${MAX_SHADES} оттенков`);
+  }
+  const knownIds = new Set(current.map((shade) => shade.id));
+  const rows: ShadePlanRow[] = [];
+  const seenNames = new Set<string>();
+  input.forEach((shade, index) => {
+    const name = (shade.name ?? '').trim();
+    if (!name) throw new ConflictException('Укажите название оттенка');
+    if (name.length > 60) throw new ConflictException('Название оттенка длиннее 60 символов');
+    const key = name.toLocaleLowerCase('ru-RU');
+    if (seenNames.has(key)) {
+      throw new ConflictException(`Оттенок «${name}» указан дважды`);
+    }
+    seenNames.add(key);
+    const system = shade.system === true;
+    if (system) {
+      rows.push({
+        id: shade.id && knownIds.has(shade.id) ? shade.id : null,
+        name,
+        hex: null,
+        system: true,
+        // The default is always offered — hiding it would break carts that rely on it.
+        active: true,
+        sortOrder: shade.sortOrder ?? index,
+      });
+      return;
+    }
+    const hex = normalizeShadeHex(shade.hex ?? null);
+    if (!hex) {
+      throw new ConflictException(`Оттенок «${name}»: нужен цвет в формате #rrggbb`);
+    }
+    rows.push({
+      id: shade.id && knownIds.has(shade.id) ? shade.id : null,
+      name,
+      hex,
+      system: false,
+      active: shade.active !== false,
+      sortOrder: shade.sortOrder ?? index,
+    });
+  });
+  const systemCount = rows.filter((row) => row.system).length;
+  if (systemCount > 1) {
+    throw new ConflictException('Оттенок «На выбор флориста» может быть только один');
+  }
+  if (decoration && systemCount === 0) {
+    // Negative order keeps «На выбор флориста» first in the admin list and on the storefront.
+    rows.unshift(floristChoiceShade(-1));
+  }
+  return rows;
+}
+
+/** Applies a palette plan: rows that vanish are deleted, ids are kept for stable storefront carts. */
+async function syncShades(
+  tx: Prisma.TransactionClient,
+  addonId: string,
+  plan: ShadePlanRow[] | null,
+): Promise<void> {
+  if (!plan) return;
+  const keepIds = plan.map((row) => row.id).filter((id): id is string => id !== null);
+  await tx.packagingAddonShade.deleteMany({
+    where: { addonId, ...(keepIds.length ? { id: { notIn: keepIds } } : {}) },
+  });
+  for (const [index, row] of plan.entries()) {
+    const data = {
+      name: row.name,
+      hex: row.hex,
+      system: row.system,
+      active: row.active,
+      sortOrder: row.sortOrder ?? index,
+    };
+    if (row.id) {
+      await tx.packagingAddonShade.update({ where: { id: row.id }, data });
+    } else {
+      await tx.packagingAddonShade.create({ data: { ...data, addonId } });
+    }
+  }
+}
+
 function normalizeTiers(
   pricingMode: PackagingAddonPricingMode,
   tiers: PackagingAddonTierInput[] | undefined,
-): PackagingAddonTierInput[] {
-  if (pricingMode !== 'TIERED') return [];
+): PackagingAddonTierInput[] {  if (pricingMode !== 'TIERED') return [];
   const cleaned = (tiers ?? [])
     .map((tier, index) => ({
       maxBaseMinor:

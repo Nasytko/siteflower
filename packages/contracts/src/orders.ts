@@ -234,6 +234,12 @@ export type CheckoutCartLineInput = {
   quantity: number;
   /** Selected ProductOptionValue ids (server-validated). */
   optionValueIds?: string[];
+  /**
+   * Shade picked for a decoration option value. Only the ids travel: the name/HEX are
+   * re-read from the server palette, so a browser cannot invent a colour or a price.
+   * An unknown or deactivated shade is OPTION_INVALID — never silently downgraded.
+   */
+  decorShade?: { valueId: string; shadeId: string };
 };
 
 export type CheckoutValidateIssueCode =
@@ -263,6 +269,11 @@ export type CheckoutOptionSnapshotDto = {
   chargeMode: 'PER_LINE' | 'PER_UNIT';
   /** ERP article for the option value at order time; null/omit on legacy. */
   erpSku?: string | null;
+  /** Decoration shade at order time; null/omit when the option has no palette or on legacy. */
+  shadeId?: string | null;
+  shadeName?: string | null;
+  /** '#rrggbb' at order time, or null for the florist-choice shade. */
+  shadeHex?: string | null;
 };
 
 export type CheckoutValidatedLineDto = {
@@ -320,6 +331,8 @@ export type OrderConfirmedQuoteLine = {
   variantId: string;
   quantity: number;
   optionValueIds?: string[];
+  /** Must echo the server-returned shade, else two shades of one variety collide here. */
+  decorShade?: { valueId: string; shadeId: string };
   /** Variant unit after promo, excluding options. */
   unitPriceMinor: string;
   optionsTotalMinor: string;

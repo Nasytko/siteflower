@@ -80,6 +80,10 @@ export type StorefrontOrderCreatedItemV1 = {
     surchargeMinor: string;
     chargeMode: 'PER_LINE' | 'PER_UNIT';
     erpSku?: string | null;
+    /** Decoration shade at order time; absent on legacy payloads and non-decoration options. */
+    shadeId?: string | null;
+    shadeName?: string | null;
+    shadeHex?: string | null;
   }>;
   /** Authoritative charged line total. */
   lineTotalMinor: string;

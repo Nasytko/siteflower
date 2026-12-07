@@ -30,8 +30,10 @@ import {
   type OrderTrackingDto,
   type PaymentMethod,
   type PaymentStatus,
+  type ProductKind,
   type TelegramNotifyStatus,
   isManagerTimeWindowId,
+  normalizeShadeHex,
 } from '@bouquet-one/contracts';
 import type { OrderEventType, Prisma } from '@bouquet-one/database';
 import { createHash, randomUUID } from 'node:crypto';
@@ -179,7 +181,9 @@ export class OrdersService {
 
   private optionsResolverFromLoaded(loaded: ProductWithRelations[]) {
     const valuesByProduct = new Map<string, OptionValueRow[]>();
+    const kindByProduct = new Map<string, ProductKind>();
     for (const product of loaded) {
+      kindByProduct.set(product.id, product.productKind);
       const rows: OptionValueRow[] = [];
       for (const group of product.optionGroups ?? []) {
         for (const value of group.values) {
@@ -201,6 +205,15 @@ export class OrdersService {
                 : [],
             chargeMode: value.chargeMode,
             active: value.active,
+            addonKind: value.addon?.kind ?? null,
+            shades: (value.addon?.shades ?? []).map((shade) => ({
+              id: shade.id,
+              name: shade.name,
+              hex: normalizeShadeHex(shade.hex),
+              system: shade.system,
+              active: shade.active,
+              sortOrder: shade.sortOrder,
+            })),
             group: {
               id: group.id,
               name: group.name,
@@ -222,6 +235,7 @@ export class OrdersService {
       variantId: string,
       optionValueIds: string[] | undefined,
       baseLineMinor: bigint,
+      ctx?: { productKind?: ProductKind; decorShade?: { valueId: string; shadeId: string } | null },
     ) =>
       resolvePricedOptions({
         productId,
@@ -229,6 +243,8 @@ export class OrdersService {
         optionValueIds,
         values: valuesByProduct.get(productId) ?? [],
         baseLineMinor,
+        productKind: ctx?.productKind ?? kindByProduct.get(productId),
+        decorShade: ctx?.decorShade ?? null,
       });
   }
 

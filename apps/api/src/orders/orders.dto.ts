@@ -26,6 +26,15 @@ import {
   TELEGRAM_NOTIFY_STATUSES,
 } from '@bouquet-one/contracts';
 
+/** Decoration shade: ids only — name, colour and price are re-read from the database. */
+export class DecorShadeDto {
+  @IsUUID()
+  valueId!: string;
+
+  @IsUUID()
+  shadeId!: string;
+}
+
 export class CartLineDto {
   @IsUUID()
   productId!: string;
@@ -44,6 +53,11 @@ export class CartLineDto {
   @ArrayMaxSize(20)
   @IsUUID('4', { each: true })
   optionValueIds?: string[];
+
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => DecorShadeDto)
+  decorShade?: DecorShadeDto;
 }
 
 export class PriorUnitPriceDto {
@@ -73,6 +87,11 @@ export class ConfirmedQuoteLineDto {
   @ArrayMaxSize(20)
   @IsUUID('4', { each: true })
   optionValueIds?: string[];
+
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => DecorShadeDto)
+  decorShade?: DecorShadeDto;
 
   @IsString()
   @Matches(/^\d+$/)

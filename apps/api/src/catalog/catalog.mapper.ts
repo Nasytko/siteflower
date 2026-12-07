@@ -18,8 +18,10 @@ import {
   type ProductFamilyMemberDto,
   type ProductListItemDto,
   type ProductMediaDto,
+  type PackagingAddonShadeDto,
   type ProductOptionGroupDto,
   type ProductOptionValueDto,
+  normalizeShadeHex,
   type ProductPromotionAdminDto,
   type ProductPublicDto,
   type SeoFieldsDto,
@@ -75,7 +77,10 @@ export const PRODUCT_INCLUDE = {
         include: {
           variantPrices: true,
           addon: {
-            include: { priceTiers: { orderBy: { sortOrder: 'asc' } } },
+            include: {
+              priceTiers: { orderBy: { sortOrder: 'asc' } },
+              shades: { orderBy: { sortOrder: 'asc' } },
+            },
           },
         },
       },
@@ -84,6 +89,25 @@ export const PRODUCT_INCLUDE = {
 } satisfies Prisma.ProductInclude;
 
 export type ProductWithRelations = Prisma.ProductGetPayload<{ include: typeof PRODUCT_INCLUDE }>;
+
+/** Shade palette projection. A malformed hex never reaches the browser as a style value. */
+function toShadeDto(shade: {
+  id: string;
+  name: string;
+  hex: string | null;
+  system: boolean;
+  active: boolean;
+  sortOrder: number;
+}): PackagingAddonShadeDto {
+  return {
+    id: shade.id,
+    name: shade.name,
+    hex: normalizeShadeHex(shade.hex),
+    system: shade.system,
+    active: shade.active,
+    sortOrder: shade.sortOrder,
+  };
+}
 
 function mapOptionValueDto(
   value: ProductWithRelations['optionGroups'][number]['values'][number],
@@ -113,6 +137,9 @@ function mapOptionValueDto(
     variantSurcharges: Object.fromEntries(
       value.variantPrices.map((row) => [row.variantId, row.surchargeMinor.toString()]),
     ),
+    addonKind: value.addon?.kind ?? null,
+    illustrationUrl: value.addon?.illustrationUrl ?? null,
+    shades: (value.addon?.shades ?? []).map(toShadeDto),
   };
 }
 
@@ -128,7 +155,12 @@ function toPublicOptionGroups(product: ProductWithRelations): ProductOptionGroup
       sortOrder: group.sortOrder,
       values: group.values
         .filter((value) => value.active)
-        .map((value) => ({ ...mapOptionValueDto(value), erpSku: null })),
+        .map((value) => {
+          const dto = { ...mapOptionValueDto(value), erpSku: null };
+          // A deactivated shade must vanish from new orders while old snapshots stay intact.
+          dto.shades = dto.shades.filter((shade) => shade.active || shade.system);
+          return dto;
+        }),
     }))
     .filter((group) => group.values.length > 0);
 }

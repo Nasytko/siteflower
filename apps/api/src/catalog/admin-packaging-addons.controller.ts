@@ -21,6 +21,7 @@ import {
   IsInt,
   IsOptional,
   IsString,
+  IsUUID,
   Matches,
   Max,
   MaxLength,
@@ -45,6 +46,41 @@ import { ExpectedVersionDto } from './products.dto';
 import { PackagingAddonsService } from './packaging-addons.service';
 
 const PRICE_MINOR_PATTERN = /^\d{1,15}$/;
+const SHADE_HEX_PATTERN = /^#[0-9a-fA-F]{6}$/;
+
+class PackagingAddonShadeApiDto {
+  @IsOptional()
+  @ValidateIf((_, value) => value !== null && value !== undefined)
+  @IsUUID()
+  id?: string | null;
+
+  @IsString()
+  @MinLength(1)
+  @MaxLength(60)
+  name!: string;
+
+  /** Required for a normal shade; the system shade ignores it (the service clears it). */
+  @IsOptional()
+  @ValidateIf((_, value) => value !== null && value !== undefined)
+  @IsString()
+  @Matches(SHADE_HEX_PATTERN, { message: 'hex must be #rrggbb' })
+  hex?: string | null;
+
+  @IsOptional()
+  @IsBoolean()
+  system?: boolean;
+
+  @IsOptional()
+  @IsBoolean()
+  active?: boolean;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(-1)
+  @Max(9999)
+  sortOrder?: number;
+}
 
 class PackagingAddonTierDto {
   @IsOptional()
@@ -90,6 +126,20 @@ class CreatePackagingAddonDto {
   @ValidateNested({ each: true })
   @Type(() => PackagingAddonTierDto)
   tiers?: PackagingAddonTierDto[];
+
+  /** Raster only (the media gate refuses SVG); null clears the override. */
+  @IsOptional()
+  @ValidateIf((_, value) => value !== null && value !== undefined)
+  @IsString()
+  @MaxLength(1000)
+  illustrationUrl?: string | null;
+
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(24)
+  @ValidateNested({ each: true })
+  @Type(() => PackagingAddonShadeApiDto)
+  shades?: PackagingAddonShadeApiDto[];
 
   @IsOptional()
   @ValidateIf((_, value) => value !== null && value !== undefined)
@@ -138,6 +188,20 @@ class UpdatePackagingAddonDto extends ExpectedVersionDto {
   @ValidateNested({ each: true })
   @Type(() => PackagingAddonTierDto)
   tiers?: PackagingAddonTierDto[];
+
+  @IsOptional()
+  @ValidateIf((_, value) => value !== null && value !== undefined)
+  @IsString()
+  @MaxLength(1000)
+  illustrationUrl?: string | null;
+
+  /** Omitted entirely → palette untouched; sent → replaced under the § 9 rules. */
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(24)
+  @ValidateNested({ each: true })
+  @Type(() => PackagingAddonShadeApiDto)
+  shades?: PackagingAddonShadeApiDto[];
 
   @IsOptional()
   @ValidateIf((_, value) => value !== null && value !== undefined)
@@ -193,6 +257,8 @@ export class AdminPackagingAddonsController {
         pricingMode: body.pricingMode,
         surchargeMinor: body.surchargeMinor,
         tiers: body.tiers,
+        illustrationUrl: body.illustrationUrl,
+        shades: body.shades,
         erpSku: body.erpSku === undefined ? undefined : normalizeErpSku(body.erpSku),
         active: body.active,
         sortOrder: body.sortOrder,
@@ -217,6 +283,8 @@ export class AdminPackagingAddonsController {
         pricingMode: body.pricingMode,
         surchargeMinor: body.surchargeMinor,
         tiers: body.tiers,
+        illustrationUrl: body.illustrationUrl,
+        shades: body.shades,
         erpSku: body.erpSku === undefined ? undefined : normalizeErpSku(body.erpSku),
         active: body.active,
         sortOrder: body.sortOrder,

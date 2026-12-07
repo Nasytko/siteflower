@@ -64,9 +64,15 @@ export type ValidatedCartLine = CheckoutValidatedLineDto & {
   promotionType: PromotionType | null;
 };
 
+function decorShadeKey(line: { decorShade?: { valueId: string; shadeId: string } | null }): string {
+  const shade = line.decorShade;
+  // Same roses with a different shade (or a different decoration) are different compositions.
+  return shade ? `${shade.valueId}#${shade.shadeId}` : '';
+}
+
 function lineMergeKey(line: CheckoutCartLineInput): string {
   const opts = [...(line.optionValueIds ?? [])].sort().join(',');
-  return `${line.productId}:${line.variantId}:${opts}`;
+  return `${line.productId}:${line.variantId}:${opts}:${decorShadeKey(line)}`;
 }
 
 export function validateCartLines(input: {
@@ -82,6 +88,8 @@ export function validateCartLines(input: {
     optionValueIds: string[] | undefined,
     /** Flower/stem line total after promo (unit × qty), before options. */
     baseLineMinor: bigint,
+    /** Decoration context: kind decides whether a decoration is mandatory. */
+    ctx?: { productKind?: ProductKind; decorShade?: { valueId: string; shadeId: string } | null },
   ) => { ok: true; selections: PricedOptionSelection[] } | { ok: false; message: string };
   priorUnitPrices?: Map<string, bigint>;
   now?: Date;
@@ -235,6 +243,7 @@ export function validateCartLines(input: {
         variant.id,
         line.optionValueIds,
         baseLineMinor,
+        { productKind: product.productKind, decorShade: line.decorShade ?? null },
       );
       if (!opt.ok) {
         issues.push({
@@ -297,13 +306,30 @@ export function validateCartLines(input: {
   };
 }
 
-function quoteLineKey(line: {
+function compositionKey(line: {
   productId: string;
   variantId: string;
   optionValueIds?: string[];
 }): string {
   const opts = [...(line.optionValueIds ?? [])].sort().join(',');
   return `${line.productId}:${line.variantId}:${opts}`;
+}
+
+function quoteLineKey(line: {
+  productId: string;
+  variantId: string;
+  optionValueIds?: string[];
+  decorShade?: { valueId: string; shadeId: string } | null;
+}): string {
+  return `${compositionKey(line)}:${decorShadeKey(line)}`;
+}
+
+/** Server-resolved shade of a priced line, taken from the snapshot the pricing produced. */
+function decorShadeFromSnapshot(
+  snapshot: Array<{ valueId: string; shadeId?: string | null }>,
+): { valueId: string; shadeId: string } | null {
+  const hit = snapshot.find((entry) => entry.shadeId);
+  return hit?.shadeId ? { valueId: hit.valueId, shadeId: hit.shadeId } : null;
 }
 
 /**
@@ -321,7 +347,7 @@ export function confirmedQuoteMatches(input: {
     unitPriceMinor: string;
     optionsTotalMinor: string;
     lineTotalMinor: string;
-    optionsSnapshot: Array<{ valueId: string }>;
+    optionsSnapshot: Array<{ valueId: string; shadeId?: string | null }>;
   }>;
   subtotalMinor: bigint;
   deliveryFeeMinor: bigint;
@@ -354,19 +380,35 @@ export function confirmedQuoteMatches(input: {
 
   if (input.pricedItems.length !== confirmed.items.length) return false;
 
-  const pricedByKey = new Map(
-    input.pricedItems.map((item) => [
-      quoteLineKey({
-        productId: item.productId,
-        variantId: item.variantId,
-        optionValueIds: item.optionsSnapshot.map((o) => o.valueId),
-      }),
-      item,
-    ]),
-  );
+  const pricedByKey = new Map<string, (typeof input.pricedItems)[number]>();
+  // A quote confirmed before a shade existed (legacy client, or the server backfilling
+  // «На выбор флориста») must still match. Only used when the exact shade key misses and the
+  // composition is unambiguous — never lets a wrong shade through silently.
+  const pricedByComposition = new Map<string, (typeof input.pricedItems)[number] | null>();
+  for (const item of input.pricedItems) {
+    const optionValueIds = item.optionsSnapshot.map((o) => o.valueId);
+    const key = quoteLineKey({
+      productId: item.productId,
+      variantId: item.variantId,
+      optionValueIds,
+      decorShade: decorShadeFromSnapshot(item.optionsSnapshot),
+    });
+    pricedByKey.set(key, item);
+    const composition = compositionKey({
+      productId: item.productId,
+      variantId: item.variantId,
+      optionValueIds,
+    });
+    pricedByComposition.set(
+      composition,
+      pricedByComposition.has(composition) ? null : item,
+    );
+  }
 
   for (const [key, cLine] of confirmedKeys) {
-    const priced = pricedByKey.get(key);
+    const priced =
+      pricedByKey.get(key) ??
+      (cLine.decorShade ? undefined : (pricedByComposition.get(compositionKey(cLine)) ?? undefined));
     if (!priced) return false;
     if (priced.quantity !== cLine.quantity) return false;
     if (priced.unitPriceMinor !== cLine.unitPriceMinor) return false;

@@ -713,6 +713,9 @@ model PackagingAddon {
   /// FIXED uses surchargeMinor; TIERED uses priceTiers from flower/stem line total.
   pricingMode    PackagingAddonPricingMode @default(FIXED) @map("pricing_mode")
   surchargeMinor BigInt                    @default(0) @map("surcharge_minor")
+  /// Picker illustration. Null → storefront falls back to its built-in SVG for this kind.
+  /// Raster only: the media gate (hasImageSignature) refuses SVG uploads.
+  illustrationUrl String?                  @map("illustration_url") @db.VarChar(1000)
   erpSku         String?                   @unique @map("erp_sku") @db.VarChar(64)
   active         Boolean                   @default(true)
   sortOrder      Int                       @default(0) @map("sort_order")
@@ -722,6 +725,7 @@ model PackagingAddon {
 
   optionValues ProductOptionValue[]
   priceTiers   PackagingAddonPriceTier[]
+  shades       PackagingAddonShade[]
 
   @@index([kind, sortOrder])
   @@index([active, sortOrder])
@@ -743,6 +747,32 @@ model PackagingAddonPriceTier {
 
   @@index([addonId, sortOrder])
   @@map("packaging_addon_price_tiers")
+}
+
+/// Admin-managed shade palette of a decoration type. Carries no price: choosing «Бежевая»
+/// over «Белая» must never change the money — the surcharge lives on PackagingAddon /
+/// ProductOptionValue only. Deliberately unrelated to the catalog Color dictionary
+/// (dropped 2026-11-27): this is an order attribute, not a product facet.
+model PackagingAddonShade {
+  id        String   @id @default(uuid()) @db.Uuid
+  addonId   String   @map("addon_id") @db.Uuid
+  name      String   @db.VarChar(60)
+  /// '#rrggbb'. Null only for the system shade, which the storefront draws as a
+  /// multi-segment pastel wheel («На выбор флориста»).
+  hex       String?  @db.Char(7)
+  /// System shade is always offered, cannot be deactivated or deleted, and has no hex.
+  system    Boolean  @default(false) @map("is_system")
+  active    Boolean  @default(true)
+  sortOrder Int      @default(0) @map("sort_order")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  addon PackagingAddon @relation(fields: [addonId], references: [id], onDelete: Cascade)
+
+  @@unique([addonId, name])
+  @@index([addonId, sortOrder])
+  @@index([addonId, active])
+  @@map("packaging_addon_shades")
 }
 
 /// Optional per-variant surcharge override for an option value.

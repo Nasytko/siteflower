@@ -1380,6 +1380,10 @@ export type PricedOptionSelection = {
   chargeMode: ProductOptionChargeMode;
   /** ERP stock article for packaging/ribbon when linked; null/omit when unset. */
   erpSku?: string | null;
+  /** Chosen decoration shade, snapshotted verbatim (§ 11: history must survive admin edits). */
+  shadeId?: string | null;
+  shadeName?: string | null;
+  shadeHex?: string | null;
 };
 
 /**
@@ -1411,6 +1415,9 @@ export function computeLinePriceMinor(input: {
     surchargeMinor: string;
     chargeMode: ProductOptionChargeMode;
     erpSku?: string | null;
+    shadeId?: string | null;
+    shadeName?: string | null;
+    shadeHex?: string | null;
   }>;
 } {
   const qty = input.quantity;
@@ -1429,6 +1436,9 @@ export function computeLinePriceMinor(input: {
     surchargeMinor: string;
     chargeMode: ProductOptionChargeMode;
     erpSku?: string | null;
+    shadeId?: string | null;
+    shadeName?: string | null;
+    shadeHex?: string | null;
   }> = [];
   for (const opt of input.options ?? []) {
     const surcharge = opt.surchargeMinor < 0n ? 0n : opt.surchargeMinor;
@@ -1442,6 +1452,9 @@ export function computeLinePriceMinor(input: {
       surchargeMinor: surcharge.toString(),
       chargeMode: opt.chargeMode,
       erpSku: opt.erpSku ?? null,
+      shadeId: opt.shadeId ?? null,
+      shadeName: opt.shadeName ?? null,
+      shadeHex: opt.shadeHex ?? null,
     });
   }
   const goodsTotal = input.baseUnitPriceMinor * BigInt(qty);
@@ -1753,6 +1766,41 @@ export const PACKAGING_ADDON_KIND_LABELS: Record<PackagingAddonKind, string> = {
   OTHER: 'Другое',
 };
 
+/**
+ * Kinds that make up the rose decoration picker. `OTHER` stays a generic add-on (vase, card)
+ * and is never part of the mutually exclusive Лента/Упаковка choice.
+ */
+export const DECORATION_ADDON_KINDS = ['RIBBON', 'PACKAGING'] as const;
+export type DecorationAddonKind = (typeof DECORATION_ADDON_KINDS)[number];
+
+export function isDecorationAddonKind(
+  value: string | null | undefined,
+): value is DecorationAddonKind {
+  return value === 'RIBBON' || value === 'PACKAGING';
+}
+
+/** Always-offered shade for buyers with no colour preference; never priced on its own. */
+export const FLORIST_CHOICE_SHADE_NAME = 'На выбор флориста';
+
+const SHADE_HEX_RE = /^#[0-9a-fA-F]{6}$/;
+
+/** '#rrggbb' or null. Anything else is dropped rather than rendered into a style attribute. */
+export function normalizeShadeHex(value: string | null | undefined): string | null {
+  const raw = typeof value === 'string' ? value.trim() : '';
+  return SHADE_HEX_RE.test(raw) ? raw.toLowerCase() : null;
+}
+
+/** One admin-managed colour of a decoration type. Carries no price by design. */
+export type PackagingAddonShadeDto = {
+  id: string;
+  name: string;
+  /** null only for the system shade (drawn as a multi-segment wheel). */
+  hex: string | null;
+  system: boolean;
+  active: boolean;
+  sortOrder: number;
+};
+
 export const PACKAGING_ADDON_PRICING_MODES = ['FIXED', 'TIERED'] as const;
 export type PackagingAddonPricingMode = (typeof PACKAGING_ADDON_PRICING_MODES)[number];
 
@@ -1773,6 +1821,9 @@ export type PackagingAddonDto = {
   /** Used when pricingMode is FIXED; ignored for live TIERED quotes. */
   surchargeMinor: string;
   tiers: PackagingAddonPriceTierDto[];
+  /** Picker illustration override; null → storefront built-in SVG for this kind. */
+  illustrationUrl: string | null;
+  shades: PackagingAddonShadeDto[];
   erpSku: string | null;
   active: boolean;
   sortOrder: number;
@@ -2057,6 +2108,15 @@ export type ProductOptionValueDto = {
   groupId: string;
   /** Shared packaging catalog item, when chosen from the directory. */
   addonId: string | null;
+  /**
+   * Kind of that directory item. The storefront groups Лента/Упаковка by this field instead of
+   * guessing from the name, so renaming an addon in admin cannot silently change the picker.
+   */
+  addonKind: PackagingAddonKind | null;
+  /** Decoration illustration override inherited from the addon. */
+  illustrationUrl: string | null;
+  /** Shade palette of the linked decoration; empty when none is configured. */
+  shades: PackagingAddonShadeDto[];
   name: string;
   /** ERP stock article for this option value (packaging/ribbon); null when unset or owned by addon. */
   erpSku: string | null;
