@@ -12,7 +12,10 @@ Full HostFly VPS runbook: [deployment-hostfly.md](./deployment-hostfly.md).
 - [ ] `REVALIDATE_SECRET` (≥16) in `/etc/shopbuket1/production.env` if on-demand revalidation is wanted (Compose defaults `REVALIDATE_URL` to `http://web:3000/api/revalidate` on api)
 - [ ] `DATABASE_URL` points at production Postgres; backups configured
 - [ ] `CORS_ORIGINS` exact storefront origin(s); no `*`
-- [ ] `TRUST_PROXY=true` only behind a trusted reverse proxy
+- [ ] `TRUST_PROXY=true` only behind a trusted reverse proxy — `validate_production_env` aborts the deploy without it (the API also logs an error on start)
+- [ ] `ALLOW_INSECURE_ADMIN_COOKIE` **never** set in production — it issues the admin cookie without `Secure`. The deploy aborts on it and the API ignores it behind a non-loopback `CORS_ORIGINS`; verify with `bash deploy/test/prod-env-gate.test.sh`
+- [ ] `CSP_REPORTS_LOG` intentional (default `true`: CSP violations are written to the web container log, one redacted JSON line per report POST)
+- [ ] Web container holds no stack secrets: `docker exec shopbuket1-web env | grep -cE 'POSTGRES_PASSWORD|S3_SECRET|BOT_TOKEN|HMAC_SECRET'` → `0`
 - [ ] `SWAGGER_ENABLED` unset or false
 - [ ] `ALLOW_DEV_CATALOG_SEED` never set
 - [ ] `ALLOW_INDEXING` intentional for the environment
@@ -31,8 +34,11 @@ Full HostFly VPS runbook: [deployment-hostfly.md](./deployment-hostfly.md).
 ## Runtime hardening
 
 - [ ] HTTPS termination + HSTS at the edge (`render_nginx_https` emits `Strict-Transport-Security: max-age=300` on :443 only; prefer patching the live `shopbuket1-domain` site after preview — do not require HSTS on retired `shop.nasytko.ru`)
-- [ ] Secure cookies for admin session (SameSite=Lax/Strict as configured)
-- [ ] Log redaction verified (no passwords, phones, tracking tokens, recovery keys)
+- [ ] Secure cookies for admin session (SameSite=Lax; `Secure` is mandatory in production — verify in Devtools, not curl)
+- [ ] CSP headers present on `/`, `/admin` and a 404: enforced non-script policy + `Content-Security-Policy-Report-Only` + `Permissions-Policy`
+- [ ] Report sink reachable **through Nginx**: `POST https://<domain>/csp-report` → `204` and one `csp_report` line in `docker logs shopbuket1-web` (an `/api/…` URI would be routed to the API container and 404)
+- [ ] Log redaction verified (no passwords, phones, tracking tokens, recovery keys, Telegram bot tokens)
+- [ ] Legacy CMS contact links (`t.me/…` without scheme) still render: `/api/v1/storefront/settings` returns 200, links point at `https://`
 - [ ] Tracking pages return noindex / no-store
 - [ ] Health endpoint cheap and non-revealing
 

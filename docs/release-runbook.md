@@ -142,6 +142,17 @@ Equivalent split form:
 ./healthcheck.sh --production
 ```
 
+Security smoke (see `docs/security-audit.md` § 18 for the full list):
+
+```bash
+curl -sI https://<domain>/ | grep -iE 'content-security-policy|permissions-policy'
+curl -s https://<domain>/api/v1/storefront/settings -o nul -w "%{http_code}\n"   # 200, not 400
+docker exec shopbuket1-web env | grep -cE 'POSTGRES_PASSWORD|S3_SECRET|BOT_TOKEN|HMAC_SECRET'   # 0
+docker logs shopbuket1-api --since 10m | grep -E 'TRUST_PROXY|ALLOW_INSECURE_ADMIN_COOKIE'      # must be empty
+```
+
+In the browser: Devtools → Application → Cookies → `bouquet_admin_session` → `Secure` ✔ `HttpOnly` ✔.
+
 ---
 
 ## 6. Application rollback (manual)
@@ -212,9 +223,138 @@ bash deploy/test/deploy-health.test.sh
 bash deploy/test/deploy-safe.test.sh
 bash deploy/test/nginx-provision.test.sh
 bash deploy/test/resolve-ref.test.sh
+bash deploy/test/prod-env-gate.test.sh   # fail-closed production env validation
 ```
 
+Workspace checks (use the pinned package manager — pnpm 9 in a shell PATH silently ignores
+`pnpm-workspace.yaml` `overrides` and rewrites nothing):
+
+```bash
+npx --yes pnpm@10.17.0 install --frozen-lockfile
+pnpm --filter @bouquet-one/api typecheck && pnpm --filter @bouquet-one/web typecheck
+pnpm --filter @bouquet-one/api test          # unit; integration needs an isolated TEST_DATABASE_URL
+npx --yes pnpm@10.17.0 audit --prod         # current baseline: 4 findings, see security-audit.md § 8
+```
+
+Integration specs are **never** pointed at the production database; they fail closed without
+`TEST_DATABASE_URL` (`test/safe-test-database.ts`).
+
+### 9.1 Isolated integration + E2E run
+
+The guard is fail-closed on four independent axes (`apps/api/test/safe-test-database.ts`): an explicit
+`TEST_DATABASE_ALLOW_INTEGRATION=1` is required, the host must be `localhost`/`127.0.0.1`/`::1`, the
+database name must match `*_(test|ci|audit|integration)` while `bouquet_one|postgres|template0|template1`
+are refused outright, and `current_database()` is read back and compared before any pool is opened.
+A production URL therefore cannot be reached by accident — it fails on host *and* on name.
+
+`packages/database/prisma.config.ts` loads the repo-root `.env` with plain `dotenv`, which does **not**
+override an existing `process.env`, so an exported URL wins. Proven here (no live DB needed): from
+`packages/database`, `npx prisma migrate status` with a bogus exported URL reports *that* URL:
+
+```
+Datasource "db": PostgreSQL database "bouquet_probe_nonexistent", schema "public" at "127.0.0.1:59999"
+Error: P1001: Can't reach database server at `127.0.0.1:59999`
+```
+
+Run the same check against the real isolated URL before migrating — Prisma prints the resolved host and
+database name, never the credentials:
+
+```bash
+cd packages/database && DATABASE_URL="$TEST_DATABASE_URL" npx prisma migrate status; cd ../..
+# expected: Datasource "db": PostgreSQL database "bouquet_audit_test", … at "localhost:5433"
+```
+
+```powershell
+cd packages/database; $env:DATABASE_URL = $env:TEST_DATABASE_URL; npx prisma migrate status; cd ../..
+# expected: Datasource "db": PostgreSQL database "bouquet_audit_test", … at "localhost:5433"
+```
+
+If that line names any other database, stop — the export did not take. (`pnpm --filter
+@bouquet-one/database exec prisma …` resolves the URL the same way but cannot find the `prisma`
+binary, so use the `cd` form above.)
+
+Linux / Git Bash:
+
+```bash
+docker compose -f deploy/docker-compose.yml up -d postgres
+docker compose -f deploy/docker-compose.yml exec -T postgres \
+  psql -U bouquet -d postgres -c 'CREATE DATABASE bouquet_audit_test;'
+
+export TEST_DATABASE_URL='postgresql://bouquet:bouquet_dev_password@localhost:5433/bouquet_audit_test'
+export TEST_DATABASE_ALLOW_INTEGRATION=1
+DATABASE_URL="$TEST_DATABASE_URL" pnpm db:migrate:deploy   # schema onto the isolated DB only
+
+pnpm --filter @bouquet-one/api test:unit
+pnpm --filter @bouquet-one/api test:integration
+pnpm --filter @bouquet-one/web test
+pnpm --filter @bouquet-one/contracts test
+```
+
+Windows PowerShell (same steps, no bash syntax mixed in):
+
+```powershell
+docker compose -f deploy/docker-compose.yml up -d postgres
+docker compose -f deploy/docker-compose.yml exec -T postgres `
+  psql -U bouquet -d postgres -c 'CREATE DATABASE bouquet_audit_test;'
+
+$env:TEST_DATABASE_URL = 'postgresql://bouquet:bouquet_dev_password@localhost:5433/bouquet_audit_test'
+$env:TEST_DATABASE_ALLOW_INTEGRATION = '1'
+$env:DATABASE_URL = $env:TEST_DATABASE_URL
+pnpm db:migrate:deploy
+
+pnpm --filter @bouquet-one/api test:unit
+pnpm --filter @bouquet-one/api test:integration
+pnpm --filter @bouquet-one/web test
+pnpm --filter @bouquet-one/contracts test
+```
+
+`pnpm --filter @bouquet-one/api test` runs unit **and** integration in one go, so without both variables
+it exits non-zero by design — call `test:unit` when there is no isolated database.
+
+E2E (Playwright starts api + web itself with `NODE_ENV=production`, `TRUST_PROXY=false`,
+loopback `CORS_ORIGINS` and `ALLOW_INSECURE_ADMIN_COOKIE=true` — the only place that flag is legitimate).
+Because that stack **writes** (orders, sessions, audit rows), `playwright.config.ts` refuses to start when
+an exported `DATABASE_URL` names a non-loopback host or a non-disposable database
+(`bouquet_one|postgres|template0|template1`) — hence the explicit export below. Unset `DATABASE_URL`
+still falls back to `.env`, so always export it for E2E:
+
+```bash
+npx playwright install chromium        # or PLAYWRIGHT_USE_SYSTEM_CHROME=true
+pnpm build                             # web must be a built standalone bundle
+export DATABASE_URL='postgresql://bouquet:bouquet_dev_password@localhost:5433/bouquet_one_dev'
+export ALLOW_DEV_CATALOG_SEED=true
+pnpm seed:dev-catalog                  # e2e/global-setup.ts requires /products/ameli AVAILABLE
+pnpm test:e2e
+RUN_VISUAL_QA=true pnpm test:e2e:visual   # screenshot matrix — run after storefront changes
+```
+
+```powershell
+npx playwright install chromium
+pnpm build
+$env:DATABASE_URL = 'postgresql://bouquet:bouquet_dev_password@localhost:5433/bouquet_one_dev'
+$env:ALLOW_DEV_CATALOG_SEED = 'true'
+pnpm seed:dev-catalog
+pnpm test:e2e
+$env:RUN_VISUAL_QA = 'true'; pnpm test:e2e:visual
+```
+
+Seed E2E into a throwaway database of its own: `global-setup.ts` fails loudly when the commerce fixture
+is missing, and catalog seeds are not idempotent with integration-suite truncation.
+
 Full server preflight cannot be claimed from Cursor (no production access).
+
+---
+
+## 10. Security incident notes
+
+| Situation | Action |
+|-----------|--------|
+| Suspected admin cookie theft | Reset the password through Admin → Users (or `deploy/ops/admin-reset-password-existing.cjs`): both revoke **all** live sessions transactionally and write `ADMIN_PASSWORD_RESET`. Then review `/api/v1/admin/audit` for that `sessionId` |
+| Suspected Telegram token exposure | Revoke the bot in @BotFather, issue a new `TELEGRAM_BOT_TOKEN`, restart api/worker. Notification chats contain customer names and addresses |
+| ERP secret exposure | Rotate `INTEGRATION_HMAC_SECRET` + `INTEGRATION_KEY_ID` on both sides; nonces are single-use, so old signatures stop replaying immediately |
+| CSP violations flooding the web log | The sink already caps body size (16 KiB streamed), report fields (5 per POST) and per-client volume (`CSP_REPORT_WINDOW_MAX`/min), and writes one JSON line per accepted POST. To stop logging entirely: `CSP_REPORTS_LOG=false` on the web service and restart — the sink still answers `204` and never echoes the report |
+| Need a quick local prod boot over http | `ALLOW_INSECURE_ADMIN_COOKIE=true` belongs to the Playwright harness only (`playwright.config.ts`, loopback `CORS_ORIGINS`). A production deploy aborts on it (`deploy/lib/common.sh`) and the API ignores it behind a non-loopback origin, logging that it was overridden |
+| Media upload rejected with `MEDIA_UNSUPPORTED` | Check the file really is JPEG/PNG/WebP/AVIF — `hasImageSignature()` rejects other containers before the parser runs (`docs/security-audit.md` § 8) |
 
 ---
 
