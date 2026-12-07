@@ -8,7 +8,6 @@ import { readCart } from '@/lib/cart';
 import { cartCompositionCount } from '@/lib/cart-labels';
 import {
   BagIcon,
-  CatalogIcon,
   ChatIcon,
   CloseIcon,
   InstagramIcon,
@@ -21,7 +20,7 @@ type Props = {
   contacts: SiteContacts;
 };
 
-/** Fixed right-side actions: catalog, contact channels, cart with live count. */
+/** Mobile-only dock: contact panel + cart. Desktop already has both in the header. */
 export function SiteFloatDock({ contacts }: Props) {
   const pathname = usePathname();
   const [cartCount, setCartCount] = useState(0);
@@ -43,7 +42,9 @@ export function SiteFloatDock({ contacts }: Props) {
       ? {
           key: 'phone' as const,
           href: contacts.telHref,
-          label: contacts.phone ? `Позвонить · ${contacts.phone}` : 'Позвонить',
+          label: contacts.phone
+            ? `\u041f\u043e\u0437\u0432\u043e\u043d\u0438\u0442\u044c \u00b7 ${contacts.phone}`
+            : '\u041f\u043e\u0437\u0432\u043e\u043d\u0438\u0442\u044c',
           icon: <PhoneIcon />,
           external: false,
         }
@@ -96,18 +97,11 @@ export function SiteFloatDock({ contacts }: Props) {
   }, [contactOpen]);
 
   return (
-    <div ref={rootRef} className="sf-dock" aria-label="Быстрые действия">
-      <Link
-        href="/catalog"
-        className="sf-dock__btn"
-        aria-label="Весь каталог"
-        title="Весь каталог"
-        onClick={() => trackEvent('catalog_link', { target: 'catalog', placement: 'float_dock' })}
-      >
-        <CatalogIcon />
-        <span className="sf-dock__label">Каталог</span>
-      </Link>
-
+    <div
+      ref={rootRef}
+      className="sf-dock"
+      aria-label={'\u0411\u044b\u0441\u0442\u0440\u044b\u0435 \u0434\u0435\u0439\u0441\u0442\u0432\u0438\u044f'}
+    >
       {channels.length > 0 ? (
         <div className="sf-dock__contact">
           {contactOpen ? (
@@ -119,9 +113,7 @@ export function SiteFloatDock({ contacts }: Props) {
                   className="sf-dock__channel"
                   data-tone={channel.key}
                   role="menuitem"
-                  {...(channel.external
-                    ? { target: '_blank', rel: 'noopener noreferrer' }
-                    : {})}
+                  {...(channel.external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
                   onClick={() => {
                     trackEvent('contact_click', {
                       channel: channel.key,
@@ -141,14 +133,14 @@ export function SiteFloatDock({ contacts }: Props) {
           <button
             type="button"
             className={`sf-dock__btn${contactOpen ? ' is-open' : ''}`}
-            aria-label="Связаться"
+            aria-label={'\u0421\u0432\u044f\u0437\u0430\u0442\u044c\u0441\u044f'}
             aria-expanded={contactOpen}
             aria-controls={contactOpen ? panelId : undefined}
-            title="Связаться"
+            title={'\u0421\u0432\u044f\u0437\u0430\u0442\u044c\u0441\u044f'}
             onClick={() => setContactOpen((open) => !open)}
           >
             {contactOpen ? <CloseIcon /> : <ChatIcon />}
-            <span className="sf-dock__label">Связаться</span>
+            <span className="sf-dock__label">{'\u0421\u0432\u044f\u0437\u0430\u0442\u044c\u0441\u044f'}</span>
           </button>
         </div>
       ) : null}
@@ -156,12 +148,16 @@ export function SiteFloatDock({ contacts }: Props) {
       <Link
         href="/cart"
         className="sf-dock__btn"
-        aria-label={cartCount > 0 ? `Корзина, позиций: ${cartCount}` : 'Корзина'}
-        title="Корзина"
+        aria-label={
+          cartCount > 0
+            ? `\u041a\u043e\u0440\u0437\u0438\u043d\u0430, \u0442\u043e\u0432\u0430\u0440\u043e\u0432: ${cartCount}`
+            : '\u041a\u043e\u0440\u0437\u0438\u043d\u0430'
+        }
+        title={'\u041a\u043e\u0440\u0437\u0438\u043d\u0430'}
         onClick={() => trackEvent('catalog_link', { target: 'cart', placement: 'float_dock' })}
       >
         <BagIcon />
-        <span className="sf-dock__label">Корзина</span>
+        <span className="sf-dock__label">{'\u041a\u043e\u0440\u0437\u0438\u043d\u0430'}</span>
         {cartCount > 0 ? (
           <span className="sf-dock__count" aria-hidden>
             {cartCount > 99 ? '99+' : cartCount}

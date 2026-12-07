@@ -3,6 +3,7 @@ import type { HomepageConfigDto, ProductListItemDto } from '@bouquet-one/contrac
 import {
   DEFAULT_HOMEPAGE_SEO_DESCRIPTION,
   DEFAULT_HOMEPAGE_SEO_TITLE,
+  formatPriceFromMinor,
   HOMEPAGE_BRAND_ALTERNATE_NAMES,
   MIN_STEM_LINE_QUANTITY,
   resolveHomepageSeo,
@@ -25,20 +26,27 @@ import { HomeShop } from '@/components/storefront/home-shop';
 import { TrackedLink } from '@/components/storefront/tracked-link';
 
 const PRODUCTS_ANCHOR = 'catalog-start';
+const ROSES_ANCHOR = 'home-roses';
+const BOUQUETS_ANCHOR = 'home-bouquets';
 const HERO_FALLBACK_IMAGE = '/home/hero-boutique.jpg';
-/** Over-fetch: the public listing has no kind/availability filter. */
 const LIST_PAGE_SIZE = 48;
 
-/**
- * Real CMS media uploads (`/media/…` or absolute URL) win.
- * Bundled placeholders under `/categories/` use the boutique hero.
- */
 function heroImageUrl(homepage: HomepageConfigDto): string {
   const uploaded = homepage.heroSlides?.find((slide) => slide.enabled && slide.imageUrl)?.imageUrl;
   if (!uploaded) return HERO_FALLBACK_IMAGE;
   if (uploaded.startsWith('/media/') || /^https?:\/\//i.test(uploaded)) return uploaded;
   if (uploaded === HERO_FALLBACK_IMAGE) return uploaded;
   return HERO_FALLBACK_IMAGE;
+}
+
+function roseFromLabel(products: ProductListItemDto[]): string | null {
+  const first = products[0]?.defaultVariant?.priceMinor;
+  if (!first) return null;
+  try {
+    return formatPriceFromMinor(first);
+  } catch {
+    return null;
+  }
 }
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -76,7 +84,7 @@ async function loadRoses(): Promise<ProductListItemDto[]> {
 
 async function loadBouquets(): Promise<ProductListItemDto[]> {
   return listProducts({ categorySlug: 'bouquets', sort: 'newest', pageSize: LIST_PAGE_SIZE })
-    .then((page) => pickHomeBouquets(page.items))
+    .then((page) => pickHomeBouquets(page.items, 12))
     .catch(() => [] as ProductListItemDto[]);
 }
 
@@ -91,8 +99,12 @@ export default async function StorefrontHomePage() {
   const seo = resolveHomepageSeo(homepage);
   const telHref = toTelHref(settings.phone);
   const telegramUrl = settings.telegramUrl?.trim() || null;
+  const rosePriceFrom = roseFromLabel(roses);
+  const heroTitle =
+    seo.h1?.trim() ||
+    `\u0426\u0432\u0435\u0442\u044b \u0438 \u0431\u0443\u043a\u0435\u0442\u044b \u0441 \u0434\u043e\u0441\u0442\u0430\u0432\u043a\u043e\u0439 \u0432 ${settings.city}`;
   const websiteLd = buildWebSiteJsonLd({
-    name: settings.brandName || 'BUKET №1',
+    name: settings.brandName || 'BUKET \u21161',
     alternateName: [...HOMEPAGE_BRAND_ALTERNATE_NAMES],
     url: getSiteUrl(),
   });
@@ -110,26 +122,29 @@ export default async function StorefrontHomePage() {
       />
 
       <HomeHero
-        h1={seo.h1}
+        h1={heroTitle}
         city={settings.city}
         imageUrl={heroImageUrl(homepage)}
-        productsAnchor={PRODUCTS_ANCHOR}
+        bouquetsAnchor={BOUQUETS_ANCHOR}
+        rosesAnchor={ROSES_ANCHOR}
         workingHours={settings.workingHours}
+        roseFromLabel={rosePriceFrom}
       />
 
       <HomePerks />
 
       <div id={PRODUCTS_ANCHOR} className="sf-anchor">
         {roses.length > 0 ? (
-          <section className="sf-home-section" aria-labelledby="home-roses">
+          <section className="sf-home-section" aria-labelledby={ROSES_ANCHOR}>
             <div className="sf-container-wide">
               <div className="sf-home-head2">
                 <div>
-                  <h2 id="home-roses" className="sf-home-h2">
-                    Розы
-                  </h2>
+                  <h2 id={ROSES_ANCHOR} className="sf-home-h2">{'\u0420\u043e\u0437\u044b'}</h2>
                   <p className="sf-home-sub">
-                    От {MIN_STEM_LINE_QUANTITY} штук · цена за ветку
+                    {'\u041e\u0442'} {MIN_STEM_LINE_QUANTITY} {'\u0448\u0442\u0443\u043a \u00b7 '}
+                    {rosePriceFrom
+                      ? `\u043e\u0442 ${rosePriceFrom} \u0437\u0430 \u0432\u0435\u0442\u043a\u0443`
+                      : '\u0446\u0435\u043d\u0430 \u0437\u0430 \u0432\u0435\u0442\u043a\u0443'}
                   </p>
                 </div>
                 <TrackedLink
@@ -137,7 +152,7 @@ export default async function StorefrontHomePage() {
                   className="sf-btn sf-btn--primary sf-btn--sm"
                   track={{ event: 'catalog_link', payload: { target: 'roses', placement: 'home' } }}
                 >
-                  Все розы
+                  {'\u0412\u0441\u0435 \u0440\u043e\u0437\u044b'}
                 </TrackedLink>
               </div>
               <HomeRoses products={roses} />
@@ -146,26 +161,28 @@ export default async function StorefrontHomePage() {
         ) : null}
 
         {bouquets.length > 0 ? (
-          <section className="sf-home-section" aria-labelledby="home-bouquets">
+          <section className="sf-home-section" aria-labelledby={BOUQUETS_ANCHOR}>
             <div className="sf-container-wide">
               <div className="sf-home-head2">
                 <div>
-                  <h2 id="home-bouquets" className="sf-home-h2">
-                    Букеты
+                  <h2 id={BOUQUETS_ANCHOR} className="sf-home-h2">
+                    {'\u0411\u0443\u043a\u0435\u0442\u044b'}
                   </h2>
-                  <p className="sf-home-sub">Готовые букеты на любой повод</p>
+                  <p className="sf-home-sub">
+                    {'\u0413\u043e\u0442\u043e\u0432\u044b\u0435 \u0431\u0443\u043a\u0435\u0442\u044b \u043f\u043e \u0431\u044e\u0434\u0436\u0435\u0442\u0443 \u0438 \u043d\u0430\u0441\u0442\u0440\u043e\u0435\u043d\u0438\u044e'}
+                  </p>
                 </div>
                 <TrackedLink
                   href="/catalog/bouquets"
                   className="sf-btn sf-btn--primary sf-btn--sm"
                   track={{ event: 'catalog_link', payload: { target: 'bouquets', placement: 'home' } }}
                 >
-                  Все букеты
+                  {'\u0412\u0441\u0435 \u0431\u0443\u043a\u0435\u0442\u044b'}
                 </TrackedLink>
               </div>
               <HomeBouquets
                 products={bouquets}
-                aside={<HomeFloristCard telegramUrl={telegramUrl} telHref={telHref} />}
+                florist={<HomeFloristCard telegramUrl={telegramUrl} telHref={telHref} />}
               />
             </div>
           </section>

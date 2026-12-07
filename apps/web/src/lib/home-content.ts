@@ -57,6 +57,11 @@ export const HOME_FAQ: ReadonlyArray<{ question: string; answer: string }> = [
     question: 'Можно увидеть букет до отправки?',
     answer: 'Да, по запросу пришлём фото собранного букета перед отправкой.',
   },
+  {
+    question: 'Можно ли заказать цветы другому человеку?',
+    answer:
+      'Да. При оформлении укажите, что букет для другого человека, и оставьте имя и телефон получателя. Если контактов нет, вручение согласуем с вами.',
+  },
 ];
 
 function isOrderable(product: ProductListItemDto): boolean {
