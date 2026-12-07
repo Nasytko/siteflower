@@ -85,13 +85,24 @@ services:
     depends_on:
       api:
         condition: service_healthy
-    env_file:
-      - ${SHOPBUKET1_ENV_FILE:?Set SHOPBUKET1_ENV_FILE to the absolute production env path}
+    # Least privilege: web deliberately has NO env_file. `next build` freezes the
+    # media origins and security headers, so the runtime process only needs the
+    # values below — never DATABASE_URL, POSTGRES_PASSWORD, S3 keys, Telegram, ERP
+    # or SESSION_HMAC_SECRET. A compromised storefront container must hold nothing
+    # that can forge an admin session or read orders.
     environment:
       NODE_ENV: production
       API_URL: http://api:3001
       PORT: '3000'
       HOSTNAME: 0.0.0.0
+      NEXT_PUBLIC_SITE_URL: ${NEXT_PUBLIC_SITE_URL}
+      ALLOW_INDEXING: ${ALLOW_INDEXING:-true}
+      # Shared with api for the server-to-server /api/revalidate call. Unset keeps
+      # revalidation a fail-soft no-op.
+      REVALIDATE_SECRET: ${REVALIDATE_SECRET:-}
+      # Optional: set false to stop /csp-report (not under /api/, which nginx sends
+      # to the API container) from writing CSP violations to stdout.
+      CSP_REPORTS_LOG: ${CSP_REPORTS_LOG:-true}
     ports:
       - '127.0.0.1:3000:3000'
     networks:

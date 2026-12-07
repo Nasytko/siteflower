@@ -144,6 +144,13 @@ validate_production_env() {
   [[ -n "${CORS_ORIGINS:-}" ]] || die "CORS_ORIGINS is required"
   [[ "${CORS_ORIGINS}" != *"*"* ]] || die "CORS_ORIGINS must not contain *"
   [[ "${TRUST_PROXY:-}" == "true" || "${TRUST_PROXY:-}" == "1" ]] || die "TRUST_PROXY must be true behind Nginx"
+  # ALLOW_INSECURE_ADMIN_COOKIE exists for the local Playwright harness (http on
+  # 127.0.0.1). On a real host it drops Secure from the admin session cookie, so
+  # the production path refuses it instead of only logging about it at boot.
+  case "$(printf '%s' "${ALLOW_INSECURE_ADMIN_COOKIE:-}" | tr '[:upper:]' '[:lower:]')" in
+    ''|false|0|no|off) ;;
+    *) die "ALLOW_INSECURE_ADMIN_COOKIE must be unset or false in production — the admin cookie would be issued without Secure" ;;
+  esac
   [[ -n "${SESSION_HMAC_SECRET:-}" ]] || die "SESSION_HMAC_SECRET is required"
   [[ "${#SESSION_HMAC_SECRET}" -ge 32 ]] || die "SESSION_HMAC_SECRET must be ≥32 chars"
   [[ "$SESSION_HMAC_SECRET" != *"dev-only"* && "$SESSION_HMAC_SECRET" != *"change-me"* ]] \
