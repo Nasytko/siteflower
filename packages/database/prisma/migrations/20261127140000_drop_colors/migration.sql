@@ -15,6 +15,12 @@ DROP INDEX IF EXISTS "flower_items_color_id_idx";
 ALTER TABLE "flower_items" DROP COLUMN IF EXISTS "color_id";
 
 -- 2. Dictionary table.
+ALTER TABLE "product_components"
+  DROP CONSTRAINT IF EXISTS "product_components_color_id_fkey";
+
+ALTER TABLE "product_components"
+  DROP COLUMN IF EXISTS "color_id";
+
 DROP TABLE IF EXISTS "colors";
 
 -- 3. Filter pool: drop 'color' definition and per-category configuration.
