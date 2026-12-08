@@ -30,7 +30,7 @@ This wraps `./scripts/release.sh production` (preflight → deploy). Lower-level
 | `/var/backups/shopbuket1` | `pg_dump -Fc` backups (outside releases) |
 | `/var/lib/shopbuket1` | Deploy lock + release metadata |
 | `/var/lib/shopbuket1/releases/` | Release JSON (pruned; current/previous protected) |
-| `/var/lib/shopbuket1/preflight/` | Preflight PASS/FAIL JSON reports |
+| `/var/lib/shopbuket1/preflight/` | Preflight PASS/FAIL JSON reports (pruned; `latest` + release revisions protected) |
 
 Compose project: **`shopbuket1`**. Never touch **`erpbuket1`**.
 
@@ -119,7 +119,7 @@ Non-interactive. Stages:
 7. Verify rehearsal (FK smoke + `erp_sku_registry` PK); drop temp DB
 8. On PASS: build images, second `pre-migrate` backup, **live** `prisma migrate deploy`
 9. Recreate api/web; startup + production healthchecks
-10. Write release metadata; prune old shopbuket1 images + old release JSON (never backups, `.env`, volumes, media)
+10. Write release metadata; cleanup pass (§8) — image tags + dangling labelled images, orphan/one-off containers, release JSON, preflight reports, temp dumps; restores the git checkout to its branch (never backups, `.env`, volumes, media)
 
 **Stop on FAIL** before live migrate. Production schema untouched until step 8.
 
@@ -203,15 +203,49 @@ Backup rotation: aged dumps beyond `BACKUP_RETENTION_DAYS` (default 14) are remo
 
 ---
 
-## 8. Cleanup policy
+## 8. Cleanup policy (a deploy must not leave garbage behind)
 
-Automatic cleanup removes only:
+Every successful deploy ends with `post_deploy_cleanup`. The same pass can be run without
+deploying anything:
 
-- Old `shopbuket1-api` / `shopbuket1-web` image tags (keep newest 5)
-- Old release metadata JSON beyond `SHOPBUKET1_RELEASE_METADATA_KEEP` (default 10), never current/previous pointers
-- Temporary preflight DBs and temp dump files
+```bash
+./deploy.sh cleanup                 # retention sweep now
+./deploy.sh cleanup --dry-run       # print what would be removed, remove nothing
+./deploy.sh cleanup --prune-cache   # additionally trim the BuildKit build cache
+```
 
-**Never** auto-delete: user uploads, media, persistent volumes, `.env`, backups (except aged rotation above), PostgreSQL data, `erpbuket1*`, or `docker system prune --volumes`.
+What is cleaned, and what is protected from cleaning:
+
+| Leftover | Rule | Never removed |
+|----------|------|---------------|
+| `shopbuket1-api` / `shopbuket1-web` tags | newest `SHOPBUKET1_IMAGE_TAGS_KEEP` (5) per repo | refs named by current/previous release JSON (rollback needs them) |
+| Dangling (untagged) build leftovers, mostly `:local` re-tags | removed only when labelled `com.siteflower.stack=shopbuket1` | any image without that label — including `erpbuket1*` |
+| Orphan compose containers (retired service, disabled worker) | `up -d --force-recreate --remove-orphans` at switch | containers of another compose project |
+| Exited one-off `compose run` containers | older than 1h and labelled project `shopbuket1` | running/restarting containers |
+| Release metadata JSON | newest `SHOPBUKET1_RELEASE_METADATA_KEEP` (10) | `current-release` / `previous-release` targets |
+| Preflight reports | newest `SHOPBUKET1_PREFLIGHT_REPORTS_KEEP` (20) | `preflight/latest` + revisions of current/previous releases |
+| `.json.superseded.<stamp>` markers | newest `SHOPBUKET1_PREFLIGHT_MARKERS_KEEP` (3) per report; orphans always removed | — |
+| Interrupted writes: `*.json.tmp`, `.tmp-*.dump` | older than 60 min / `SHOPBUKET1_TMP_DUMP_MAX_AGE_MINUTES` (180) | anything still in flight |
+| DB backups | `BACKUP_RETENTION_DAYS` (14) | the newest dump |
+| Container logs | capped by compose itself: `json-file` 20m × 5 (api/web), 10m × 5 (worker) | — |
+| Git checkout | restored to its original branch after a ref-pinned deploy | a dirty worktree is never moved |
+
+**Never** auto-deleted: volumes (no `docker volume prune`), media/uploads, `.env`, backups
+inside retention, PostgreSQL data, anything named `erpbuket1*`, and no
+`docker system prune --volumes` under any circumstances.
+
+Two things are **reported, not removed**, because silently doing them would cross a line:
+
+- **BuildKit build cache** — it is shared host-wide, so trimming it also slows the next
+  `erpbuket1` build. Its size is logged at every cleanup; removal needs `--prune-cache`
+  (bounded by `SHOPBUKET1_BUILD_CACHE_KEEP_BYTES`, default 2 GiB).
+- **Orphan rehearsal databases** (`shopbuket1_preflight_*`, only possible after SIGKILL in
+  the middle of preflight) — listed by `./deploy.sh cleanup`; dropping one stays a
+  deliberate operator command (§7 above).
+
+Retention defaults live in `deploy/lib/common.sh`; every helper deletes through
+`retention_rm`, so `--dry-run` cannot remove anything by accident.
+Regression tests: `bash deploy/test/deploy-cleanup.test.sh`.
 
 ---
 
@@ -220,10 +254,21 @@ Automatic cleanup removes only:
 ```bash
 bash deploy/test/release-preflight.test.sh
 bash deploy/test/deploy-health.test.sh
-bash deploy/test/deploy-safe.test.sh
+bash deploy/test/deploy-safe.test.sh         # dry-run stays read-only (state fingerprint)
+bash deploy/test/migrate-image.test.sh       # rollback safety + forbids prune/reset/db push/hard-reset
+bash deploy/test/cleanup-plan.test.sh
+bash deploy/test/deploy-cleanup.test.sh      # §8 retention, image/container leftovers, worktree restore
 bash deploy/test/nginx-provision.test.sh
 bash deploy/test/resolve-ref.test.sh
-bash deploy/test/prod-env-gate.test.sh   # fail-closed production env validation
+bash deploy/test/prod-env-gate.test.sh       # fail-closed production env validation
+bash deploy/test/admin-create-args.test.sh
+bash deploy/test/api-prod-cli.test.sh        # needs a local Docker daemon — fails without one
+```
+
+One-liner for the whole directory (all but `api-prod-cli` are Docker-free):
+
+```bash
+for t in deploy/test/*.test.sh; do bash "$t" >/dev/null 2>&1 && echo "OK   $t" || echo "FAIL $t"; done
 ```
 
 Workspace checks (use the pinned package manager — pnpm 9 in a shell PATH silently ignores

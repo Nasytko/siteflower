@@ -1,5 +1,23 @@
 #!/usr/bin/env bash
-# Shared helpers for shopbuket1 production ops scripts.
+# Общие хелперы эксплуатационных скриптов shopbuket1.
+# Файл только подключается (deploy.sh, backup.sh, scripts/release.sh, healthcheck.sh) —
+# сам он ничего не запускает.
+#
+# Что здесь живёт:
+#   * пути и identity продакшн-стека (compose-проект shopbuket1; сосед erpbuket1
+#     не трогается никогда);
+#   * log/die/require_cmd — весь служебный вывод строго в stderr, чтобы функции вида
+#     resolve_ref могли возвращать значение через stdout;
+#   * assert_shopbuket1_owned_name — отказ работать с чужими Docker-ресурсами;
+#   * acquire_lock — flock, исключающий два параллельных деплоя;
+#   * validate_production_env — fail-closed проверка секций /etc/shopbuket1/production.env
+#     ДО любого изменения на сервере;
+#   * write_release_metadata / prune_release_metadata / prune_preflight_reports /
+#     prune_stale_tmp_dumps — история релизов и ретенция служебных файлов;
+#   * git_worktree_remember / git_worktree_restore — возврат репозитория из detached HEAD,
+#     чтобы деплой не оставлял checkout «в подвешенном» состоянии.
+#
+# Автор проекта: Pavel Nasytko <paulnasytko@gmail.com>
 # shellcheck shell=bash
 
 set -euo pipefail
@@ -18,14 +36,39 @@ SHOPBUKET1_NGINX_ENABLED="${SHOPBUKET1_NGINX_ENABLED:-/etc/nginx/sites-enabled/s
 SHOPBUKET1_RELEASES_DIR="${SHOPBUKET1_RELEASES_DIR:-${SHOPBUKET1_STATE_DIR}/releases}"
 SHOPBUKET1_CURRENT_FILE="${SHOPBUKET1_CURRENT_FILE:-${SHOPBUKET1_STATE_DIR}/current-release}"
 SHOPBUKET1_PREVIOUS_FILE="${SHOPBUKET1_PREVIOUS_FILE:-${SHOPBUKET1_STATE_DIR}/previous-release}"
+SHOPBUKET1_PREFLIGHT_DIR="${SHOPBUKET1_PREFLIGHT_DIR:-${SHOPBUKET1_STATE_DIR}/preflight}"
+
+# Retention of ops state. Every knob means "how many to keep", never "how many to
+# delete": files referenced by current/previous/latest pointers are never removed.
+SHOPBUKET1_RELEASE_METADATA_KEEP="${SHOPBUKET1_RELEASE_METADATA_KEEP:-10}"
+SHOPBUKET1_PREFLIGHT_REPORTS_KEEP="${SHOPBUKET1_PREFLIGHT_REPORTS_KEEP:-20}"
+SHOPBUKET1_PREFLIGHT_MARKERS_KEEP="${SHOPBUKET1_PREFLIGHT_MARKERS_KEEP:-3}"
+SHOPBUKET1_TMP_DUMP_MAX_AGE_MINUTES="${SHOPBUKET1_TMP_DUMP_MAX_AGE_MINUTES:-180}"
 
 # Sibling ERP stack on the same VPS — never touch these resources.
 ERPBUKET1_PREFIX="${ERPBUKET1_PREFIX:-erpbuket1}"
+
+# Ownership marker baked into our images (deploy/Dockerfile.{api,web}). Dangling-image
+# cleanup selects on it, so erpbuket1 leftovers can never be matched.
+SHOPBUKET1_IMAGE_STACK_LABEL_KEY="com.siteflower.stack"
+SHOPBUKET1_IMAGE_STACK_LABEL="${SHOPBUKET1_IMAGE_STACK_LABEL_KEY}=shopbuket1"
 
 # Always log to stderr so messages survive command substitution (e.g. rev="$(resolve_ref)").
 log() { printf '%s %s\n' "$(date -u +'%Y-%m-%dT%H:%M:%SZ')" "$*" >&2; }
 die() { log "ERROR: $*"; exit 1; }
 require_cmd() { command -v "$1" >/dev/null 2>&1 || die "Required command not found: $1"; }
+
+# Every retention helper deletes through this seam, so `--dry-run` stays honest:
+# it reports what would be removed instead of removing it.
+retention_rm() {
+  local path="$1" what="${2:-file}"
+  if [[ "${SHOPBUKET1_DRY_RUN:-0}" == "1" ]]; then
+    log "DRY-RUN retention: would remove ${what} ${path}"
+    return 0
+  fi
+  log "Retention: removing ${what} ${path}"
+  rm -f "$path" || true
+}
 
 repo_root() {
   local here
@@ -83,6 +126,47 @@ validate_git_ref() {
   fi
   if [[ "$ref" == *".."* ]]; then
     die "Refused unsafe git ref: $ref"
+  fi
+}
+
+# --- worktree hygiene -----------------------------------------------------------
+# Deploy must not leave the server checkout in detached HEAD. The original position
+# is recorded before the first checkout and restored once the deploy is finished.
+# Restore never forces anything: a dirty worktree is reported and left alone.
+SHOPBUKET1_WORKTREE_ORIG_REF=""
+SHOPBUKET1_WORKTREE_DETACHED=0
+
+git_worktree_remember() {
+  local dir="$1"
+  [[ -n "${SHOPBUKET1_WORKTREE_ORIG_REF:-}" ]] && return 0
+  local ref
+  ref="$(git -C "$dir" symbolic-ref --quiet --short HEAD 2>/dev/null \
+    || git -C "$dir" rev-parse HEAD 2>/dev/null)" || return 0
+  [[ "$ref" =~ ^[A-Za-z0-9._/-]+$ ]] || return 0
+  SHOPBUKET1_WORKTREE_ORIG_REF="$ref"
+}
+
+git_worktree_restore() {
+  local dir="$1"
+  # Only undo a detach performed by this process — idempotent by design.
+  [[ "${SHOPBUKET1_WORKTREE_DETACHED:-0}" == "1" ]] || return 0
+  SHOPBUKET1_WORKTREE_DETACHED=0
+  local orig="${SHOPBUKET1_WORKTREE_ORIG_REF:-}"
+  [[ "$orig" =~ ^[A-Za-z0-9._/-]+$ ]] || return 0
+  if [[ -n "$(git -C "$dir" status --porcelain 2>/dev/null)" ]]; then
+    log "Worktree is dirty — leaving checkout on the deployed commit, refusing to discard local files"
+    return 0
+  fi
+  if git -C "$dir" rev-parse --verify --quiet "refs/heads/${orig}" >/dev/null; then
+    if git -C "$dir" checkout "$orig" >/dev/null 2>&1; then
+      log "Worktree restored to branch ${orig}"
+    else
+      log "WARN: could not restore branch ${orig} — checkout stays on the deployed commit"
+    fi
+  elif git -C "$dir" checkout --detach "$orig" >/dev/null 2>&1; then
+    log "Worktree restored to ${orig} (was detached before this deploy)"
+  else
+    log "WARN: could not restore ${orig} — checkout stays on the deployed commit"
   fi
 }
 
@@ -221,7 +305,8 @@ json_field() {
 prune_release_metadata() {
   local keep="${SHOPBUKET1_RELEASE_METADATA_KEEP:-10}"
   [[ "$keep" =~ ^[0-9]+$ ]] && [[ "$keep" -gt 0 ]] || keep=10
-  mkdir -p "$SHOPBUKET1_RELEASES_DIR"
+  # Nothing to prune yet — and pruning must never create state directories as a side effect.
+  [[ -d "$SHOPBUKET1_RELEASES_DIR" ]] || return 0
 
   local protect=()
   local p
@@ -249,9 +334,108 @@ prune_release_metadata() {
       log "Retention: keeping protected release metadata $path"
       continue
     fi
-    log "Retention: removing old release metadata $path"
-    rm -f "$path" || true
+    retention_rm "$path" "release metadata"
   done < <(ls -1t "${SHOPBUKET1_RELEASES_DIR}"/*.json 2>/dev/null || true)
+}
+
+# Preflight reports are keyed by revision, so a normal deploy only ever rewrites one
+# file. Repeated `release.sh preflight` runs accumulate ".json.superseded.<stamp>" audit
+# markers and — if interrupted — ".json.tmp" partials. Both are bounded here.
+# Protected: the preflight/latest pointer and any report whose revision is the current
+# or previous release (require_preflight_pass / release.sh status still need them).
+prune_preflight_reports() {
+  local dir="$SHOPBUKET1_PREFLIGHT_DIR"
+  [[ -d "$dir" ]] || return 0
+
+  local keep="${SHOPBUKET1_PREFLIGHT_REPORTS_KEEP:-20}"
+  [[ "$keep" =~ ^[0-9]+$ ]] && [[ "$keep" -gt 0 ]] || keep=20
+
+  local protect=()
+  local p meta rev path report protected
+  if [[ -f "${dir}/latest" ]]; then
+    protect+=("$(tr -d '\r\n' <"${dir}/latest")")
+  fi
+  for p in "$SHOPBUKET1_CURRENT_FILE" "$SHOPBUKET1_PREVIOUS_FILE"; do
+    if [[ -f "$p" ]]; then
+      meta="$(tr -d '\r\n' <"$p")"
+      if [[ -n "$meta" && -f "$meta" ]]; then
+        rev="$(json_field "$meta" revision)"
+        if [[ "$rev" =~ ^[0-9a-f]{40}$ ]]; then
+          protect+=("${dir}/${rev}.json")
+        fi
+      fi
+    fi
+  done
+
+  local i=0 skip
+  while IFS= read -r path; do
+    [[ -n "$path" && -f "$path" ]] || continue
+    i=$((i + 1))
+    if [[ "$i" -le "$keep" ]]; then
+      continue
+    fi
+    skip=0
+    for protected in "${protect[@]:-}"; do
+      if [[ -n "$protected" && "$path" == "$protected" ]]; then
+        skip=1
+        break
+      fi
+    done
+    if [[ "$skip" -eq 1 ]]; then
+      log "Retention: keeping protected preflight report $path"
+      continue
+    fi
+    retention_rm "$path" "preflight report"
+  done < <(ls -1t "${dir}"/*.json 2>/dev/null || true)
+
+  # Markers whose base report is gone are pure leftovers.
+  for path in "${dir}"/*.json.superseded.*; do
+    [[ -f "$path" ]] || continue
+    report="${path%%.superseded.*}"
+    if [[ ! -f "$report" ]]; then
+      retention_rm "$path" "orphaned preflight marker"
+    fi
+  done
+
+  # Newest M markers per surviving report.
+  local marker_keep="${SHOPBUKET1_PREFLIGHT_MARKERS_KEEP:-3}"
+  [[ "$marker_keep" =~ ^[0-9]+$ ]] && [[ "$marker_keep" -gt 0 ]] || marker_keep=3
+  for report in "${dir}"/*.json; do
+    [[ -f "$report" ]] || continue
+    i=0
+    while IFS= read -r path; do
+      [[ -n "$path" && -f "$path" ]] || continue
+      i=$((i + 1))
+      if [[ "$i" -le "$marker_keep" ]]; then
+        continue
+      fi
+      retention_rm "$path" "old preflight marker"
+    done < <(ls -1t "${report}.superseded."* 2>/dev/null || true)
+  done
+
+  # Age-gated: a rewrite in flight must never be deleted.
+  while IFS= read -r path; do
+    [[ -n "$path" && -f "$path" ]] || continue
+    retention_rm "$path" "interrupted preflight write"
+  done < <(find "$dir" -maxdepth 1 -type f -name '*.json.tmp' -mmin '+60' 2>/dev/null || true)
+}
+
+# backup.sh writes .tmp-<stamp>-<label>.dump and renames it only after the dump is
+# validated. An interrupt (or a power cut) leaves the partial file behind; the age gate
+# keeps a dump that another operator is producing right now.
+prune_stale_tmp_dumps() {
+  local dir="$SHOPBUKET1_BACKUP_DIR"
+  [[ -d "$dir" ]] || return 0
+  local mins="${SHOPBUKET1_TMP_DUMP_MAX_AGE_MINUTES:-180}"
+  [[ "$mins" =~ ^[0-9]+$ ]] && [[ "$mins" -gt 0 ]] || mins=180
+  local path
+  while IFS= read -r path; do
+    [[ -n "$path" && -f "$path" ]] || continue
+    log "Retention: removing partial dump from an interrupted backup: $path"
+    rm -f "$path" || true
+  done < <(
+    find "$dir" -maxdepth 1 -type f -name '.tmp-*.dump' -mmin "+${mins}" 2>/dev/null || true
+  )
 }
 
 list_release_metadata() {

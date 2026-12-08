@@ -6,6 +6,11 @@ Modular monolith: public storefront + admin CMS + commerce API. Orders are accep
 
 > Current status: **commerce live** (catalog, cart, checkout, tracking, admin) plus Belarus legal pages and **SiteFlower→ERP outbox foundation** (worker + simulator). Online payments and NewERP itself remain out of scope.
 
+**Автор проекта и maintainer:** Pavel Nasytko <paulnasytko@gmail.com> — архитектура,
+витрина, админка, коммерческий API и все эксплуатационные скрипты (`deploy.sh`,
+`scripts/release.sh`, `backup.sh`, `rollback.sh`, `healthcheck.sh`, `install.sh`,
+`provision-nginx.sh`).
+
 ## Architecture (high level)
 
 ```
@@ -100,6 +105,7 @@ HostFly / Ubuntu production packaging (Nginx + Compose project `shopbuket1` + S3
 - First install: `sudo ./install.sh`
 - Nginx/TLS (after DNS + real domain): `sudo ./provision-nginx.sh`
 - Deploy: `./deploy.sh`
+- Cleanup only (без деплоя): `./deploy.sh cleanup [--dry-run]`
 - Rollback: `./rollback.sh`
 - Backup: `./backup.sh`
 - Health: `./healthcheck.sh`

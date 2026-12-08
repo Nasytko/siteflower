@@ -45,6 +45,12 @@ RUN pnpm --filter @bouquet-one/contracts build \
   && pnpm --filter @bouquet-one/web build
 
 FROM node:${NODE_VERSION}-bookworm-slim AS runtime
+# Провенанс: из какого коммита собран образ и какому стеку он принадлежит.
+# deploy.sh чистит висячие (dangling) образы только по метке com.siteflower.stack,
+# поэтому соседние сборки (erpbuket1) под очистку попасть не могут.
+ARG SITEFLOWER_GIT_SHA=unknown
+LABEL org.opencontainers.image.revision="${SITEFLOWER_GIT_SHA}" \
+      com.siteflower.stack="shopbuket1"
 ENV NODE_ENV=production \
     NEXT_TELEMETRY_DISABLED=1 \
     PORT=3000 \

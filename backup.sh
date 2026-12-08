@@ -1,14 +1,30 @@
 #!/usr/bin/env bash
-# shopbuket1 — PostgreSQL backup (custom format). Never touches S3 media or erpbuket1.
-# Usage:
-#   ./backup.sh
-#   ./backup.sh pre-migrate
+# shopbuket1 — резервная копия PostgreSQL (pg_dump -Fc, custom format).
 #
-# Structural validation only: size + pg_restore -l (TOC listing).
-# TOC success is NOT proof the dump can be restored — use:
+# Автор проекта: Pavel Nasytko <paulnasytko@gmail.com>
+#
+# Что делает:
+#   1. читает ${SHOPBUKET1_ENV_FILE} и запускает pg_dump -Fc внутри контейнера
+#      shopbuket1-postgres — пароль остаётся в env-файле и не попадает в argv или лог;
+#   2. пишет временный файл .tmp-<stamp>-<label>.dump и переименовывает его в
+#      shopbuket1-<stamp>-<label>.dump только после успешной проверки: оборванный дамп
+#      никогда не выглядит готовым;
+#   3. проверяет размер и структуру архива (pg_restore -l, минимум 5 записей TOC);
+#   4. выдаёт права 600 и хранит всё в /var/backups/shopbuket1 (вне директории релизов);
+#   5. чистит мусор: удаляет дампы старше BACKUP_RETENTION_DAYS (по умолчанию 14) и
+#      временные файлы от прерванных запусков, но самый свежий дамп не удаляет никогда.
+#
+# Чего НЕ делает: не трогает S3-медию и стек erpbuket1, не восстанавливает базу,
+# не выполняет migrate. TOC-проверка — структурная, это НЕ доказательство восстановимости.
+# Полная проверка восстановления:
 #   ./scripts/release.sh restore-test --dump <path> --db shopbuket1_preflight_<name>
-# Rotates aged dumps but never deletes the newest artifact.
-# Stores under /var/backups/shopbuket1 (outside releases).
+#
+# Запуск:
+#   ./backup.sh                 # label=manual
+#   ./backup.sh pre-migrate     # label=pre-migrate (вызывается из deploy.sh)
+#
+# Последняя строка stdout — путь к готовому дампу (его читает preflight).
+# Весь служебный вывод идёт в stderr.
 
 set -euo pipefail
 
@@ -39,6 +55,8 @@ validate_pg_dump_file() {
   printf '%s\n' "$toc_count"
 }
 
+# Ретенция директории бэкапов: устаревшие дампы и мусор от прерванных запусков.
+# Самый свежий дамп остаётся всегда — это последний заведомо рабочий артефакт.
 rotate_backups() {
   local retain="${BACKUP_RETENTION_DAYS:-14}"
   [[ "$retain" =~ ^[0-9]+$ ]] && [[ "$retain" -gt 0 ]] || return 0
@@ -55,12 +73,14 @@ rotate_backups() {
       log "Retention: keeping newest backup $path"
       continue
     fi
-    log "Retention: removing aged backup $path"
-    rm -f "$path" || true
+    retention_rm "$path" "aged backup"
   done < <(
     find "$SHOPBUKET1_BACKUP_DIR" -maxdepth 1 -type f -name 'shopbuket1-*.dump' -mtime "+${retain}" \
       2>/dev/null || true
   )
+
+  # .tmp-*.dump от прерванных (SIGKILL/оборванный SSH) запусков — чистый мусор.
+  prune_stale_tmp_dumps
 }
 
 main() {

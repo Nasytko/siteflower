@@ -1,6 +1,29 @@
 #!/usr/bin/env bash
-# shopbuket1 — two-stage release entry point (pull-based GitHub → server).
+# =============================================================================
+#  scripts/release.sh — двухстадийный релиз «БУКЕТ №1» (pull с GitHub → сервер).
 #
+#  Автор проекта: Pavel Nasytko <paulnasytko@gmail.com>
+#
+#  Смысл двух стадий — сначала репетиция, потом переключение:
+#    preflight  — дамп боевой БД → восстановление в изолированную базу
+#                 shopbuket1_preflight_<sha12> → prisma migrate deploy внутри неё →
+#                 сверка каталога миграций, erp_sku_registry и счётников таблиц →
+#                 отчёт PASS/FAIL в /var/lib/shopbuket1/preflight. Боевая схема не
+#                 меняется, репетиционная БД удаляется и при успехе, и при падении.
+#    deploy     — принимает только PASS на том же коммите и делегирует ./deploy.sh.
+#    production — то же самое одной командой (preflight → deploy).
+#
+#  Остальные команды: dry-run (только чтение), restore-test (полное pg_restore в
+#  отдельную базу), releases, status, rollback (только приложение), seo-reconcile,
+#  seo-smoke.
+#
+#  Чистота: после preflight/deploy git-checkout возвращается на исходную ветку
+#  (а не остаётся в detached HEAD), а state-файлы, образы и орфанные контейнеры
+#  убираются по ретенции — см. ./deploy.sh cleanup.
+#
+#  Чего не делает: не деплоит с рабочей машины (оттуда SSH нет), не трогает erpbuket1,
+#  не откатывает PostgreSQL автоматически, не удаляет тома и боевую базу.
+# =============================================================================
 # Usage (on the production VPS, from the git checkout):
 #   ./deploy.sh production [--dry-run] [git-ref]   # preferred one-command wrapper
 #   ./scripts/release.sh production [git-ref]      # preflight + deploy
@@ -44,6 +67,15 @@ shift || true
 REF="${1:-}"
 RESTORE_DUMP=""
 RESTORE_DB=""
+
+# preflight/deploy detach the checkout to the target commit. Return it afterwards —
+# die() exits directly, so the hand-back lives on EXIT, not on an error trap.
+release_on_exit() {
+  local code=$?
+  git_worktree_restore "$ROOT_DIR" || true
+  return "$code"
+}
+trap release_on_exit EXIT
 
 usage() {
   cat <<'EOF'
@@ -116,7 +148,11 @@ resolve_release_ref() {
     log "Fetching and checking out ref: $REF"
     git fetch --tags --prune origin 1>&2
     git rev-parse --verify "$REF^{commit}" >/dev/null
+    # Запоминаем исходную ветку: на EXIT checkout вернётся к ней, а не останется
+    # в detached HEAD (иначе следующий git pull на сервере стартует «из ниоткуда»).
+    git_worktree_remember "$ROOT_DIR"
     git checkout --detach "$REF" 1>&2
+    SHOPBUKET1_WORKTREE_DETACHED=1
   else
     local dirty branch
     dirty="$(git status --porcelain)"
@@ -226,6 +262,8 @@ cmd_deploy() {
   # Release flock so deploy.sh can acquire the same lock file; pass SHA for determinism.
   exec 9>&- || true
   export SHOPBUKET1_REQUIRE_PREFLIGHT=1
+  # Исходная ветка отправляется ребёнку: deploy.sh вернёт checkout на неё сам.
+  export SHOPBUKET1_WORKTREE_ORIG_REF SHOPBUKET1_WORKTREE_DETACHED
   exec "$ROOT_DIR/deploy.sh" "$rev"
 }
 
@@ -394,6 +432,8 @@ cmd_production() {
   export SHOPBUKET1_API_IMAGE_TAG="${SHOPBUKET1_API_IMAGE_TAG:-}"
   export SHOPBUKET1_API_IMAGE_ID="${SHOPBUKET1_API_IMAGE_ID:-}"
   export SHOPBUKET1_API_IMAGE_GIT_SHA="${SHOPBUKET1_API_IMAGE_GIT_SHA:-$rev}"
+  # Исходную ветку checkout тоже передаём — ребёнок вернёт её на своём EXIT.
+  export SHOPBUKET1_WORKTREE_ORIG_REF SHOPBUKET1_WORKTREE_DETACHED
   # Pass SHA only — cleanup migrations already installed into prisma/migrations for this checkout.
   exec "$ROOT_DIR/deploy.sh" "$rev"
 }

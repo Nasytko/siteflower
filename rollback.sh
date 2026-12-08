@@ -1,4 +1,28 @@
 #!/usr/bin/env bash
+# =============================================================================
+# rollback.sh — откат ПРИЛОЖЕНИЯ «БУКЕТ №1» на предыдущий релиз (compose-проект
+# shopbuket1). Только API/Web-образы.
+#
+# Автор проекта: Pavel Nasytko <paulnasytko@gmail.com>
+#
+# Что делает:
+#   1) берёт метаданные из /var/lib/shopbuket1/previous-release (или из JSON,
+#      переданного первым аргументом) и проверяет, что образы принадлежат
+#      shopbuket1, а не erpbuket1;
+#   2) убеждается, что образы есть локально (поэтому deploy обязан держать
+#      старые теги — см. docs/release-runbook.md § 8);
+#   3) поднимает api/web из этих образов и крутит healthcheck до 40 попыток;
+#   4) только на зелёном healthcheck переводит current-release и сохраняет
+#      прежнее значение в rolled-forward-from.
+#
+# Чего НЕ делает: не откатывает Prisma-миграции, не трогает PostgreSQL, тома,
+# медиа, бэкапы и .env. Если после релиза уже применена новая миграция,
+# предыдущее приложение может не подходить к схеме — тогда правильный путь это
+# forward-fix + повторный деплой, а восстановление БД требует отдельного
+# письменного решения оператора (docs/release-runbook.md § 6, § 7).
+#
+# Запуск: ./rollback.sh [<release-metadata.json>]
+# =============================================================================
 # shopbuket1 — roll back APPLICATION containers to the previous release.
 # Does NOT reverse Prisma migrations. Never touches erpbuket1 resources.
 

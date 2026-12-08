@@ -3,6 +3,8 @@
   "private": true,
   "version": "0.0.0",
   "description": "БУКЕТ №1 — flower commerce platform for Grodno, Belarus",
+  "author": "Pavel Nasytko <paulnasytko@gmail.com>",
+  "license": "UNLICENSED",
   "packageManager": "pnpm@10.17.0",
   "engines": {
     "node": ">=24"

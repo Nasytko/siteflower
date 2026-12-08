@@ -84,7 +84,11 @@ RUN set -eux; \
 FROM node:${NODE_VERSION}-bookworm-slim AS runtime
 # Full 40-char commit SHA of the checkout that produced this image (required for preflight pin).
 ARG SITEFLOWER_GIT_SHA=unknown
-LABEL org.opencontainers.image.revision="${SITEFLOWER_GIT_SHA}"
+# revision — из какого коммита образ; stack — какому стеку принадлежит образ.
+# deploy.sh удаляет висячие (dangling) образы только по метке stack, поэтому чужие
+# сборки (erpbuket1) под очистку попасть не могут.
+LABEL org.opencontainers.image.revision="${SITEFLOWER_GIT_SHA}" \
+      com.siteflower.stack="shopbuket1"
 ENV NODE_ENV=production \
     API_PORT=3001 \
     SITEFLOWER_GIT_SHA="${SITEFLOWER_GIT_SHA}"

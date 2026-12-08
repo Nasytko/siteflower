@@ -1,12 +1,24 @@
 #!/usr/bin/env bash
-# shopbuket1 healthcheck — used by deploy/rollback and manual ops.
+# =============================================================================
+# healthcheck.sh — единая проверка живности «БУКЕТ №1» для деплоя, отката и
+# ручных операций (compose-проект shopbuket1).
 #
-# Usage:
-#   ./healthcheck.sh                 # production (full)
-#   ./healthcheck.sh --startup       # containers + local HTTP only
-#   ./healthcheck.sh --preflight     # env + Nginx site/HSTS/cert (no containers)
-#   ./healthcheck.sh --production    # full gate
-#   ./healthcheck.sh --seo           # catalog URL / redirect / sitemap smoke
+# Автор проекта: Pavel Nasytko <paulnasytko@gmail.com>
+#
+# Режимы:
+#   ./healthcheck.sh                 # production (полная проверка)
+#   ./healthcheck.sh --startup       # контейнеры + локальный HTTP (без домена)
+#   ./healthcheck.sh --preflight     # env + Nginx/HSTS/сертификат (без контейнеров)
+#   ./healthcheck.sh --production    # полный гейт: docker + API + публичный HTTPS
+#   ./healthcheck.sh --seo           # каталожные URL / редиректы / sitemap
+#   --quiet                          # только код возврата, без логов
+#
+# Коды выхода: 0 — всё зелено | 1 — временно недоступно (деплой продолжает
+# ждать) | 2 — настроено неверно (Nginx/домен/TLS, ждать бессмысленно).
+#
+# Ничего не меняет: только читает docker/HTTP/файлы. erpbuket1 не опрашивает.
+# =============================================================================
+# shopbuket1 healthcheck — used by deploy/rollback and manual ops.
 #
 # Exit: 0 ok | 1 transient | 2 permanent
 
