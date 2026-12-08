@@ -266,10 +266,6 @@ export function ProductEditorOptionsTab(props: Props) {
             <Link href="/admin/catalog/packaging" className="underline">
               Лента и упаковка
             </Link>
-            {' · '}
-            <Link href="/admin/catalog/packaging/rose" className="underline">
-              Оформление роз
-            </Link>
           </p>
         )}
 

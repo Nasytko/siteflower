@@ -263,12 +263,26 @@ export function replaceCartLine(state: CartState, lineKey: string, line: CartLin
     ),
   };
   const nextKey = cartLineKey(merged);
+  // The new decoration can match a composition the buyer already has. Folding it in keeps the
+  // cart free of two rows with one merge key, which quantity controls could not tell apart.
+  const twin = nextKey === lineKey ? undefined : state.items.find((i) => cartLineKey(i) === nextKey);
+  const row = twin
+    ? {
+        ...merged,
+        quantity: Math.min(
+          maxLineQuantity(merged.productKind),
+          merged.quantity + twin.quantity,
+        ),
+      }
+    : merged;
   return {
     version: 1,
-    items: state.items.map((item) => {
-      if (cartLineKey(item) === lineKey) return merged;
-      if (item.attachedToKey === lineKey) return { ...item, attachedToKey: nextKey };
-      return item;
+    items: state.items.flatMap((item) => {
+      const key = cartLineKey(item);
+      if (key === lineKey) return [row];
+      if (item.attachedToKey === lineKey) return [{ ...item, attachedToKey: nextKey }];
+      if (key === nextKey) return [];
+      return [item];
     }),
   };
 }

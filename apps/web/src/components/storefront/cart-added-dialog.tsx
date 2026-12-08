@@ -12,8 +12,15 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import { readCart } from '@/lib/cart';
-import { cartCompositionCount } from '@/lib/cart-labels';
+import { cartCompositionCount, readCart } from '@/lib/cart';
+import { trackEvent } from '@/lib/analytics';
+import {
+  defaultShade,
+  type RoseDecorChoice,
+  type RoseDecorKind,
+  type RoseDecorOption,
+} from '@/lib/rose-decoration';
+import { RoseDecorPicker } from './rose-decor-picker';
 
 export type CartAddedItem = {
   name: string;
@@ -21,6 +28,25 @@ export type CartAddedItem = {
   /** For example «15 роз · лента атласная». */
   detail?: string | null;
   totalLabel?: string | null;
+  /**
+   * Rose composition editor inline in this window: the buyer can still switch Лента/Упаковка and
+   * the shade without leaving the confirmation. Money comes from the caller's own quote helpers —
+   * this dialog only renders the picker and delegates the write.
+   */
+  decoration?: CartAddedDecoration | null;
+};
+
+export type CartAddedDecoration = {
+  productId: string;
+  variantId?: string;
+  /** Funnel entry the line came from — keeps § 13 analytics attributable. */
+  entry: 'catalog' | 'product' | 'cart';
+  options: RoseDecorOption[];
+  choice: RoseDecorChoice;
+  /** Surcharge of one decoration kind for this composition. */
+  surchargeOf: (option: RoseDecorOption) => bigint;
+  /** Persists the new choice and returns the refreshed summary strings. */
+  onChange: (choice: RoseDecorChoice) => { detail?: string | null; totalLabel?: string | null };
 };
 
 type CartDialogApi = {
@@ -37,6 +63,7 @@ export function useCartAddedDialog(): CartDialogApi {
 export function CartAddedDialogProvider({ children }: { children: ReactNode }) {
   const dialogRef = useRef<HTMLDialogElement | null>(null);
   const [item, setItem] = useState<CartAddedItem | null>(null);
+  const [choice, setChoice] = useState<RoseDecorChoice | null>(null);
   const [cartCount, setCartCount] = useState(0);
 
   const close = useCallback(() => {
@@ -45,10 +72,54 @@ export function CartAddedDialogProvider({ children }: { children: ReactNode }) {
 
   const showAdded = useCallback((next: CartAddedItem) => {
     setItem(next);
+    setChoice(next.decoration?.choice ?? null);
     setCartCount(cartCompositionCount(readCart()));
     const dialog = dialogRef.current;
     if (dialog && !dialog.open) dialog.showModal();
   }, []);
+
+  function applyDecor(next: RoseDecorChoice) {
+    const decoration = item?.decoration;
+    if (!decoration || !item) return;
+    const patch = decoration.onChange(next);
+    setItem({
+      ...item,
+      detail: patch.detail ?? item.detail,
+      totalLabel: patch.totalLabel ?? item.totalLabel,
+    });
+    setChoice(next);
+    // Two identical compositions merge into one line, so the count can drop here.
+    setCartCount(cartCompositionCount(readCart()));
+  }
+
+  function onDecorKind(kind: RoseDecorKind) {
+    const decoration = item?.decoration;
+    const option = decoration?.options.find((row) => row.kind === kind);
+    if (!decoration || !option) return;
+    applyDecor({ kind, option, shade: defaultShade(option) });
+    trackEvent('rose_decoration_type_selected', {
+      productId: decoration.productId,
+      variantId: decoration.variantId ?? '',
+      decoration: kind,
+      entry: decoration.entry,
+    });
+  }
+
+  function onDecorShade(shadeId: string) {
+    const decoration = item?.decoration;
+    if (!decoration || !choice) return;
+    const shade =
+      choice.option.shades.find((row) => row.id === shadeId) ?? defaultShade(choice.option);
+    applyDecor({ ...choice, shade });
+    trackEvent('rose_decoration_shade_selected', {
+      productId: decoration.productId,
+      variantId: decoration.variantId ?? '',
+      decoration: choice.kind,
+      shadeId,
+      floristChoice: shade?.system === true,
+      entry: decoration.entry,
+    });
+  }
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -104,6 +175,22 @@ export function CartAddedDialogProvider({ children }: { children: ReactNode }) {
                   <p className="sf-cart-added__total">{item.totalLabel}</p>
                 ) : null}
               </div>
+            </div>
+          ) : null}
+
+          {item?.decoration && choice ? (
+            <div className="sf-cart-added__decor">
+              <p className="sf-cart-added__decor-label">Оформление букета</p>
+              <RoseDecorPicker
+                options={item.decoration.options}
+                value={choice}
+                surchargeOf={item.decoration.surchargeOf}
+                onKind={onDecorKind}
+                onShade={onDecorShade}
+              />
+              <p className="sf-cart-added__decor-hint">
+                Считаем один раз на букет — можно поменять прямо здесь.
+              </p>
             </div>
           ) : null}
 

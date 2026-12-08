@@ -162,6 +162,31 @@ test('replaceCartLine keeps the position, re-keys the line and follows its postc
   assert.equal(removeFromCart(cart, cartLineKey(edited)).items.length, 0);
 });
 
+test('replaceCartLine folds the edit into a composition the buyer already has', () => {
+  const ribbon = {
+    productId: 'r1',
+    variantId: 'rv1',
+    quantity: 5,
+    productKind: 'STEM' as const,
+    optionValueIds: ['v-ribbon'],
+    decorShade: { valueId: 'v-ribbon', shadeId: 'sh-cream' },
+  };
+  const wrap = {
+    ...ribbon,
+    optionValueIds: ['v-wrap'],
+    decorShade: { valueId: 'v-wrap', shadeId: 'sh-cream' },
+  };
+  let cart = addToCart(emptyCart(), ribbon);
+  cart = addToCart(cart, wrap);
+  assert.equal(cart.items.length, 2);
+
+  // Switching the wrap row back to the cream ribbon must merge, never leave two equal keys.
+  cart = replaceCartLine(cart, cartLineKey(wrap), { ...wrap, ...ribbon });
+  assert.equal(cart.items.length, 1);
+  assert.equal(cart.items[0]?.quantity, 10);
+  assert.equal(cartLineKey(cart.items[0]!), cartLineKey(ribbon));
+});
+
 test('decoration display fields survive storage round-trips and junk is dropped', () => {
   const parsed = parseCart(
     JSON.stringify({

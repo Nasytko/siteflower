@@ -5521,6 +5521,35 @@ textarea.sf-pe-input {
   text-underline-offset: 3px;
 }
 
+/*
+ * Decoration editor inside the confirmation window. It reuses .sf-decor* from the «Оформление
+ * букета» dialog untouched — only the frame differs, so the picker cannot drift between surfaces.
+ */
+.sf-cart-added__decor {
+  display: grid;
+  gap: 0.55rem;
+  padding: 0.85rem 0.7rem 0.9rem;
+  border: 1px solid #ece3d7;
+  border-radius: 0.9rem;
+  background: #faf6f0;
+}
+
+.sf-cart-added__decor-label {
+  margin: 0;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--color-muted, #6b746f);
+}
+
+.sf-cart-added__decor-hint {
+  margin: 0;
+  font-size: 0.78rem;
+  line-height: 1.4;
+  color: var(--color-muted, #6b746f);
+}
+
 /* «Оформление букета» — desktop modal, mobile bottom sheet (§ 12) */
 .sf-decor-dialog {
   --sf-decor-surface: #fff;

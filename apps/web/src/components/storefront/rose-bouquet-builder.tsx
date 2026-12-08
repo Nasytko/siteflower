@@ -339,9 +339,7 @@ function RoseCard({
   function onBuy() {
     if (!quote) return;
     // Roses open «Оформление букета» first; the shelf choice is only a preselection.
-    addQuoted(product, quote, {
-      detail: [rosesLabel(quote.qty), ...quote.decorNames].join(' · '),
-    });
+    addQuoted(product, quote);
   }
 
   return (

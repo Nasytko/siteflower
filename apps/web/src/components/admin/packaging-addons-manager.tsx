@@ -26,11 +26,6 @@ type Props = {
   initialItems: PackagingAddonDto[];
   canCreate: boolean;
   canUpdate: boolean;
-  /**
-   * «Оформление роз» sub-section (§ 12): the same dictionary, scoped to the two decoration
-   * types roses actually use. Nothing else changes — prices and shades stay one source.
-   */
-  decorationOnly?: boolean;
 };
 
 type TierDraft = {
@@ -132,7 +127,6 @@ export function PackagingAddonsManager({
   initialItems,
   canCreate,
   canUpdate,
-  decorationOnly = false,
 }: Props) {
   const [items, setItems] = useState(initialItems);
   const [draft, setDraft] = useState<Draft>(emptyDraft);
@@ -150,19 +144,6 @@ export function PackagingAddonsManager({
 
   // Only rose-decoration kinds get a palette and an illustration (§ 12).
   const showDecorationFields = isDecorationAddonKind(draft.kind);
-
-  const visibleItems = useMemo(
-    () => (decorationOnly ? items.filter((item) => isDecorationAddonKind(item.kind)) : items),
-    [items, decorationOnly],
-  );
-
-  const kindOptions = useMemo(
-    () =>
-      decorationOnly
-        ? PACKAGING_ADDON_KINDS.filter((kind) => isDecorationAddonKind(kind))
-        : PACKAGING_ADDON_KINDS,
-    [decorationOnly],
-  );
 
   function startEdit(item: PackagingAddonDto) {
     setEditingId(item.id);
@@ -394,7 +375,7 @@ export function PackagingAddonsManager({
                   }));
                 }}
               >
-                {kindOptions.map((kind) => (
+                {PACKAGING_ADDON_KINDS.map((kind) => (
                   <option key={kind} value={kind}>
                     {PACKAGING_ADDON_KIND_LABELS[kind]}
                   </option>
@@ -716,19 +697,18 @@ export function PackagingAddonsManager({
 
       <section className="sf-pe-card">
         <div className="sf-pe-card__head">
-          <h2>{decorationOnly ? 'Оформление роз' : 'Позиции справочника'}</h2>
+          <h2>Позиции справочника</h2>
           <p className="sf-pe-card__lead">
-            {decorationOnly
-              ? 'Розы всегда идут с лентой; упаковка — вместо неё, лента уже включена в цену. Оттенки меняют только вид, не цену.'
-              : 'В карточке товара выбираете из этого списка.'}
+            Розы всегда идут с лентой; упаковка — вместо неё, лента уже включена в цену. Оттенки
+            меняют только вид, не цену. В карточке товара выбираете из этого списка.
           </p>
         </div>
         <div className="sf-pe-card__body">
-          {visibleItems.length === 0 ? (
+          {items.length === 0 ? (
             <p className="text-sm text-[var(--admin-muted)]">Пока пусто. Добавьте ленту или упаковку.</p>
           ) : (
             <ul className="divide-y divide-[var(--admin-border)]">
-              {visibleItems.map((item) => (
+              {items.map((item) => (
                 <li
                   key={item.id}
                   className="flex flex-wrap items-center justify-between gap-3 py-3"

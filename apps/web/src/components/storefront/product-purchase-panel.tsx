@@ -19,6 +19,7 @@ import {
   minLineQuantity,
   readCardDraft,
   readCart,
+  replaceCartLine,
   writeCart,
 } from '@/lib/cart';
 import { cartCompositionCount, stemCountLabel } from '@/lib/cart-labels';
@@ -319,46 +320,52 @@ export function ProductPurchaseProvider({
     setCardMessageState(message.slice(0, CARD_MESSAGE_MAX));
   }
 
-  function onAdd() {
-    if (!selected || blocked) return;
-    const primary = sortProductMedia(product.media)[0]?.url ?? null;
-    const decorParam = decorShadeParam(decorChoice);
+  /**
+   * Quotes the bouquet line for one decoration choice. Shared by the add-to-cart click and the
+   * editor inside the «Добавлено в корзину» window, so neither can price the same roses twice.
+   */
+  function quotedLine(choice: RoseDecorChoice | null) {
+    if (!selected) return null;
     const estimate = estimateOptionsTotalMinor({
       groups: optionGroups,
       variantId: selected.id,
-      selectedByGroup: decorSelection,
+      selectedByGroup: choice
+        ? selectDecorOption(decorSelection, decorOptions, choice.option)
+        : decorSelection,
       quantity: qty,
       baseUnitPriceMinor: selected.effectivePriceMinor,
-      decorShade: decorParam,
+      decorShade: decorShadeParam(choice),
     });
-    const isStem = product.productKind === 'STEM';
-    const parentLine = {
-      productId: product.id,
-      variantId: selected.id,
-      quantity: qty,
-      productKind: product.productKind,
-      optionValueIds: estimate.optionValueIds.length ? estimate.optionValueIds : undefined,
-      decorShade: decorParam ?? undefined,
-      productName: product.name,
-      productSlug: product.slug,
-      variantName: selected.name,
-      unitPriceMinor: selected.effectivePriceMinor,
-      optionsTotalMinor: estimate.optionsTotalMinor,
-      primaryImageUrl: primary,
-      ...decorDisplayLabels(
-        decorChoice,
-        decorChoice && selected
-          ? resolveOptionSurchargeMinor(
-              decorChoice.option.value,
-              selected.id,
-              BigInt(selected.effectivePriceMinor) * BigInt(qty),
-            )
-          : 0n,
-      ),
-      ...(isPostcard
-        ? { inscription: true, cardMessage: cardMessage.trim() || undefined }
-        : {}),
+    return {
+      estimate,
+      line: {
+        productId: product.id,
+        variantId: selected.id,
+        quantity: qty,
+        productKind: product.productKind,
+        optionValueIds: estimate.optionValueIds.length ? estimate.optionValueIds : undefined,
+        decorShade: decorShadeParam(choice) ?? undefined,
+        productName: product.name,
+        productSlug: product.slug,
+        variantName: selected.name,
+        unitPriceMinor: selected.effectivePriceMinor,
+        optionsTotalMinor: estimate.optionsTotalMinor,
+        primaryImageUrl: sortProductMedia(product.media)[0]?.url ?? null,
+        ...decorDisplayLabels(choice, choice ? decorSurchargeOf(choice.option) : 0n),
+        ...(isPostcard
+          ? { inscription: true, cardMessage: cardMessage.trim() || undefined }
+          : {}),
+      },
     };
+  }
+
+  function onAdd() {
+    if (!selected || blocked) return;
+    const primary = sortProductMedia(product.media)[0]?.url ?? null;
+    const quoted = quotedLine(decorChoice);
+    if (!quoted) return;
+    const { estimate, line: parentLine } = quoted;
+    const isStem = product.productKind === 'STEM';
     let next = addToCart(readCart(), parentLine);
     const postcard = !isPostcard && cardEnabled ? postcards.find((p) => p.id === postcardId) : undefined;
     if (postcard?.defaultVariant) {
@@ -411,26 +418,57 @@ export function ProductPurchaseProvider({
         .filter((value) => chosen.has(value.id) && !decorValueIds.has(value.id))
         .map((value) => value.name),
     );
-    const shade = shadeLabel(decorChoice);
-    showAdded({
-      name: product.name,
-      imageUrl: primary,
+    const lineLabel = isStem
+      ? stemCountLabel(qty)
+      : qty > 1
+        ? `${selected.name} × ${qty}`
+        : selected.name;
+    const postcardMinor = postcard?.defaultVariant
+      ? BigInt(postcard.defaultVariant.priceMinor)
+      : 0n;
+    /** The window's two text rows, recomputed on every decoration switch made there. */
+    const popupLabels = (choice: RoseDecorChoice | null, lineTotalMinor: string) => ({
       detail: [
-        isStem ? stemCountLabel(qty) : qty > 1 ? `${selected.name} × ${qty}` : selected.name,
-        isStem && decorChoice ? ROSE_DECOR_SUMMARY[decorChoice.kind] : null,
-        isStem ? shade : null,
+        lineLabel,
+        isStem && choice ? ROSE_DECOR_SUMMARY[choice.kind] : null,
+        isStem ? shadeLabel(choice) : null,
         ...addOnNames,
         postcard ? 'открытка' : null,
       ]
         .filter(Boolean)
         .join(' · '),
       totalLabel: formatPriceFromMinor(
-        (
-          BigInt(estimate.lineTotalMinor) +
-          (postcard?.defaultVariant ? BigInt(postcard.defaultVariant.priceMinor) : 0n)
-        ).toString(),
+        (BigInt(lineTotalMinor) + postcardMinor).toString(),
         product.currency,
       ),
+    });
+    const labels = popupLabels(decorChoice, estimate.lineTotalMinor);
+    // A different decoration is a different composition, so the line key moves with it.
+    let lineKey = cartLineKey(parentLine);
+    showAdded({
+      name: product.name,
+      imageUrl: primary,
+      detail: labels.detail,
+      totalLabel: labels.totalLabel,
+      decoration:
+        isStem && decorChoice && decorOptions.length > 0
+          ? {
+              productId: product.id,
+              variantId: selected.id,
+              entry: 'product',
+              options: decorOptions,
+              choice: decorChoice,
+              surchargeOf: decorSurchargeOf,
+              onChange: (choice) => {
+                const moved = quotedLine(choice);
+                if (!moved) return {};
+                // replaceCartLine keeps the row in place and carries the attached postcard along.
+                writeCart(replaceCartLine(readCart(), lineKey, moved.line));
+                lineKey = cartLineKey(moved.line);
+                return popupLabels(choice, moved.estimate.lineTotalMinor);
+              },
+            }
+          : null,
     });
   }
 

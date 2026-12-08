@@ -3,15 +3,18 @@
 import { useCallback } from 'react';
 import { formatPriceFromMinor, type ProductListItemDto } from '@bouquet-one/contracts';
 import { trackEvent } from '@/lib/analytics';
+import { cartLineKey, type CartLine } from '@/lib/cart';
 import { pluralRu } from '@/lib/cart-labels';
-import { addQuoteToCart, type QuickQuote } from '@/lib/quick-buy';
+import { addQuoteToCart, updateQuotedLine, type QuickQuote } from '@/lib/quick-buy';
 import {
-  ROSE_DECOR_SUMMARY,
   defaultShade,
+  quoteRoseDecor,
+  roseDecorOptions,
   shadeLabel,
   type RoseDecorChoice,
+  type RoseDecorOption,
 } from '@/lib/rose-decoration';
-import { useCartAddedDialog } from './cart-added-dialog';
+import { useCartAddedDialog, type CartAddedDecoration } from './cart-added-dialog';
 import { useRoseDecoration } from './rose-decoration-dialog';
 
 /**
@@ -27,14 +30,71 @@ export function useQuotedAddToCart() {
     (
       product: ProductListItemDto,
       quote: QuickQuote,
-      opts?: { detail?: string | null; entry?: 'catalog' | 'product' },
+      opts?: { entry?: 'catalog' | 'product' | 'cart' },
     ) => {
       const name = product.name?.trim() || 'Без названия';
+      const decorOptions =
+        product.productKind === 'STEM'
+          ? Object.values(
+              roseDecorOptions(product.optionGroups ?? [], quote.variantId, quote.flowersMinor),
+            ).filter((row): row is RoseDecorOption => row != null)
+          : [];
+      // Add-ons the shelf had to pick (required groups); the decoration is labeled separately.
+      const otherNames = quote.decorNames.filter((row) => row !== quote.decorOption?.value.name);
+
+      // One label/total computation for the first add and for every later decoration edit.
+      const summary = (choice: RoseDecorChoice | null, line: CartLine) => {
+        const flowers = quote.unitMinor * BigInt(quote.qty);
+        const total = flowers + BigInt(line.optionsTotalMinor ?? '0');
+        const shade = shadeLabel(choice);
+        return {
+          total,
+          totalLabel: formatPriceFromMinor(total.toString()),
+          detail: [
+            product.productKind === 'STEM'
+              ? `${quote.qty} ${pluralRu(quote.qty, 'роза', 'розы', 'роз')}`
+              : `${quote.qty} ${pluralRu(quote.qty, 'штука', 'штуки', 'штук')}`,
+            ...otherNames,
+            choice ? choice.option.value.name : null,
+            shade && shade !== 'на выбор флориста' ? shade : null,
+          ]
+            .filter(Boolean)
+            .join(' · '),
+        };
+      };
+
+      const decorationFor = (
+        line: CartLine,
+        selected: RoseDecorChoice | null,
+      ): CartAddedDecoration | null => {
+        if (!selected || decorOptions.length === 0) return null;
+        // The line's merge key moves with every shade change, so the editor follows that line.
+        let key = cartLineKey(line);
+        return {
+          productId: product.id,
+          variantId: quote.variantId,
+          entry: opts?.entry ?? 'catalog',
+          options: decorOptions,
+          choice: selected,
+          surchargeOf: (option) =>
+            quoteRoseDecor({
+              unitMinor: quote.unitMinor,
+              qty: quote.qty,
+              choice: { kind: option.kind, option, shade: defaultShade(option) },
+              variantId: quote.variantId,
+            }).decorMinor,
+          onChange: (next) => {
+            const updated = updateQuotedLine(product, quote, key, next);
+            key = cartLineKey(updated);
+            const labels = summary(next, updated);
+            return { detail: labels.detail, totalLabel: labels.totalLabel };
+          },
+        };
+      };
 
       const commit = (choice: RoseDecorChoice | null) => {
         const line = addQuoteToCart(product, quote, choice);
-        const flowers = quote.unitMinor * BigInt(quote.qty);
-        const total = flowers + BigInt(line.optionsTotalMinor ?? '0');
+        const labels = summary(choice, line);
         trackEvent('add_to_cart', {
           productId: product.id,
           variantId: quote.variantId,
@@ -48,25 +108,15 @@ export function useQuotedAddToCart() {
             quantity: quote.qty,
             decoration: choice.kind,
             shadeId: choice.shade?.id ?? '',
-            totalMinor: total.toString(),
+            totalMinor: labels.total.toString(),
           });
         }
-        const shade = shadeLabel(choice);
         showAdded({
           name,
           imageUrl: product.primaryImageUrl,
-          detail:
-            opts?.detail ??
-            [
-              product.productKind === 'STEM'
-                ? `${quote.qty} ${pluralRu(quote.qty, 'роза', 'розы', 'роз')}`
-                : `${quote.qty} ${pluralRu(quote.qty, 'штука', 'штуки', 'штук')}`,
-              choice ? ROSE_DECOR_SUMMARY[choice.kind] : null,
-              shade && shade !== 'на выбор флориста' ? shade : null,
-            ]
-              .filter(Boolean)
-              .join(' · '),
-          totalLabel: formatPriceFromMinor(total.toString()),
+          detail: labels.detail,
+          totalLabel: labels.totalLabel,
+          decoration: decorationFor(line, choice),
         });
       };
 

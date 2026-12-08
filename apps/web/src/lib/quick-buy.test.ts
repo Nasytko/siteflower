@@ -6,14 +6,19 @@ import type {
   ProductOptionValueDto,
 } from '@bouquet-one/contracts';
 import {
+  addQuoteToCart,
   availableDecorKinds,
+  buildQuotedLine,
   canQuickBuy,
   canQuickBuyBouquet,
   defaultDecorKind,
   maxQtyUnderBudget,
   productHref,
   quoteQuickBuy,
+  updateQuotedLine,
 } from './quick-buy';
+import { cartLineKey, readCart } from './cart';
+import { roseDecorOptions } from './rose-decoration';
 
 function value(
   id: string,
@@ -154,4 +159,115 @@ test('product link carries qty and decor for STEM', () => {
   const quote = quoteQuickBuy(product, 15, 'ribbon');
   assert.equal(productHref(product, quote), '/products/roza-red?qty=15&opt=ribbon-cheap');
   assert.equal(productHref(rose({ productKind: 'BOUQUET' }), quote), '/products/roza-red');
+});
+
+function cartStorage() {
+  const memory = new Map<string, string>();
+  const localStorage = {
+    getItem: (key: string) => memory.get(key) ?? null,
+    setItem: (key: string, value: string) => {
+      memory.set(key, value);
+    },
+    removeItem: (key: string) => {
+      memory.delete(key);
+    },
+  };
+  // @ts-expect-error test shim
+  globalThis.window = { localStorage };
+  return memory;
+}
+
+function decoratedRose(): ProductListItemDto {
+  return rose({
+    optionGroups: [
+      group('decor', 'Оформление', [
+        value('ribbon', 'Лента атласная', '300', {
+          shades: [
+            {
+              id: 'florist',
+              name: 'На выбор флориста',
+              hex: null,
+              system: true,
+              active: true,
+              sortOrder: 0,
+            },
+            {
+              id: 'cream',
+              name: 'Кремовая',
+              hex: '#f2ede4',
+              system: false,
+              active: true,
+              sortOrder: 1,
+            },
+          ],
+        }),
+        value('kraft', 'Крафт', '800'),
+      ]),
+    ],
+  });
+}
+
+test('buildQuotedLine: the decoration it prices is the one written into the line', () => {
+  const product = rose();
+  const quote = quoteQuickBuy(product, 15, 'ribbon');
+  assert.ok(quote);
+  const wrap = roseDecorOptions(product.optionGroups ?? [], quote.variantId, quote.flowersMinor)
+    .wrap;
+  assert.ok(wrap);
+
+  const line = buildQuotedLine(product, quote, { kind: 'wrap', option: wrap, shade: null });
+  assert.equal(line.decorShade, undefined);
+  assert.deepEqual(line.optionValueIds, ['kraft']);
+  // 450 × 15 flowers stay out of optionsTotalMinor; only the once-per-bouquet decoration (800).
+  assert.equal(line.optionsTotalMinor, '800');
+  assert.equal(line.decorTotalMinor, '800');
+  assert.equal(line.decorName, 'Упаковка');
+});
+
+test('updateQuotedLine: switching kind rewrites the added line instead of adding another', () => {
+  cartStorage();
+  const product = rose();
+  const quote = quoteQuickBuy(product, 5, 'ribbon');
+  assert.ok(quote);
+  const added = addQuoteToCart(product, quote);
+  const ribbonKey = cartLineKey(added);
+
+  const wrap = roseDecorOptions(product.optionGroups ?? [], quote.variantId, quote.flowersMinor)
+    .wrap;
+  assert.ok(wrap);
+  const moved = updateQuotedLine(product, quote, ribbonKey, { kind: 'wrap', option: wrap, shade: null });
+
+  const cart = readCart();
+  assert.equal(cart.items.length, 1);
+  assert.equal(cartLineKey(cart.items[0]!), cartLineKey(moved));
+  assert.notEqual(cartLineKey(moved), ribbonKey);
+  assert.equal(BigInt(cart.items[0]!.optionsTotalMinor ?? '0'), 800n);
+});
+
+test('updateQuotedLine: a shade another composition already uses merges into it', () => {
+  cartStorage();
+  const product = decoratedRose();
+  const quote = quoteQuickBuy(product, 4);
+  assert.ok(quote);
+  const ribbon = roseDecorOptions(product.optionGroups ?? [], quote.variantId, quote.flowersMinor)
+    .ribbon;
+  assert.ok(ribbon);
+  const cream = ribbon.shades.find((row) => row.id === 'cream');
+  assert.ok(cream);
+
+  const florist = addQuoteToCart(product, quote);
+  assert.equal(florist.decorShade?.shadeId, 'florist');
+  addQuoteToCart(product, quote, { kind: 'ribbon', option: ribbon, shade: cream });
+  assert.equal(readCart().items.length, 2);
+
+  updateQuotedLine(product, quote, cartLineKey(florist), {
+    kind: 'ribbon',
+    option: ribbon,
+    shade: cream,
+  });
+
+  const cart = readCart();
+  assert.equal(cart.items.length, 1);
+  assert.equal(cart.items[0]!.quantity, 8);
+  assert.equal(cart.items[0]!.decorShade?.shadeId, 'cream');
 });

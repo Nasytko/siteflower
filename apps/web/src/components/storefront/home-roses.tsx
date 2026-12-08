@@ -62,9 +62,7 @@ function RoseCard({ product, eager }: { product: ProductListItemDto; eager: bool
 
   function onBuy() {
     if (!quote) return;
-    addQuoted(product, quote, {
-      detail: [rosesLabel(quote.qty), ...quote.decorNames].join(' · '),
-    });
+    addQuoted(product, quote);
   }
 
   return (

@@ -12,14 +12,10 @@ const EXTRA_TABS = [
     match: (p: string) => p === '/admin/catalog/flower-structure' || p.startsWith('/admin/catalog/flower-structure/'),
   },
   {
-    href: '/admin/catalog/packaging/rose',
-    title: 'Оформление роз',
-    match: (p: string) => p.startsWith('/admin/catalog/packaging/rose'),
-  },
-  {
     href: '/admin/catalog/packaging',
     title: 'Лента и упаковка',
-    match: (p: string) => p === '/admin/catalog/packaging',
+    match: (p: string) =>
+      p === '/admin/catalog/packaging' || p.startsWith('/admin/catalog/packaging/'),
   },
   {
     href: '/admin/catalog/pages',
