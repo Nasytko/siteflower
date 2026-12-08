@@ -5413,13 +5413,6 @@ textarea.sf-pe-input {
   color: var(--color-muted, #6b746f);
 }
 
-.sf-cart-added__decor-hint {
-  margin: 0;
-  font-size: 0.78rem;
-  line-height: 1.4;
-  color: var(--color-muted, #6b746f);
-}
-
 /* «Оформление букета» — desktop modal, mobile bottom sheet (§ 12) */
 .sf-decor-dialog {
   --sf-decor-surface: #fff;
@@ -5491,8 +5484,16 @@ textarea.sf-pe-input {
   display: grid;
   gap: 0.9rem;
   padding: 0 1.35rem 1rem;
+  /* Content is sized to fit, so this overflow is an invisible last resort, not a scrollbar. */
   overflow-y: auto;
   overscroll-behavior: contain;
+  scrollbar-width: none;
+}
+
+.sf-decor-dialog__body::-webkit-scrollbar {
+  width: 0;
+  height: 0;
+  display: none;
 }
 
 .sf-decor-dialog__product {
@@ -5546,13 +5547,6 @@ textarea.sf-pe-input {
 .sf-decor-dialog__flowers span {
   font-size: 0.72rem;
   font-weight: 500;
-  color: var(--color-muted, #6b746f);
-}
-
-.sf-decor-dialog__hint {
-  margin: 0;
-  font-size: 0.75rem;
-  line-height: 1.45;
   color: var(--color-muted, #6b746f);
 }
 
@@ -5684,7 +5678,7 @@ textarea.sf-pe-input {
 .sf-decor__art {
   display: block;
   width: auto;
-  height: 4.25rem;
+  height: clamp(3.2rem, 8.5vh, 4.25rem);
 }
 
 .sf-decor__kind-name {
@@ -5715,6 +5709,47 @@ textarea.sf-pe-input {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 0.4rem;
+}
+
+/* An expanded palette is the only list allowed to overflow, and it never shows a scrollbar. */
+.sf-decor__palette--overflow {
+  max-height: clamp(6.5rem, 22vh, 11rem);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+}
+
+.sf-decor__palette--overflow::-webkit-scrollbar {
+  width: 0;
+  height: 0;
+  display: none;
+}
+
+.sf-decor__expand {
+  display: block;
+  margin: 0.45rem auto 0;
+  padding: 0.3rem 0.85rem;
+  border: 1px solid #e6ded3;
+  border-radius: 999px;
+  background: #fff;
+  font: inherit;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--color-muted, #6b746f);
+  cursor: pointer;
+  transition:
+    border-color 160ms ease,
+    color 160ms ease;
+}
+
+.sf-decor__expand:hover {
+  border-color: var(--home-green, #18392b);
+  color: var(--home-green, #18392b);
+}
+
+.sf-decor__expand:focus-visible {
+  outline: 2px solid var(--home-green, #18392b);
+  outline-offset: 2px;
 }
 
 .sf-decor__shade {
@@ -5752,8 +5787,8 @@ textarea.sf-pe-input {
 
 .sf-decor__swatch {
   display: block;
-  width: 1.5rem;
-  height: 1.5rem;
+  width: clamp(1.2rem, 3.4vh, 1.5rem);
+  height: clamp(1.2rem, 3.4vh, 1.5rem);
   border: 1px solid rgba(20, 24, 22, 0.12);
   border-radius: 999px;
   box-shadow: inset 0 -2px 4px rgba(20, 24, 22, 0.08);
@@ -5767,21 +5802,13 @@ textarea.sf-pe-input {
 .sf-decor__shade-name {
   max-width: 100%;
   overflow: hidden;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
   font-size: 0.66rem;
   line-height: 1.2;
   text-align: center;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  color: var(--color-muted, #6b746f);
-}
-
-.sf-decor__note {
-  margin: 0;
-  padding: 0.45rem 0.6rem;
-  border-radius: 0.6rem;
-  background: #f7f2eb;
-  font-size: 0.76rem;
-  line-height: 1.4;
   color: var(--color-muted, #6b746f);
 }
 
@@ -5792,6 +5819,65 @@ textarea.sf-pe-input {
 
   .sf-decor__palette {
     grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+/* Low viewports: the dialog tightens its own chrome instead of introducing a scrollbar. */
+@media (max-height: 700px) {
+  .sf-decor-dialog__head {
+    padding: 0.7rem 1.35rem 0.35rem;
+  }
+
+  .sf-decor-dialog__head h2 {
+    font-size: 1.05rem;
+  }
+
+  .sf-decor-dialog__body {
+    gap: 0.6rem;
+    padding-bottom: 0.7rem;
+  }
+
+  .sf-decor-dialog__product {
+    padding: 0.4rem 0.55rem;
+  }
+
+  .sf-decor-dialog__thumb {
+    width: 2.9rem;
+    height: 2.9rem;
+  }
+
+  .sf-decor-dialog__foot {
+    gap: 0.45rem;
+    padding: 0.6rem 1.35rem 0.8rem;
+  }
+
+  .sf-decor-dialog__cta {
+    min-height: 2.55rem;
+  }
+
+  .sf-decor {
+    gap: 0.55rem;
+  }
+
+  .sf-decor__kinds {
+    gap: 0.45rem;
+  }
+
+  .sf-decor__kind {
+    padding: 0.4rem 0.4rem 0.35rem;
+  }
+
+  .sf-decor__art {
+    height: 3rem;
+  }
+
+  .sf-decor__shades-label {
+    margin-bottom: 0.25rem;
+    font-size: 0.74rem;
+  }
+
+  .sf-decor__shade {
+    padding: 0.15rem 0.05rem;
   }
 }
 

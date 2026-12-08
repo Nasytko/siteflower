@@ -1,10 +1,9 @@
 'use client';
 
-import { useId } from 'react';
+import { useId, useState } from 'react';
 import { formatPriceFromMinor } from '@bouquet-one/contracts';
 import {
   ROSE_DECOR_LABELS,
-  includesRibbonNote,
   type RoseDecorChoice,
   type RoseDecorKind,
   type RoseDecorOption,
@@ -66,6 +65,9 @@ function priceLabel(surchargeMinor: bigint): string {
   return surchargeMinor > 0n ? `+${formatPriceFromMinor(surchargeMinor.toString())}` : 'включено';
 }
 
+/** Past this count the palette folds behind a disclosure so the surfaces stay scroll-free. */
+const COLLAPSED_SHADES = 10;
+
 export type RoseDecorPickerProps = {
   options: RoseDecorOption[];
   value: RoseDecorChoice | null;
@@ -85,8 +87,13 @@ export function RoseDecorPicker({
   const uid = useId().replace(/[^a-zA-Z0-9_-]/g, '');
   const kindGroupName = `decor-kind-${uid}`;
   const shadeGroupName = `decor-shade-${uid}`;
-  const noteId = `decor-note-${uid}`;
-  const shadeLabel = value?.kind === 'wrap' ? 'Оттенок упаковки' : 'Оттенок ленты';
+  const [expanded, setExpanded] = useState(false);
+  const shades = value?.option.shades ?? [];
+  const overflow = shades.length > COLLAPSED_SHADES;
+  // A preselected shade below the fold would be invisible, so the fold expands to it.
+  const selectedIdx = shades.findIndex((shade) => shade.id === value?.shade?.id);
+  const showAll = !overflow || expanded || selectedIdx >= COLLAPSED_SHADES;
+  const visibleShades = showAll ? shades : shades.slice(0, COLLAPSED_SHADES);
 
   return (
     <div className="sf-decor">
@@ -104,7 +111,6 @@ export function RoseDecorPicker({
                 value={option.kind}
                 checked={active}
                 onChange={() => onKind(option.kind)}
-                aria-describedby={active && includesRibbonNote(option.kind) ? noteId : undefined}
               />
               <img
                 className="sf-decor__art"
@@ -123,9 +129,13 @@ export function RoseDecorPicker({
 
       {value?.option.shades.length ? (
         <fieldset className="sf-decor__shades">
-          <legend className="sf-decor__shades-label">{shadeLabel}</legend>
-          <div className="sf-decor__palette">
-            {value.option.shades.map((shade) => {
+          <legend className="sf-decor__shades-label">Оттенок оформления</legend>
+          <div
+            className={`sf-decor__palette${
+              overflow && showAll ? ' sf-decor__palette--overflow' : ''
+            }`}
+          >
+            {visibleShades.map((shade) => {
               const selected = value.shade?.id === shade.id;
               return (
                 <label
@@ -146,13 +156,12 @@ export function RoseDecorPicker({
               );
             })}
           </div>
+          {overflow && !showAll ? (
+            <button type="button" className="sf-decor__expand" onClick={() => setExpanded(true)}>
+              Показать все ({shades.length})
+            </button>
+          ) : null}
         </fieldset>
-      ) : null}
-
-      {value && includesRibbonNote(value.kind) ? (
-        <p className="sf-decor__note" id={noteId}>
-          {includesRibbonNote(value.kind)}
-        </p>
       ) : null}
     </div>
   );

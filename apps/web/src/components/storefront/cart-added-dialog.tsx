@@ -188,9 +188,6 @@ export function CartAddedDialogProvider({ children }: { children: ReactNode }) {
                 onKind={onDecorKind}
                 onShade={onDecorShade}
               />
-              <p className="sf-cart-added__decor-hint">
-                Считаем один раз на букет — можно поменять прямо здесь.
-              </p>
             </div>
           ) : null}
 

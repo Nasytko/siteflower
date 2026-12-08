@@ -242,11 +242,6 @@ export function floristChoiceShade(
   return (shades ?? []).find((shade) => shade.system) ?? null;
 }
 
-/** § 7 — packaging already includes the ribbon, so no second ribbon palette is shown. */
-export function includesRibbonNote(kind: RoseDecorKind): string | null {
-  return kind === 'wrap' ? 'Лента включена. Подберём её в тон упаковки' : null;
-}
-
 export function shadeLabel(choice: RoseDecorChoice | null): string | null {
   const shade = choice?.shade;
   if (!shade) return null;

@@ -267,9 +267,6 @@ export function RoseDecorationDialogProvider({ children }: { children: ReactNode
                 }}
               />
 
-              <p className="sf-decor-dialog__hint">
-                Оформление считаем один раз на букет, сколько бы веток в нём ни было.
-              </p>
             </div>
 
             <footer className="sf-decor-dialog__foot">

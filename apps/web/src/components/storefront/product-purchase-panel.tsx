@@ -743,8 +743,7 @@ export function ProductBuyCard({
 
       {product.productKind === 'STEM' ? (
         <p className="sf-pdp-buy__stem-hint" role="note">
-          {stemCountLabel(qty)} собираем в один букет
-          {decorOptions.length > 0 ? '; оформление считаем один раз на букет' : ''}.
+          {stemCountLabel(qty)} собираем в один букет.
         </p>
       ) : null}
 

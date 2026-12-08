@@ -15,7 +15,6 @@ import {
   decorShadeKey,
   decorShadeParam,
   defaultShade,
-  includesRibbonNote,
   offerableShades,
   pickDefaultDecor,
   quoteRoseDecor,
@@ -232,8 +231,6 @@ test('decorChoiceFromLine restores a stored cart line (§ 10 editing)', () => {
 
 test('labels and footer copy (§ 8)', () => {
   const option = roseDecorOptions(groups, 'v1').ribbon!;
-  assert.equal(includesRibbonNote('wrap'), 'Лента включена. Подберём её в тон упаковки');
-  assert.equal(includesRibbonNote('ribbon'), null);
   assert.equal(shadeLabel({ kind: 'ribbon', option, shade: florist }), 'на выбор флориста');
   assert.equal(shadeLabel({ kind: 'ribbon', option, shade: cream }), 'кремовая');
   assert.equal(shadeLabel(null), null);
