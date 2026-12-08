@@ -2242,6 +2242,20 @@
   }
 }
 
+/* ——— Catalog list failed to load: never a silent blank shelf ——— */
+
+.sf-catalog-error {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.85rem;
+  padding: 1.05rem 1.15rem;
+  border: 1px solid var(--sf-line);
+  border-radius: 1.15rem;
+  background: color-mix(in oklab, var(--color-brand-soft) 42%, #fff);
+}
+
 /* ——— Catalog empty state ——— */
 
 .sf-empty {

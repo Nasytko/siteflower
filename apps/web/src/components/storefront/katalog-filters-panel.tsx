@@ -140,7 +140,7 @@ export function KatalogFiltersPanel({
       )}
 
       <div className="sf-plp-filters__group">
-        <p className="sf-plp-filters__label">Бюджет</p>
+        <p className="sf-plp-filters__label">Цена</p>
         <div className="sf-plp-filters__chips" role="list">
           {CATALOG_BUDGET_BANDS.map((band) => {
             const active = activeBudget === band.id;
