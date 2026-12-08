@@ -13,7 +13,7 @@ const HUB_LINKS = [
   {
     href: '/admin/catalog/packaging',
     title: 'Лента и упаковка',
-    lead: 'Лента, упаковка, оттенки: название, цена, артикул.',
+    lead: 'Оформление роз: цена, артикул, цвета. Розам выдаётся автоматически.',
   },
   ...TAXONOMY_KINDS.map((kind) => ({
     href: `/admin/catalog/${kind}`,

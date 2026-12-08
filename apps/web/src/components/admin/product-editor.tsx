@@ -12,13 +12,11 @@ import {
   deriveProductEditorReadiness,
   parsePositivePriceMajor,
   productDescriptionHasLegacyConflict,
-  productKindAllowsOptionGroups,
   productKindNeedsComposition,
   productKindNeedsGiftSubtype,
   resolveProductMetaDescription,
   suggestProductNameFromComposition,
   suggestStemProductName,
-  type PackagingAddonDto,
   type ProductAdminDto,
   type ProductDeleteImpactDto,
   type ProductKind,
@@ -66,12 +64,6 @@ import {
 import { ProductReadinessPanel } from '@/components/admin/product-readiness-panel';
 import { ProductEditorMainTab } from '@/components/admin/product-editor-main-tab';
 import { ProductEditorCompositionTab } from '@/components/admin/product-editor-composition-tab';
-import {
-  optionGroupsToPayload,
-  ProductEditorOptionsTab,
-  toOptionGroupDrafts,
-  type OptionGroupDraft,
-} from '@/components/admin/product-editor-options-tab';
 import { ProductEditorRelated } from '@/components/admin/product-editor-related';
 import { ProductDeleteDialog } from '@/components/admin/product-delete-dialog';
 import {
@@ -95,7 +87,6 @@ type Props = {
     holidays: PickerOption[];
     recipients: PickerOption[];
     categories: CategoryPickerOption[];
-    packagingAddons: PackagingAddonDto[];
   };
   canUpdate: boolean;
   canCreate: boolean;
@@ -266,13 +257,9 @@ export function ProductEditor({
     const seededVariants = toVariantDrafts(product);
     return {
       variants: seededVariants,
-      optionGroups: toOptionGroupDrafts(product.optionGroups ?? [], seededVariants),
     };
   });
   const [variants, setVariants] = useState<VariantDraft[]>(() => editorSeed.variants);
-  const [optionGroups, setOptionGroups] = useState<OptionGroupDraft[]>(
-    () => editorSeed.optionGroups,
-  );
   const [components, setComponents] = useState<ComponentDraft[]>(() => toComponentDrafts(product));
   const [discovery, setDiscovery] = useState({
     occasionIds: product.occasions.map((item) => item.id),
@@ -283,7 +270,6 @@ export function ProductEditor({
     Array<{ key: string; name: string; description: string | null }>
   >([]);
   const needsComposition = productKindNeedsComposition(productKind);
-  const allowsOptionGroups = productKindAllowsOptionGroups(productKind);
   const [seo, setSeo] = useState({
     seoTitle: product.seoTitle ?? '',
     seoDescription: product.seoDescription ?? '',
@@ -323,7 +309,6 @@ export function ProductEditor({
     setFamilyMemberSortOrder(familyMemberSortOrderFor(updated));
     const nextVariants = toVariantDrafts(updated);
     setVariants(nextVariants);
-    setOptionGroups(toOptionGroupDrafts(updated.optionGroups ?? [], nextVariants));
     setComponents(toComponentDrafts(updated));
     setDiscovery({
       occasionIds: updated.occasions.map((item) => item.id),
@@ -389,15 +374,6 @@ export function ProductEditor({
       );
       if (!ok) return;
       setComponents([]);
-    }
-    const leavingOptions =
-      productKindAllowsOptionGroups(productKind) && !productKindAllowsOptionGroups(next);
-    if (leavingOptions && optionGroups.length > 0) {
-      const ok = window.confirm(
-        'Лента и упаковка доступны только у роз. Очистить эти опции в редакторе?',
-      );
-      if (!ok) return;
-      setOptionGroups([]);
     }
     const leavingGift =
       productKindNeedsGiftSubtype(productKind) && !productKindNeedsGiftSubtype(next);
@@ -634,16 +610,6 @@ export function ProductEditor({
     if (erpSkuNormalized && !isValidErpSkuFormat(erpSkuNormalized)) {
       return 'Артикул ERP: латиница/цифры, допускается . _ - (без пробелов)';
     }
-    if (allowsOptionGroups) {
-      for (const group of optionGroups) {
-        for (const value of group.values) {
-          const optSku = normalizeErpSku(value.erpSku);
-          if (optSku && !isValidErpSkuFormat(optSku)) {
-            return `Артикул ERP опции «${value.name || group.name}»: неверный формат`;
-          }
-        }
-      }
-    }
     if (variants.length === 0) return 'Укажите хотя бы одну цену';
     if (variants.length > 1) {
       const normalizedNames = variants.map((variant) => variant.name.trim().toLowerCase());
@@ -722,9 +688,6 @@ export function ProductEditor({
               flowerItemId: component.flowerItemId,
               sortOrder: index,
             }))
-          : [],
-        optionGroups: allowsOptionGroups
-          ? optionGroupsToPayload(optionGroups, variants)
           : [],
         occasionIds: discovery.occasionIds,
         recipientIds: discovery.recipientIds,
@@ -1427,17 +1390,6 @@ export function ProductEditor({
         ) : null}
 
         <ProductEditorMainTab {...mainTabShared} blocks={['copy']} />
-
-        {allowsOptionGroups ? (
-          <ProductEditorOptionsTab
-            canUpdate={canUpdate}
-            optionGroups={optionGroups}
-            setOptionGroups={setOptionGroups}
-            variants={variants}
-            packagingAddons={options.packagingAddons}
-            touch={touch}
-          />
-        ) : null}
 
         <ProductEditorMainTab {...mainTabShared} blocks={['audience']} />
 

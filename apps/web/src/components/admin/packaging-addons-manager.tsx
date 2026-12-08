@@ -673,7 +673,7 @@ export function PackagingAddonsManager({
                   setDraft((prev) => ({ ...prev, active: event.target.checked }))
                 }
               />
-              Показывать в выборе на товаре
+              Показывать покупателю при выборе оформления
             </label>
           </div>
           {error ? <p className="admin-error-text px-4 pb-2">{error}</p> : null}
@@ -699,8 +699,9 @@ export function PackagingAddonsManager({
         <div className="sf-pe-card__head">
           <h2>Позиции справочника</h2>
           <p className="sf-pe-card__lead">
-            Розы всегда идут с лентой; упаковка — вместо неё, лента уже включена в цену. Оттенки
-            меняют только вид, не цену. В карточке товара выбираете из этого списка.
+            Розы всегда идут с оформлением: первая активная лента и первая активная упаковка
+            выдаются автоматически, в товаре настраивать ничего не нужно. Лента — по умолчанию,
+            упаковка — вместо неё. Оттенки меняют только вид, не цену.
           </p>
         </div>
         <div className="sf-pe-card__body">
