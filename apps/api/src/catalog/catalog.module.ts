@@ -67,6 +67,7 @@ import { TaxonomyService } from './taxonomy.service';
   exports: [
     ProductsService,
     ProductsRepository,
+    PackagingAddonsService,
     PromotionsService,
     CatalogMatchService,
     CatalogPagesService,

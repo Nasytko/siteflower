@@ -357,7 +357,14 @@ export class ProductsService {
     const family = familyId
       ? await this.families.getDto(familyId, this.urlFor, product.id)
       : null;
-    return toProductPublicDto(product, this.urlFor, new Date(), family);
+    // Preview must show the same decoration the storefront will bill.
+    return toProductPublicDto(
+      product,
+      this.urlFor,
+      new Date(),
+      family,
+      await this.packagingAddons.decorationDefaults(),
+    );
   }
 
   async create(input: CreateProductDto, actor: ActorContext): Promise<ProductAdminDto> {
@@ -754,13 +761,10 @@ export class ProductsService {
     const nextKind: ProductKind = input.productKind ?? product.productKind;
     const needsComposition = productKindNeedsComposition(nextKind);
     const allowsOptionGroups = productKindAllowsOptionGroups(nextKind);
-    // Ribbon/packaging is STEM-only; clear leftover groups when saving another kind.
-    const optionGroupsForSave =
-      input.optionGroups === undefined
-        ? undefined
-        : allowsOptionGroups
-          ? input.optionGroups
-          : [];
+    // The editor no longer sends Лента/упаковка at all — a rose takes them from the directory —
+    // so an omitted key must leave existing rows alone (they can still carry their own price).
+    // Changing a rose to another kind still drops them: only roses are sold decorated.
+    const optionGroupsForSave = allowsOptionGroups ? input.optionGroups : [];
     const nextErpSku =
       input.erpSku === undefined ? (product.erpSku ?? null) : normalizeErpSku(input.erpSku);
     const optionSkuPayload =

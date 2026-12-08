@@ -36,6 +36,7 @@ import {
   pickDerivativeStorageUrl,
 } from '../media/media-url.util';
 import { toFlowerItemDto, type FlowerItemRow } from './flower-item.util';
+import { directoryDecorationGroups, type RoseDecorationDefaults } from './rose-decoration.util';
 import {
   buildPublicPromotionDto,
   effectiveVariantPriceMinor,
@@ -144,8 +145,11 @@ function mapOptionValueDto(
 }
 
 /** Active add-on groups for storefront pricing (ERP SKUs stripped; checkout re-resolves). */
-function toPublicOptionGroups(product: ProductWithRelations): ProductOptionGroupDto[] {
-  return (product.optionGroups ?? [])
+function toPublicOptionGroups(
+  product: ProductWithRelations,
+  decoration?: RoseDecorationDefaults | null,
+): ProductOptionGroupDto[] {
+  const groups = (product.optionGroups ?? [])
     .map((group) => ({
       id: group.id,
       productId: group.productId,
@@ -163,6 +167,14 @@ function toPublicOptionGroups(product: ProductWithRelations): ProductOptionGroup
         }),
     }))
     .filter((group) => group.values.length > 0);
+  // A rose always ships with a decoration, so the picker is served from the directory and the
+  // product itself needs no rows. Legacy per-product rows win — they can carry their own price.
+  return (
+    directoryDecorationGroups(
+      { id: product.id, productKind: product.productKind, optionGroups: groups },
+      decoration,
+    ) ?? groups
+  );
 }
 
 /** Shared shape of the SEO-bearing taxonomy tables (occasions, recipients). */
@@ -463,6 +475,7 @@ export function toProductPublicDto(
   urlFor: MediaUrlResolver,
   now = new Date(),
   family: ProductFamilyDto | null = null,
+  decoration?: RoseDecorationDefaults | null,
 ): ProductPublicDto {
   const price: PriceRangeDto =
     activeVariantPrices(product.currency, product.variants) ??
@@ -539,7 +552,7 @@ export function toProductPublicDto(
       flowerSlug: component.flowerItem?.flowerType?.slug ?? null,
       imageUrl: component.flowerItem?.imageUrl ?? null,
     })),
-    optionGroups: toPublicOptionGroups(product),
+    optionGroups: toPublicOptionGroups(product, decoration),
     media: product.media.map((media) => {
       const dto = toProductMediaDto(media, urlFor);
       return {
@@ -561,6 +574,7 @@ export function toProductListItemDto(
   product: ProductWithRelations,
   urlFor: MediaUrlResolver,
   now = new Date(),
+  decoration?: RoseDecorationDefaults | null,
 ): ProductListItemDto {
   const primary = primaryMedia(product);
   const displayFlower = productDisplayFlowerAttrs(product);
@@ -633,10 +647,12 @@ export function toProductListItemDto(
       .filter((link) => link.occasion.visibility === 'VISIBLE')
       .map((link) => toTaxonomyRef(link.occasion)),
     activeVariantCount: product.variants.filter((variant) => variant.status === 'ACTIVE').length,
+    // Deliberately from the product's own rows only: the directory decoration a rose gets below
+    // is pre-selected, so it must not turn «требует выбора» on and switch quick-buy off.
     requiresOptionChoice: (product.optionGroups ?? []).some(
       (group) => group.required && group.values.some((value) => value.active),
     ),
-    optionGroups: toPublicOptionGroups(product),
+    optionGroups: toPublicOptionGroups(product, decoration),
   };
 }
 

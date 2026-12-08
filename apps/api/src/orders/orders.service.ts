@@ -41,6 +41,11 @@ import { AuditService } from '../audit/audit.service';
 import { toPromotionRow, type ProductWithRelations } from '../catalog/catalog.mapper';
 import { lockProductRows } from '../catalog/product-lock.util';
 import { ProductsRepository } from '../catalog/products.repository';
+import { PackagingAddonsService } from '../catalog/packaging-addons.service';
+import {
+  withDirectoryDecorationRows,
+  type RoseDecorationDefaults,
+} from '../catalog/rose-decoration.util';
 import {
   effectiveVariantPriceMinor,
   isPromotionEffective,
@@ -110,6 +115,7 @@ export class OrdersService {
     private readonly audit: AuditService,
     private readonly appConfig: AppConfigService,
     private readonly outbox: OutboxRepository,
+    private readonly packagingAddons: PackagingAddonsService,
   ) {}
 
   private primaryImageUrl(product: {
@@ -175,11 +181,17 @@ export class OrdersService {
     );
     return {
       resolve: this.resolverFromLoaded(loaded, now),
-      resolveOptions: this.optionsResolverFromLoaded(loaded),
+      resolveOptions: this.optionsResolverFromLoaded(
+        loaded,
+        await this.packagingAddons.decorationDefaults(),
+      ),
     };
   }
 
-  private optionsResolverFromLoaded(loaded: ProductWithRelations[]) {
+  private optionsResolverFromLoaded(
+    loaded: ProductWithRelations[],
+    decoration: RoseDecorationDefaults,
+  ) {
     const valuesByProduct = new Map<string, OptionValueRow[]>();
     const kindByProduct = new Map<string, ProductKind>();
     for (const product of loaded) {
@@ -228,7 +240,7 @@ export class OrdersService {
           });
         }
       }
-      valuesByProduct.set(product.id, rows);
+      valuesByProduct.set(product.id, withDirectoryDecorationRows(rows, product, decoration));
     }
     return (
       productId: string,
@@ -444,6 +456,10 @@ export class OrdersService {
     const trackingToken = generateTrackingToken();
     const trackingTokenHash = hashTrackingToken(trackingToken);
     const businessDate = businessDateString(now, tz);
+    // Read the decoration directory before opening the transaction. It is not a stock row, so
+    // awaiting it between the product locks and the write would only lengthen how long those rows
+    // stay locked. The price that gets charged is the one resolved here and snapshotted per line.
+    const decoration = await this.packagingAddons.decorationDefaults();
 
     try {
       const order = await this.prisma.client.$transaction(async (tx) => {
@@ -461,7 +477,7 @@ export class OrdersService {
         const fresh = validateCartLines({
           lines: dto.items,
           resolve: this.resolverFromLoaded(loaded, now),
-          resolveOptions: this.optionsResolverFromLoaded(loaded),
+          resolveOptions: this.optionsResolverFromLoaded(loaded, decoration),
           now,
         });
         if (!fresh.ok) {

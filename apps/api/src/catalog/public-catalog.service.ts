@@ -35,6 +35,7 @@ import {
   type TaxonomyRecord,
 } from './catalog.mapper';
 import { FlowerRefsService } from './flower-refs.service';
+import { PackagingAddonsService } from './packaging-addons.service';
 import { ProductFamiliesService } from './product-families.service';
 import type { PublicProductListQueryDto } from './products.dto';
 import { effectivelyPublishedWhere, ProductsRepository } from './products.repository';
@@ -68,6 +69,7 @@ export class PublicCatalogService {
     private readonly media: MediaService,
     private readonly prisma: PrismaService,
     private readonly catalogMatch: CatalogMatchService,
+    private readonly addons: PackagingAddonsService,
   ) {}
 
   private readonly urlFor = (storageKey: string) => this.media.getPublicUrl(storageKey);
@@ -152,6 +154,8 @@ export class PublicCatalogService {
     const page = query.page ?? 1;
     const pageSize = query.pageSize ?? 24;
     const now = new Date();
+    // One directory read per request: every rose card below is served its decoration from here.
+    const decoration = await this.addons.decorationDefaults();
     const catalogFilters = await this.resolveCatalogFilters(query);
 
     // /katalog/[slug]: only Filter Pool–enabled facets may affect Prisma WHERE.
@@ -210,7 +214,7 @@ export class PublicCatalogService {
             Boolean(row) && isEffectivelyPublished(row!, now),
         )
         .filter((row) => !excludedIds.includes(row.id))
-        .map((row) => toProductListItemDto(row, this.urlFor, now));
+        .map((row) => toProductListItemDto(row, this.urlFor, now, decoration));
     }
 
     const pinWindow = pinAwareListWindow({
@@ -261,7 +265,7 @@ export class PublicCatalogService {
       pinWindow.pinSkip + pinWindow.pinTake,
     );
     const ruleItems = items.map((product) =>
-      toProductListItemDto(product, this.urlFor, now),
+      toProductListItemDto(product, this.urlFor, now, decoration),
     );
     const merged = mergePinnedItems({
       pinnedItems: pagePins,
@@ -285,6 +289,7 @@ export class PublicCatalogService {
       if (product && isEffectivelyPublished(product)) {
         const familyId = product.familyMember?.family.id;
         const now = new Date();
+        const decoration = await this.addons.decorationDefaults();
         const family = familyId
           ? await this.families.getDto(familyId, this.urlFor, product.id, {
               publishedOnly: true,
@@ -292,7 +297,7 @@ export class PublicCatalogService {
             })
           : null;
         return {
-          product: toProductPublicDto(product, this.urlFor, now, family),
+          product: toProductPublicDto(product, this.urlFor, now, family, decoration),
           redirectedFrom: slug !== product.slug ? slug : null,
           canonicalSlug: product.slug,
         };
@@ -381,6 +386,7 @@ export class PublicCatalogService {
     }
 
     const now = new Date();
+    const decoration = await this.addons.decorationDefaults();
     const items = await this.prisma.client.product.findMany({
       where: {
         AND: [effectivelyPublishedWhere(now), { id: { not: product.id }, OR: overlap }],
@@ -390,7 +396,7 @@ export class PublicCatalogService {
       take: limit,
     });
 
-    return items.map((item) => toProductListItemDto(item, this.urlFor, now));
+    return items.map((item) => toProductListItemDto(item, this.urlFor, now, decoration));
   }
 
   listOccasions(): Promise<TaxonomyRefDto[]> {

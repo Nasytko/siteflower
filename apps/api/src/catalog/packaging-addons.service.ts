@@ -25,6 +25,7 @@ import type { ActorContext } from '../common/actor.util';
 import { AppConfigService } from '../config/app-config.service';
 import { PrismaService } from '../database/prisma.service';
 import { StorefrontRevalidateService } from '../storefront/storefront-revalidate.service';
+import { pickDecorationDefaults, type RoseDecorationDefaults } from './rose-decoration.util';
 import {
   erpSkuConflict,
   isErpSkuUniqueViolation,
@@ -98,7 +99,8 @@ export class PackagingAddonsService {
   ) {}
 
   private async bumpStorefrontCache(): Promise<void> {
-    // Addon edits sync into product option values; invalidate product/catalog caches.
+    // The storefront serves this directory straight as the rose decoration, so an edit here
+    // changes product cards and quotes without touching a single product row.
     await this.revalidate.ping({
       tags: ['catalog', 'products', 'storefront'],
       paths: ['/', '/catalog/bouquets'],
@@ -112,6 +114,20 @@ export class PackagingAddonsService {
       orderBy: [{ sortOrder: 'asc' }, { name: 'asc' }],
     });
     return rows.map(toDto);
+  }
+
+  /**
+   * The decoration every rose is sold with: first active ribbon and first active packaging by
+   * (sortOrder, name) — the same order the admin list shows. Products are served with these rows
+   * as their option groups, so a rose needs no per-product decoration configuration at all.
+   */
+  async decorationDefaults(): Promise<RoseDecorationDefaults> {
+    const rows = await this.prisma.client.packagingAddon.findMany({
+      where: { active: true, kind: { in: ['RIBBON', 'PACKAGING'] } },
+      include: ADDON_INCLUDE,
+      orderBy: [{ sortOrder: 'asc' }, { name: 'asc' }],
+    });
+    return pickDecorationDefaults(rows.map(toDto));
   }
 
   async get(id: string): Promise<PackagingAddonDto> {
@@ -215,7 +231,13 @@ export class PackagingAddonsService {
         if (!name) throw new ConflictException('Укажите название');
         const kind = normalizeKind(input.kind ?? existing.kind);
         const nextActive = input.active ?? existing.active;
-        await assertRibbonStaysOffered(tx, existing.id, existing.kind, kind, nextActive);
+        if (existing.kind === 'RIBBON' && !(kind === 'RIBBON' && nextActive)) {
+          await assertLastActiveRibbonStays(
+            tx,
+            existing.id,
+            kind !== 'RIBBON' ? 'перевести в другой тип' : 'отключить',
+          );
+        }
         const pricingMode = normalizePricingMode(
           input.pricingMode ?? existing.pricingMode,
           kind,
@@ -324,9 +346,14 @@ export class PackagingAddonsService {
       if (!existing) throw new NotFoundException('Позиция ленты/упаковки не найдена');
       if (existing._count.optionValues > 0) {
         throw new ConflictException(
-          'Позиция используется в товарах. Сначала уберите её из карточек или отметьте «Не показывать».',
+          'Позиция всё ещё привязана к товарам. Отметьте «Не показывать покупателю» — старые ' +
+            'карточки останутся с ней, а новые розы возьмут другую.',
         );
-      }      await syncPackagingAddonErpSkuRegistry(tx, id, existing.erpSku ?? null, null);
+      }
+      if (existing.kind === 'RIBBON' && existing.active) {
+        await assertLastActiveRibbonStays(tx, id, 'удалить');
+      }
+      await syncPackagingAddonErpSkuRegistry(tx, id, existing.erpSku ?? null, null);
       await tx.packagingAddon.delete({ where: { id } });
       await this.recordAudit(tx, actor, 'PACKAGING_ADDON_DELETED', id, { name: existing.name });
     });
@@ -499,26 +526,23 @@ function normalizeIllustrationUrl(value: string | null | undefined): string | nu
 }
 
 /**
- * § 9 — the ribbon is the mandatory minimum for roses, so while roses still order it it can
- * neither be switched off nor re-typed into packaging/other. Unlink it from the rose cards first.
+ * A rose is always sold decorated, and since the decoration is taken from this directory alone,
+ * the shop must never end up without an active ribbon. Removing the last one — by deactivating,
+ * re-typing or deleting it — would silently sell every rose bare, so it is refused here instead of
+ * in the storefront.
  */
-async function assertRibbonStaysOffered(
+async function assertLastActiveRibbonStays(
   tx: Prisma.TransactionClient,
-  addonId: string,
-  currentKind: PackagingAddonKind,
-  nextKind: PackagingAddonKind,
-  nextActive: boolean,
+  ribbonId: string,
+  action: string,
 ): Promise<void> {
-  if (currentKind !== 'RIBBON') return;
-  if (nextKind === 'RIBBON' && nextActive) return;
-  const usedByRoses = await tx.productOptionValue.count({
-    where: { addonId, group: { product: { productKind: 'STEM' } } },
+  const replacements = await tx.packagingAddon.count({
+    where: { kind: 'RIBBON', active: true, id: { not: ribbonId } },
   });
-  if (usedByRoses === 0) return;
+  if (replacements > 0) return;
   throw new ConflictException(
-    nextKind !== 'RIBBON'
-      ? 'Эта лента участвует в оформлении роз — перевести её в другой тип нельзя'
-      : 'Лента обязательна для роз — отключить её нельзя. Уберите её из карточек роз, если она больше не нужна',
+    `Лента обязательна для роз: последнюю активную ленту нельзя ${action}. ` +
+      'Сначала заведите и включите другую.',
   );
 }
 

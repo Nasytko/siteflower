@@ -30,6 +30,7 @@ import {
   toProductListItemDto,
   type ProductWithRelations,
 } from './catalog.mapper';
+import { PackagingAddonsService } from './packaging-addons.service';
 import { ProductsRepository } from './products.repository';
 import { adminPromotionListStatus, validatePromotionInput } from './promotion.util';
 
@@ -100,6 +101,7 @@ export class PromotionsService {
     private readonly audit: AuditService,
     private readonly appConfig: AppConfigService,
     private readonly revalidate: StorefrontRevalidateService,
+    private readonly packagingAddons: PackagingAddonsService,
   ) {}
 
   private readonly urlFor = (storageKey: string) => this.media.getPublicUrl(storageKey);
@@ -154,7 +156,8 @@ export class PromotionsService {
       sort: 'recommended',
       now,
     });
-    return items.map((item) => toProductListItemDto(item, this.urlFor, now));
+    const decoration = await this.packagingAddons.decorationDefaults();
+    return items.map((item) => toProductListItemDto(item, this.urlFor, now, decoration));
   }
 
   async getForProduct(productId: string): Promise<ProductPromotionAdminDto | null> {
