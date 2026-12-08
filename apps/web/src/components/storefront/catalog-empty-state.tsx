@@ -1,21 +1,39 @@
-import Image from 'next/image';
 import Link from 'next/link';
 import { PhoneIcon, TelegramIcon } from './site-icons';
 import { TrackedLink } from './tracked-link';
+import { pickHeadline, StorefrontLost } from './storefront-lost';
 
 type Props = {
-  /** When filters emptied the list — show reset instead of only “empty shelf”. */
+  /** When filters emptied the list — offer reset instead of only “empty shelf”. */
   filtered?: boolean;
   clearHref?: string | null;
   telegramUrl?: string | null;
   telHref?: string | null;
   /** Primary escape hatch; defaults to bouquets. */
   bouquetsHref?: string;
+  /** The shelf that came up empty must not be offered again in the rail. */
+  currentPath?: string | null;
 };
 
+const SHELF_HEADLINES = [
+  'Полка как раз выдохлась',
+  'Вазу поставили, цветов ещё нет',
+  'Флористы перешивают ленты',
+  'Срезали раньше, чем успели снять',
+  'Здесь скоро будет очень красиво',
+] as const;
+
+const FILTERED_HEADLINES = [
+  'Фильтры строже наших флористов',
+  'Под такие условия пусто',
+  'Слишком точно искали',
+  'Такого букета ещё не собирали',
+] as const;
+
 /**
- * Warm empty state for catalog / taxonomy landings with no products.
- * Illustration is cropped to the puppy; copy and CTAs are real HTML.
+ * Catalog shelf with no products: the shared lost-scene (empty cone + drifting petals) with the
+ * actions a stuck visitor actually needs — reset the filters, jump to a shelf that has stock,
+ * or ask a florist to gather it by hand.
  */
 export function CatalogEmptyState({
   filtered = false,
@@ -23,49 +41,37 @@ export function CatalogEmptyState({
   telegramUrl = null,
   telHref = null,
   bouquetsHref = '/catalog/bouquets',
+  currentPath = null,
 }: Props) {
   const askHref = telegramUrl || telHref;
   const askChannel = telegramUrl ? 'telegram' : 'phone';
 
   return (
-    <section className="sf-empty" aria-labelledby="catalog-empty-title">
-      <div className="sf-empty__media">
-        <Image
-          src="/illustrations/catalog-empty.jpg"
-          alt=""
-          fill
-          sizes="(max-width: 767px) 100vw, 48vw"
-          className="sf-empty__photo object-cover"
-        />
-      </div>
-
-      <div className="sf-empty__copy">
-        <p className="sf-empty__kicker" aria-hidden>
-          ✦
-        </p>
-        <h2 id="catalog-empty-title" className="sf-empty__title">
-          Упс… Красота ещё в пути!
-        </h2>
-        <p className="sf-empty__text">
-          {filtered
-            ? 'По выбранным фильтрам пока пусто. Сбросьте условия или посмотрите готовые букеты.'
-            : 'Наши флористы уже готовят что-то прекрасное. Скоро здесь появятся новинки.'}
-        </p>
-
-        <div className="sf-empty__actions">
+    <StorefrontLost
+      mark="vase"
+      badge={filtered ? 'ничего не подошло' : 'пыльно, но красиво'}
+      kicker={filtered ? '0 совпадений' : '0 товаров'}
+      title={pickHeadline(filtered ? FILTERED_HEADLINES : SHELF_HEADLINES)}
+      text={
+        filtered
+          ? 'Ни одна позиция не подошла под выбранные условия. Сбросьте пару фильтров — подберём ближе.'
+          : 'Этой подборки сейчас нет в наличии: привезём в ближайшей поставке. А цветы, которые уже на полке, — вот они.'
+      }
+      excludeHref={currentPath}
+      actions={
+        <>
           {filtered && clearHref ? (
             <Link href={clearHref} className="sf-btn sf-btn--primary">
               Сбросить фильтры
             </Link>
-          ) : (
-            <Link href={bouquetsHref} className="sf-btn sf-btn--primary">
-              Посмотреть букеты
-            </Link>
-          )}
+          ) : null}
+          <Link href={bouquetsHref} className="sf-btn sf-btn--outline">
+            Посмотреть букеты
+          </Link>
           {askHref ? (
             <TrackedLink
               href={askHref}
-              className="sf-empty__ask"
+              className="sf-lost__ask"
               track={{
                 event: 'contact_click',
                 payload: { channel: askChannel, placement: 'catalog_empty' },
@@ -75,13 +81,8 @@ export function CatalogEmptyState({
               Спросить флориста
             </TrackedLink>
           ) : null}
-          {filtered ? (
-            <Link href={bouquetsHref} className="sf-empty__ask sf-empty__ask--muted">
-              Посмотреть букеты
-            </Link>
-          ) : null}
-        </div>
-      </div>
-    </section>
+        </>
+      }
+    />
   );
 }
