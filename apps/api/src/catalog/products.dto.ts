@@ -255,16 +255,6 @@ export class SaveProductEditorDto extends ExpectedVersionDto {
   @Max(10_000)
   familyMemberSortOrder?: number;
 
-  @IsArray()
-  @ArrayMaxSize(50)
-  @IsUUID(undefined, { each: true })
-  occasionIds!: string[];
-
-  @IsArray()
-  @ArrayMaxSize(50)
-  @IsUUID(undefined, { each: true })
-  recipientIds!: string[];
-
   /** ProductTraitDefinition.key values (e.g. AUTHORIAL). */
   @IsOptional()
   @IsArray()
@@ -445,18 +435,6 @@ export class CreateProductDto {
   @ValidateNested({ each: true })
   @Type(() => ProductVariantInputDto)
   variants?: ProductVariantInputDto[];
-
-  @IsOptional()
-  @IsArray()
-  @ArrayMaxSize(50)
-  @IsUUID(undefined, { each: true })
-  occasionIds?: string[];
-
-  @IsOptional()
-  @IsArray()
-  @ArrayMaxSize(50)
-  @IsUUID(undefined, { each: true })
-  recipientIds?: string[];
 }
 
 export class UpdateProductDto extends ExpectedVersionDto {
@@ -546,20 +524,6 @@ export class SetProductComponentsDto extends ExpectedVersionDto {
   @ValidateNested({ each: true })
   @Type(() => ProductComponentInputDto)
   components!: ProductComponentInputDto[];
-}
-
-export class SetProductTaxonomiesDto extends ExpectedVersionDto {
-  @IsOptional()
-  @IsArray()
-  @ArrayMaxSize(50)
-  @IsUUID(undefined, { each: true })
-  occasionIds?: string[];
-
-  @IsOptional()
-  @IsArray()
-  @ArrayMaxSize(50)
-  @IsUUID(undefined, { each: true })
-  recipientIds?: string[];
 }
 
 export class PromotionVariantPriceInputDto {
@@ -686,38 +650,6 @@ export class ReorderProductMediaDto {
 
 /** Facet filters shared by admin and public product lists (OR within, AND across). */
 class ProductFacetQueryDto {
-  @IsOptional()
-  @Transform(toStringList)
-  @IsArray()
-  @ArrayMaxSize(FACET_LIST_MAX)
-  @IsOptional()
-  @Transform(toStringList)
-  @IsArray()
-  @ArrayMaxSize(FACET_LIST_MAX)
-  @IsUUID(undefined, { each: true })
-  occasionIds?: string[];
-
-  @IsOptional()
-  @Transform(toStringList)
-  @IsArray()
-  @ArrayMaxSize(FACET_LIST_MAX)
-  @MaxLength(120, { each: true })
-  occasionSlugs?: string[];
-
-  @IsOptional()
-  @Transform(toStringList)
-  @IsArray()
-  @ArrayMaxSize(FACET_LIST_MAX)
-  @IsUUID(undefined, { each: true })
-  recipientIds?: string[];
-
-  @IsOptional()
-  @Transform(toStringList)
-  @IsArray()
-  @ArrayMaxSize(FACET_LIST_MAX)
-  @MaxLength(120, { each: true })
-  recipientSlugs?: string[];
-
   /** /cvety rewrite: flower-type slug matched via FlowerItem composition. */
   @IsOptional()
   @Transform(toStringList)

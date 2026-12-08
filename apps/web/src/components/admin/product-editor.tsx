@@ -83,13 +83,9 @@ type Props = {
   product: ProductAdminDto;
   justCreated?: boolean;
   options: {
-    occasions: PickerOption[];
-    holidays: PickerOption[];
-    recipients: PickerOption[];
     categories: CategoryPickerOption[];
   };
   canUpdate: boolean;
-  canCreate: boolean;
   canPublish: boolean;
   canDelete?: boolean;
 };
@@ -170,7 +166,6 @@ export function ProductEditor({
   justCreated = false,
   options,
   canUpdate,
-  canCreate,
   canPublish,
   canDelete = false,
 }: Props) {
@@ -219,23 +214,10 @@ export function ProductEditor({
   });
   const [productKind, setProductKindState] = useState<ProductKind>(initialKind);
   const [catalogCategoryId, setCatalogCategoryId] = useState(product.catalogCategoryId ?? '');
-  const [taxonomyOptions, setTaxonomyOptions] = useState({
-    occasions: options.occasions,
-    holidays: options.holidays,
-    recipients: options.recipients,
-  });
   const [familyId, setFamilyId] = useState(product.family?.id ?? '');
   const [familyMemberSortOrder, setFamilyMemberSortOrder] = useState<number | undefined>(() =>
     familyMemberSortOrderFor(product),
   );
-
-  useEffect(() => {
-    setTaxonomyOptions({
-      occasions: options.occasions,
-      holidays: options.holidays,
-      recipients: options.recipients,
-    });
-  }, [options.occasions, options.holidays, options.recipients]);
 
   useEffect(() => {
     let cancelled = false;
@@ -262,8 +244,6 @@ export function ProductEditor({
   const [variants, setVariants] = useState<VariantDraft[]>(() => editorSeed.variants);
   const [components, setComponents] = useState<ComponentDraft[]>(() => toComponentDrafts(product));
   const [discovery, setDiscovery] = useState({
-    occasionIds: product.occasions.map((item) => item.id),
-    recipientIds: product.recipients.map((item) => item.id),
     traitKeys: product.traitKeys ?? [],
   });
   const [traitOptions, setTraitOptions] = useState<
@@ -311,8 +291,6 @@ export function ProductEditor({
     setVariants(nextVariants);
     setComponents(toComponentDrafts(updated));
     setDiscovery({
-      occasionIds: updated.occasions.map((item) => item.id),
-      recipientIds: updated.recipients.map((item) => item.id),
       traitKeys: updated.traitKeys ?? [],
     });
     setSeo({
@@ -403,20 +381,6 @@ export function ProductEditor({
       if (el instanceof HTMLElement) {
         el.scrollIntoView({ behavior: 'smooth', block: 'center' });
       }
-    });
-  }
-
-  function onTaxonomyCreated(
-    kind: 'occasions' | 'holidays' | 'recipients',
-    item: PickerOption,
-  ) {
-    setTaxonomyOptions((prev) => {
-      const list = prev[kind];
-      if (list.some((row) => row.id === item.id)) return prev;
-      return {
-        ...prev,
-        [kind]: [...list, item].sort((a, b) => a.name.localeCompare(b.name, 'ru')),
-      };
     });
   }
 
@@ -689,8 +653,6 @@ export function ProductEditor({
               sortOrder: index,
             }))
           : [],
-        occasionIds: discovery.occasionIds,
-        recipientIds: discovery.recipientIds,
         traitKeys: discovery.traitKeys,
         // Non-gifts: null → server assigns canonical hub. Gifts: subtype or null → gifts hub.
         catalogCategoryId: productKindNeedsGiftSubtype(productKind)
@@ -1028,7 +990,6 @@ export function ProductEditor({
 
   const mainTabShared = {
     canUpdate,
-    canCreate,
     productKind,
     setProductKind: changeProductKind,
     basic,
@@ -1043,11 +1004,7 @@ export function ProductEditor({
     categories: options.categories,
     discovery,
     setDiscovery,
-    occasions: taxonomyOptions.occasions,
-    holidays: taxonomyOptions.holidays,
-    recipients: taxonomyOptions.recipients,
     traitOptions,
-    onTaxonomyCreated,
     publication,
     setPublication,
     touch,
@@ -1391,7 +1348,7 @@ export function ProductEditor({
 
         <ProductEditorMainTab {...mainTabShared} blocks={['copy']} />
 
-        <ProductEditorMainTab {...mainTabShared} blocks={['audience']} />
+        <ProductEditorMainTab {...mainTabShared} blocks={['traits']} />
 
         <ProductEditorRelated
           product={server}

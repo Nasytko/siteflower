@@ -33,7 +33,6 @@ import {
   PublishProductDto,
   ReorderProductMediaDto,
   SetProductComponentsDto,
-  SetProductTaxonomiesDto,
   SetProductVariantsDto,
   UpdateProductDto,
   UpdateProductMediaDto,
@@ -155,17 +154,6 @@ export class AdminProductsController {
     @Req() req: Request,
   ) {
     return this.products.setComponents(id, body, actorFrom(admin, req));
-  }
-
-  @Put(':id/taxonomies')
-  @RequirePermissions('CATALOG_UPDATE')
-  setTaxonomies(
-    @Param('id', ParseUUIDPipe) id: string,
-    @Body() body: SetProductTaxonomiesDto,
-    @CurrentAdmin() admin: AuthenticatedAdmin,
-    @Req() req: Request,
-  ) {
-    return this.products.setTaxonomies(id, body, actorFrom(admin, req));
   }
 
   @Get(':id/promotion')

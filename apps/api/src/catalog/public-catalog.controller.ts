@@ -79,33 +79,9 @@ export class PublicCatalogController {
   }
 
   @Public()
-  @Get('occasions')
-  listOccasions() {
-    return this.catalog.listOccasions();
-  }
-
-  @Public()
-  @Get('holidays')
-  listHolidays() {
-    return this.catalog.listHolidays();
-  }
-
-  @Public()
-  @Get('recipients')
-  listRecipients() {
-    return this.catalog.listRecipients();
-  }
-
-  @Public()
   @Get('promotions')
   listPromotions(@Query() query: PromotionalProductsQueryDto) {
     return this.catalog.listPromotionalProducts(query.limit ?? 24);
-  }
-
-  @Public()
-  @Get('taxonomies/:kind/:slug')
-  getTaxonomy(@Param('kind') kind: string, @Param('slug') slug: string) {
-    return this.catalog.getTaxonomyPublic(kind, slug);
   }
 
   @Public()

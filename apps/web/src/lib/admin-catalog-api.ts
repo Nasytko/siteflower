@@ -14,7 +14,6 @@ import type {
   PaginatedResponse,
   ProductAdminDto,
   ProductListItemDto,
-  TaxonomyAdminDto,
 } from '@bouquet-one/contracts';
 import { AdminApiError, adminFetch } from './admin-api';
 import {
@@ -22,7 +21,7 @@ import {
   type ProductListQuery,
 } from './admin-catalog-contract';
 import { unwrapAdminList, unwrapAdminPage } from './admin-list';
-import { adminEndpoints, withQuery, type QueryValue, type TaxonomyKind } from './admin-endpoints';
+import { adminEndpoints, withQuery, type QueryValue } from './admin-endpoints';
 
 export type { ProductListQuery } from './admin-catalog-contract';
 export { buildProductListQueryParams, productsListPath } from './admin-catalog-contract';
@@ -53,26 +52,6 @@ export async function fetchProductsPage(
 
 export function fetchProduct(id: string): Promise<ProductAdminDto> {
   return adminFetch<ProductAdminDto>(adminEndpoints.product(id));
-}
-
-export function fetchTaxonomy(kind: TaxonomyKind): Promise<TaxonomyAdminDto[]>;
-export function fetchTaxonomy(kind: TaxonomyKind): Promise<unknown[]> {
-  return safeList(withQuery(adminEndpoints.taxonomy(kind), { page: 1, pageSize: 200 }));
-}
-
-export type ProductPickerTaxonomies = {
-  occasions: TaxonomyAdminDto[];
-  holidays: TaxonomyAdminDto[];
-  recipients: TaxonomyAdminDto[];
-};
-
-export async function fetchProductTaxonomies(): Promise<ProductPickerTaxonomies> {
-  const [occasions, holidays, recipients] = await Promise.all([
-    fetchTaxonomy('occasions'),
-    fetchTaxonomy('holidays'),
-    fetchTaxonomy('recipients'),
-  ]);
-  return { occasions, holidays, recipients };
 }
 
 export type CatalogStructurePickers = {

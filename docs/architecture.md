@@ -33,7 +33,7 @@ Logical modules (folders / Nest modules) should own their persistence access and
 
 | Module (future) | Responsibility |
 | --- | --- |
-| `catalog` | Products, variants, taxonomies, promotions, budget ranges, media, publication — see [catalog.md](./catalog.md) |
+| `catalog` | Products, variants, flower/composition dictionaries, promotions, budget ranges, media, publication — see [catalog.md](./catalog.md) |
 | `checkout` | Carts, quotes, order submission |
 | `orders` | Order lifecycle, snapshots, tracking tokens |
 | `customers` | Optional accounts, addresses |

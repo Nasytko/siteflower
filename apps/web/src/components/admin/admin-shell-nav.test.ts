@@ -143,7 +143,7 @@ test('product editor exposes redesigned sections used by the live card', () => {
   assert.match(source, /ProductEditorMainTab/);
   assert.match(source, /ProductEditorCompositionTab/);
   assert.match(source, /data-section="photo"/);
-  assert.match(source, /blocks=\{\['audience'\]\}/);
+  assert.match(source, /blocks=\{\['traits'\]\}/);
   assert.doesNotMatch(source, /ProductPlacementPanel/);
   assert.doesNotMatch(source, /admin-disclosure/);
   assert.equal(source.includes('groupIds'), false);

@@ -49,8 +49,6 @@ function baseProduct(
     ],
     components: [],
     media: [],
-    occasions: [],
-    recipients: [],
     promotion: null,
     optionGroups: [],
     traits: [],

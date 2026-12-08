@@ -67,21 +67,6 @@ export function flowerTypeDiscoveryHref(flowerTypeSlug: string): string {
   return `${catalogPublicHref(CATALOG_HUB_SLUG.BOUQUETS)}?${q.toString()}`;
 }
 
-/** Occasion discovery → bouquets filtered by occasion. */
-export function occasionDiscoveryHref(occasionSlug: string): string {
-  return `/povod/${encodeURIComponent(occasionSlug)}`;
-}
-
-/** Calendar holiday discovery («К празднику»). */
-export function holidayDiscoveryHref(holidaySlug: string): string {
-  return `/k-prazdniku/${encodeURIComponent(holidaySlug)}`;
-}
-
-/** Recipient discovery. */
-export function recipientDiscoveryHref(recipientSlug: string): string {
-  return `/komu/${encodeURIComponent(recipientSlug)}`;
-}
-
 /** Permanent redirect map for Next.js / ops (legacy path → canonical). */
 export const LEGACY_PATH_REDIRECTS: ReadonlyArray<{
   source: string;

@@ -53,8 +53,6 @@ export type CatalogTaxonomyLookup = {
   flowerTypes: TaxonomySlugIndex;
   flowerForms: TaxonomySlugIndex;
   flowerVarieties: TaxonomySlugIndex;
-  occasions: TaxonomySlugIndex;
-  recipients: TaxonomySlugIndex;
   /** Optional page-slug → flower-type-slug aliases (defaults include rozy→roza). */
   flowerTypeAliases?: Readonly<Record<string, string>>;
 };
@@ -71,10 +69,6 @@ export type ResolvedCatalogPageFilters = {
   flowerFormSlugs?: string[];
   flowerVarietyIds?: string[];
   flowerVarietySlugs?: string[];
-  occasionIds?: string[];
-  occasionSlugs?: string[];
-  recipientIds?: string[];
-  recipientSlugs?: string[];
   minPriceMinor?: string;
   maxPriceMinor?: string;
   traitKeys?: string[];
@@ -281,16 +275,6 @@ export function parseCatalogPageRules(rules: unknown): ResolvedCatalogPageFilter
   const flowerVarietySlugs = asStringArray(record.flowerVarietySlugs);
   if (flowerVarietySlugs) filters.flowerVarietySlugs = flowerVarietySlugs;
 
-  const occasionIds = asStringArray(record.occasionIds);
-  if (occasionIds) filters.occasionIds = occasionIds;
-  const occasionSlugs = asStringArray(record.occasionSlugs);
-  if (occasionSlugs) filters.occasionSlugs = occasionSlugs;
-
-  const recipientIds = asStringArray(record.recipientIds);
-  if (recipientIds) filters.recipientIds = recipientIds;
-  const recipientSlugs = asStringArray(record.recipientSlugs);
-  if (recipientSlugs) filters.recipientSlugs = recipientSlugs;
-
   const kinds = asStringArray(record.compositionKinds) ?? asStringOrArray(record.compositionType);
   if (kinds) {
     filters.compositionKinds = kinds.filter((k): k is CompositionKind =>
@@ -335,8 +319,6 @@ export function resolveCatalogPageRules(
     minPriceMinor: parsed.minPriceMinor,
     maxPriceMinor: parsed.maxPriceMinor,
     traitKeys: parsed.traitKeys,
-    occasionIds: parsed.occasionIds,
-    recipientIds: parsed.recipientIds,
     flowerVarietyIds: parsed.flowerVarietyIds,
     flowerFormIds: parsed.flowerFormIds,
     flowerTypeIds: parsed.flowerTypeIds,
@@ -432,30 +414,6 @@ export function resolveCatalogPageRules(
     }
   }
 
-  {
-    const r = resolveOrKeep({
-      existingIds: parsed.occasionIds,
-      slugs: parsed.occasionSlugs,
-      index: lookup.occasions,
-      field: 'occasionSlugs',
-    });
-    if (r.fieldBlocking) blocking = true;
-    else if (r.ids) filters.occasionIds = r.ids;
-    else if (parsed.occasionSlugs) filters.occasionSlugs = parsed.occasionSlugs;
-  }
-
-  {
-    const r = resolveOrKeep({
-      existingIds: parsed.recipientIds,
-      slugs: parsed.recipientSlugs,
-      index: lookup.recipients,
-      field: 'recipientSlugs',
-    });
-    if (r.fieldBlocking) blocking = true;
-    else if (r.ids) filters.recipientIds = r.ids;
-    else if (parsed.recipientSlugs) filters.recipientSlugs = parsed.recipientSlugs;
-  }
-
   return { filters, diagnostics, blocking };
 }
 
@@ -537,16 +495,6 @@ export function migrateCatalogPageRulesJson(
     idKey: 'flowerVarietyIds',
     slugKeys: ['flowerVarietySlugs'],
     index: lookup.flowerVarieties,
-  });
-  enrich({
-    idKey: 'occasionIds',
-    slugKeys: ['occasionSlugs'],
-    index: lookup.occasions,
-  });
-  enrich({
-    idKey: 'recipientIds',
-    slugKeys: ['recipientSlugs'],
-    index: lookup.recipients,
   });
 
   return { next: record, changed, diagnostics };

@@ -126,7 +126,7 @@ csp_report {
 
 — без query (`?ref=abc` отсутствует), без `script-sample` (`alert(document.cookie)`), без `original-policy`, с кодом ответа 204. Юнит-покрытие: `security-headers.test.ts` (4) + `csp-report.test.ts` (9) + `csp-report-endpoint.test.ts` (8, с реальными chunked-телами).
 
-**Почему enforce-часть безопасна для корзины/заказа:** в `apps/web/src` найдено 5 элементов `<form>` (`checkout-form.tsx`, `login-form.tsx`, `users-manager.tsx`, `taxonomy-crud.tsx`, `promotions-manager.tsx`) — у всех `onSubmit` и ни у одного нет атрибута `action`, то есть ни одна форма не отправляется на чужой хост. `form-action 'self'` и `object-src 'none'` не задевают ни оформление заказа, ни админку; платежи на внешние шлюзы через `<form method=post>` в этом проекте отсутствуют.
+**Почему enforce-часть безопасна для корзины/заказа:** в `apps/web/src` найдено 4 элементов `<form>` (`checkout-form.tsx`, `login-form.tsx`, `users-manager.tsx`, `promotions-manager.tsx`) — у всех `onSubmit` и ни у одного нет атрибута `action`, то есть ни одна форма не отправляется на чужой хост. `form-action 'self'` и `object-src 'none'` не задевают ни оформление заказа, ни админку; платежи на внешние шлюзы через `<form method=post>` в этом проекте отсутствуют. (Пятый файл списка, `taxonomy-crud.tsx`, удалён вместе со справочниками поводов/получателей — вывод это не меняет.)
 
 ### 2.4 Web-контейнер больше не держит секреты стека
 

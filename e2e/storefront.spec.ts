@@ -15,7 +15,7 @@ test.describe('storefront catalog journey', () => {
     await expect(page).toHaveURL(/\/catalog\/bouquets/);
     await expect(page.getByRole('heading', { name: 'Букеты' })).toBeVisible({ timeout: 15_000 });
 
-    // Desktop discovery pills (budget / occasion / …)
+    // Desktop discovery facets (budget / flower type / …)
     const budgetPill = page.getByRole('button', { name: /^Бюджет/ });
     if (await budgetPill.count()) {
       await budgetPill.first().click();

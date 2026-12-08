@@ -69,8 +69,6 @@ describe('Product duplicate (integration)', () => {
     await pool.query('DELETE FROM media_assets');
     await pool.query('DELETE FROM product_variants');
     await pool.query('DELETE FROM product_components');
-    await pool.query('DELETE FROM product_occasions');
-    await pool.query('DELETE FROM product_recipients');
     await pool.query('DELETE FROM product_family_members');
     await pool.query('DELETE FROM product_families');
     await pool.query('DELETE FROM products');
@@ -157,16 +155,6 @@ describe('Product duplicate (integration)', () => {
     const stamp = Date.now();
     const slug = opts?.slug ?? `dup-src-${stamp}`;
 
-    const occasion = await http
-      .post('/api/v1/admin/catalog/occasions')
-      .set('Origin', origin)
-      .send({ name: `Occasion ${stamp}`, slug: `occ-dup-${stamp}` })
-      .expect(201);
-    const recipient = await http
-      .post('/api/v1/admin/catalog/recipients')
-      .set('Origin', origin)
-      .send({ name: `Recipient ${stamp}`, slug: `rec-dup-${stamp}` })
-      .expect(201);
     const flowerType = await http
       .post('/api/v1/admin/catalog/flower-refs/types')
       .set('Origin', origin)
@@ -186,8 +174,6 @@ describe('Product duplicate (integration)', () => {
         slug,
         shortDescription: 'Коротко',
         description: 'Полное описание',
-        occasionIds: [occasion.body.id],
-        recipientIds: [recipient.body.id],
         seoTitle: opts?.seoTitle ?? 'SEO title for roses',
         seoDescription: 'SEO description for roses',
         noIndex: false,
@@ -259,8 +245,6 @@ describe('Product duplicate (integration)', () => {
         variants: Array<{ id: string; name: string }>;
         components: Array<{ id: string; displayName: string; flowerItemId: string }>;
         media: Array<{ id: string; mediaAssetId: string }>;
-        occasions: Array<{ id: string }>;
-        recipients: Array<{ id: string }>;
         promotion: unknown;
         seoTitle: string | null;
         seoDescription: string | null;
@@ -314,12 +298,6 @@ describe('Product duplicate (integration)', () => {
       expect(source.components.some((c) => c.id === component.id)).toBe(false);
     }
 
-    expect(copy.occasions.map((o: { id: string }) => o.id).sort()).toEqual(
-      source.occasions.map((o) => o.id).sort(),
-    );
-    expect(copy.recipients.map((o: { id: string }) => o.id).sort()).toEqual(
-      source.recipients.map((o) => o.id).sort(),
-    );
     expect(copy.components[0].flowerItemId).toBe(source.components[0].flowerItemId);
 
     expect(copy.media).toHaveLength(1);

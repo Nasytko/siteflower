@@ -21,7 +21,6 @@ import {
   suggestStemProductName,
   isPlaceholderProductName,
   evaluateProductDeleteImpact,
-  evaluateTaxonomyDeleteImpact,
   evaluateFlowerFormDeleteImpact,
   evaluateCatalogPageDeleteImpact,
   resolveRelatedProductLink,
@@ -954,7 +953,7 @@ test('assertComponentFlowerRefXor requires flowerItemId', () => {
 test('defaultFilterKeysForPreset seeds category filter pools', () => {
   assert.ok(defaultFilterKeysForPreset('FLOWERS').includes('flower_type'));
   assert.ok(defaultFilterKeysForPreset('FLOWERS').includes('stem_height'));
-  assert.ok(defaultFilterKeysForPreset('BOUQUETS').includes('occasion'));
+  assert.ok(defaultFilterKeysForPreset('BOUQUETS').includes('composition_kind'));
   assert.equal(defaultFilterKeysForPreset('CARDS').includes('stem_height'), false);
 });
 
@@ -998,16 +997,6 @@ test('resolveRelatedProductLink is mutual and rejects family merge', () => {
     leftFamilyId: 'a',
     rightFamilyId: 'b',
   });
-});
-
-test('evaluateTaxonomyDeleteImpact allows unused rows and blocks live links', () => {
-  assert.equal(evaluateTaxonomyDeleteImpact({ productsCount: 0 }).canDelete, true);
-  const blocked = evaluateTaxonomyDeleteImpact({ productsCount: 2 });
-  assert.equal(blocked.canDelete, false);
-  assert.deepEqual(
-    blocked.blockers.map((row) => row.code),
-    ['PRODUCTS'],
-  );
 });
 
 test('evaluateFlowerFormDeleteImpact and catalog page delete', () => {

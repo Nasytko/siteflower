@@ -2,7 +2,6 @@ import Link from 'next/link';
 import { AdminPageHeader } from '@/components/admin/admin-page-header';
 import { TaxonomyKindTabs } from '@/components/admin/taxonomy-kind-tabs';
 import { requireAdminPermission } from '@/lib/admin-page-auth';
-import { TAXONOMY_KIND_META, TAXONOMY_KINDS } from '@/lib/admin-endpoints';
 
 const HUB_LINKS = [
   {
@@ -15,11 +14,6 @@ const HUB_LINKS = [
     title: 'Лента и упаковка',
     lead: 'Оформление роз: цена, артикул, цвета. Розам выдаётся автоматически.',
   },
-  ...TAXONOMY_KINDS.map((kind) => ({
-    href: `/admin/catalog/${kind}`,
-    title: TAXONOMY_KIND_META[kind].title,
-    lead: TAXONOMY_KIND_META[kind].lead,
-  })),
   {
     href: '/admin/catalog/pages',
     title: 'Страницы каталога',
@@ -35,7 +29,7 @@ export default async function AdminCatalogDictionariesPage() {
       <AdminPageHeader
         title="Справочники"
         tip="Сначала заведите цветы и упаковку здесь, затем выбирайте их в карточке товара."
-        lead="Цветы, упаковка, поводы и получатели."
+        lead="Цветы, упаковка и страницы каталога."
       />
 
       <TaxonomyKindTabs />

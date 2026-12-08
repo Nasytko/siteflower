@@ -25,21 +25,16 @@ async function main() {
   }
   const prisma = await createPrismaClient({ connectionString });
   try {
-    const [flowerTypes, flowerForms, flowerVarieties, occasions, recipients] =
-      await Promise.all([
-        prisma.flowerType.findMany({ select: { id: true, slug: true } }),
-        prisma.flowerForm.findMany({ select: { id: true, slug: true } }),
-        prisma.flowerVariety.findMany({ select: { id: true, slug: true } }),
-        prisma.occasion.findMany({ select: { id: true, slug: true } }),
-        prisma.recipient.findMany({ select: { id: true, slug: true } }),
-      ]);
+    const [flowerTypes, flowerForms, flowerVarieties] = await Promise.all([
+      prisma.flowerType.findMany({ select: { id: true, slug: true } }),
+      prisma.flowerForm.findMany({ select: { id: true, slug: true } }),
+      prisma.flowerVariety.findMany({ select: { id: true, slug: true } }),
+    ]);
 
     const lookup: CatalogTaxonomyLookup = {
       flowerTypes: buildTaxonomySlugIndex(flowerTypes),
       flowerForms: buildTaxonomySlugIndex(flowerForms),
       flowerVarieties: buildTaxonomySlugIndex(flowerVarieties),
-      occasions: buildTaxonomySlugIndex(occasions),
-      recipients: buildTaxonomySlugIndex(recipients),
       flowerTypeAliases: FLOWER_TYPE_SLUG_ALIASES,
     };
 

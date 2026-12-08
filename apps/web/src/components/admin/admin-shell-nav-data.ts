@@ -1,6 +1,5 @@
 import type { AdminRole, Permission } from '@bouquet-one/contracts';
 import { roleHasPermission } from '@bouquet-one/contracts';
-import { TAXONOMY_KINDS } from '@/lib/admin-endpoints';
 
 export type AdminNavItem = {
   href: string;
@@ -25,7 +24,6 @@ const DICTIONARY_PATHS = [
   '/admin/catalog/flower-structure',
   '/admin/catalog/packaging',
   '/admin/catalog/categories',
-  ...TAXONOMY_KINDS.map((kind) => `/admin/catalog/${kind}`),
 ];
 
 function isDictionaryPath(pathname: string): boolean {

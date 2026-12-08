@@ -35,8 +35,6 @@ export type KatalogSearchState = {
   /** Single stem-height band id (HEIGHT_BANDS → FlowerItem.heightCm). */
   height: HeightBandId | null;
   origins: string[];
-  occasions: string[];
-  recipients: string[];
   /** Only products with an active promotion. */
   promo: boolean;
   minPriceMinor?: string;
@@ -52,8 +50,6 @@ export const KATALOG_QUERY_KEYS = {
   compositionKinds: 'kind',
   height: 'h',
   origins: 'orig',
-  occasions: 'occasion',
-  recipients: 'recipient',
   promo: 'promo',
   minPrice: 'min',
   maxPrice: 'max',
@@ -96,8 +92,6 @@ export function emptyKatalogSearchState(): KatalogSearchState {
     compositionKinds: [],
     height: null,
     origins: [],
-    occasions: [],
-    recipients: [],
     promo: false,
     sort: DEFAULT_PRODUCT_SORT,
     page: 1,
@@ -120,8 +114,6 @@ export function gateKatalogSearchState(
     compositionKinds: keys.has('composition_kind') ? state.compositionKinds : [],
     height: keys.has('stem_height') ? state.height : null,
     origins: keys.has('origin') ? state.origins : [],
-    occasions: keys.has('occasion') ? state.occasions : [],
-    recipients: keys.has('recipient') ? state.recipients : [],
     promo: keys.has('promo') ? state.promo : false,
     // Price window is always available on category PLPs (slider UX).
     minPriceMinor: state.minPriceMinor,
@@ -148,8 +140,6 @@ export function parseKatalogSearchParams(
     compositionKinds: parseCompositionKinds(raw[KATALOG_QUERY_KEYS.compositionKinds]),
     height,
     origins: parseSlugListParam(raw[KATALOG_QUERY_KEYS.origins]),
-    occasions: parseSlugListParam(raw[KATALOG_QUERY_KEYS.occasions]),
-    recipients: parseSlugListParam(raw[KATALOG_QUERY_KEYS.recipients]),
     promo: promoRaw === '1' || promoRaw === 'true',
     minPriceMinor: firstParam(raw[KATALOG_QUERY_KEYS.minPrice]),
     maxPriceMinor: firstParam(raw[KATALOG_QUERY_KEYS.maxPrice]),
@@ -172,8 +162,6 @@ export function katalogStateToListParams(
     flowerVarietySlug: joinSlugList(state.varieties),
     compositionKind: joinSlugList(state.compositionKinds.map((k) => KIND_ENUM_TO_SLUG[k])),
     flowerOriginSlug: joinSlugList(state.origins),
-    occasion: joinSlugList(state.occasions),
-    recipient: joinSlugList(state.recipients),
     heightBand: state.height ?? undefined,
     promotion: state.promo || undefined,
     minPriceMinor: state.minPriceMinor,
@@ -188,8 +176,6 @@ export function katalogHasActiveFilters(state: KatalogSearchState): boolean {
     state.varieties.length > 0 ||
     state.compositionKinds.length > 0 ||
     state.origins.length > 0 ||
-    state.occasions.length > 0 ||
-    state.recipients.length > 0 ||
     state.height != null ||
     state.promo ||
     Boolean(state.minPriceMinor) ||
@@ -234,12 +220,6 @@ export function katalogStateToQuery(state: Partial<KatalogSearchState>): string 
   const originJoined = joinSlugList(state.origins);
   if (originJoined) params.set(KATALOG_QUERY_KEYS.origins, originJoined);
 
-  const occasionJoined = joinSlugList(state.occasions);
-  if (occasionJoined) params.set(KATALOG_QUERY_KEYS.occasions, occasionJoined);
-
-  const recipientJoined = joinSlugList(state.recipients);
-  if (recipientJoined) params.set(KATALOG_QUERY_KEYS.recipients, recipientJoined);
-
   if (state.height) params.set(KATALOG_QUERY_KEYS.height, state.height);
   if (state.promo) params.set(KATALOG_QUERY_KEYS.promo, '1');
   if (state.minPriceMinor) params.set(KATALOG_QUERY_KEYS.minPrice, state.minPriceMinor);
@@ -275,50 +255,3 @@ export type KatalogHrefBuilder = (
   state: KatalogSearchState,
   patch?: Partial<KatalogSearchState>,
 ) => string;
-
-/** Dimension locked by a taxonomy SEO URL (`/komu`, `/povod`, `/k-prazdniku`). */
-export type TaxonomyLock =
-  | { kind: 'recipient'; slug: string }
-  | { kind: 'occasion'; slug: string };
-
-/** Force the landing taxonomy into list/filter state. */
-export function applyTaxonomyLock(
-  state: KatalogSearchState,
-  lock: TaxonomyLock,
-): KatalogSearchState {
-  if (lock.kind === 'recipient') {
-    return { ...state, recipients: [lock.slug] };
-  }
-  return { ...state, occasions: [lock.slug] };
-}
-
-/** User-chosen filters beyond the locked taxonomy dimension. */
-export function katalogHasFiltersBeyondLock(
-  state: KatalogSearchState,
-  lock: TaxonomyLock,
-): boolean {
-  const unlocked: KatalogSearchState =
-    lock.kind === 'recipient'
-      ? { ...state, recipients: [] }
-      : { ...state, occasions: [] };
-  return katalogHasActiveFilters(unlocked);
-}
-
-/**
- * PLP links that stay on a taxonomy URL. Locked facet lives in the path,
- * not in the query string.
- */
-export function taxonomyKatalogHref(
-  pathPrefix: '/komu' | '/povod' | '/k-prazdniku',
-  taxonomySlug: string,
-  lock: TaxonomyLock,
-  state: KatalogSearchState,
-  patch: Partial<KatalogSearchState> = {},
-): string {
-  const next = applyTaxonomyLock({ ...state, ...patch, page: patch.page ?? 1 }, lock);
-  const forQuery: KatalogSearchState =
-    lock.kind === 'recipient'
-      ? { ...next, recipients: [] }
-      : { ...next, occasions: [] };
-  return `${pathPrefix}/${encodeURIComponent(taxonomySlug)}${katalogStateToQuery(forQuery)}`;
-}

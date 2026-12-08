@@ -9,7 +9,7 @@ Merchandising model: [catalog.md](./catalog.md).
 - Auth (session cookie, RBAC, CSRF, audit)
 - Users & roles (system roles)
 - Catalog products / variants / media / publish
-- Taxonomies: flowers, bouquet sizes, occasions, recipients
+- Dictionaries: flower structure, ribbon & packaging, catalog pages
 - Promotions (`/admin/promotions`)
 - Storefront settings (including budget ranges); homepage layout is fixed (no admin block editor)
 - Legal entity + versioned legal documents
@@ -22,11 +22,11 @@ Merchandising model: [catalog.md](./catalog.md).
 | Group | Sections |
 | --- | --- |
 | Работа | Заказы |
-| Каталог | Товары, Справочники (вкладки: Цветы, Размеры, Линейки, Поводы, Кому), Акции, Бестселлеры |
+| Каталог | Товары, Справочники (вкладки: Цветы, Лента и упаковка, Страницы каталога), Акции, Бестселлеры |
 | Витрина | Настройки магазина, Получение и доставка, Юридическая информация |
 | Система | ERP, Пользователи, Аудит, Медиа / Site Health |
 
-Category, Style, and Collections admin UIs were removed; do not reintroduce them. Homepage block editor was removed; do not reintroduce it.
+Category, Style, and Collections admin UIs were removed; do not reintroduce them. Homepage block editor was removed; do not reintroduce it. Occasion / recipient dictionaries («Повод», «Кому», «К празднику») were removed with migration `20261208180000_drop_occasion_recipient_taxonomies`; do not reintroduce them.
 
 ## Still out of scope (do not implement in current phases)
 

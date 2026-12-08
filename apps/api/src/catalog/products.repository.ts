@@ -19,11 +19,6 @@ export type ProductListFilters = {
   search?: string;
   lifecycle?: ProductLifecycle;
   availability?: CommercialAvailability;
-  /** Discovery facets — OR within a facet, AND across facets. */
-  occasionIds?: string[];
-  occasionSlugs?: string[];
-  recipientIds?: string[];
-  recipientSlugs?: string[];
   /** /cvety rewrite: flower-type slug matched via FlowerItem.flowerType.slug. */
   flowerSlugs?: string[];
   /** CatalogCategory ids (already expanded to include descendants). */
@@ -527,32 +522,6 @@ export class ProductsRepository {
     return createdValues;
   }
 
-  async replaceOccasions(
-    productId: string,
-    occasionIds: string[],
-    tx: Prisma.TransactionClient,
-  ): Promise<void> {
-    await tx.productOccasion.deleteMany({ where: { productId } });
-    if (occasionIds.length > 0) {
-      await tx.productOccasion.createMany({
-        data: occasionIds.map((occasionId) => ({ productId, occasionId })),
-      });
-    }
-  }
-
-  async replaceRecipients(
-    productId: string,
-    recipientIds: string[],
-    tx: Prisma.TransactionClient,
-  ): Promise<void> {
-    await tx.productRecipient.deleteMany({ where: { productId } });
-    if (recipientIds.length > 0) {
-      await tx.productRecipient.createMany({
-        data: recipientIds.map((recipientId) => ({ productId, recipientId })),
-      });
-    }
-  }
-
   async replaceTraits(
     productId: string,
     traitIds: string[],
@@ -587,27 +556,6 @@ export function buildProductWhere(
       { description: { contains: filters.search, mode: 'insensitive' } },
     ];
   }
-
-  const occasionIds = nonEmpty(filters.occasionIds);
-  if (occasionIds) {
-    and.push({ occasions: { some: { occasionId: { in: occasionIds } } } });
-  } else {
-    const occasionSlugs = nonEmpty(filters.occasionSlugs);
-    if (occasionSlugs) {
-      and.push({ occasions: { some: { occasion: { slug: { in: occasionSlugs } } } } });
-    }
-  }
-
-  const recipientIds = nonEmpty(filters.recipientIds);
-  if (recipientIds) {
-    and.push({ recipients: { some: { recipientId: { in: recipientIds } } } });
-  } else {
-    const recipientSlugs = nonEmpty(filters.recipientSlugs);
-    if (recipientSlugs) {
-      and.push({ recipients: { some: { recipient: { slug: { in: recipientSlugs } } } } });
-    }
-  }
-
 
   const catalogCategoryIds = nonEmpty(filters.catalogCategoryIds);
   const productKinds = nonEmpty(filters.productKinds as string[] | undefined) as

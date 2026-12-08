@@ -15,27 +15,13 @@ import {
   catalogCountLabel,
   katalogHasActiveFilters,
   katalogHref,
-  taxonomyKatalogHref,
   toggleSlug,
   type KatalogSearchState,
-  type TaxonomyLock,
 } from '@/lib/katalog-search-params';
 import { SORT_OPTIONS } from '@/lib/catalog-search-params';
 
-/** Serializable taxonomy landing route — never pass functions across the RSC boundary. */
-export type TaxonomyHrefRoute = {
-  pathPrefix: '/komu' | '/povod' | '/k-prazdniku';
-  taxonomySlug: string;
-  lock: TaxonomyLock;
-};
-
 /** Keep only commercial top-bar facets; drop technical / noisy ones. */
-const TOP_FACET_KEYS = new Set<CatalogFilterKey>([
-  'flower_type',
-  'occasion',
-  'recipient',
-  'promo',
-]);
+const TOP_FACET_KEYS = new Set<CatalogFilterKey>(['flower_type', 'promo']);
 
 type Props = {
   categorySlug: string;
@@ -44,31 +30,15 @@ type Props = {
   filters: CatalogCategoryFilterPublicDto[];
   listingKind?: CatalogListingKind | null;
   hideToolbar?: boolean;
-  /** Taxonomy landings stay on /komu|/povod|/k-prazdniku (serializable). */
-  taxonomyRoute?: TaxonomyHrefRoute;
   /** “Clear filters” target; defaults to clean category URL. */
   clearHref?: string;
-  /** Facets locked by the page URL — hidden from the bar. */
-  hiddenFilterKeys?: readonly CatalogFilterKey[];
-  /** Treat these facets as non-user filters for the clear link. */
-  ignoreActiveKeys?: readonly CatalogFilterKey[];
 };
 
 function hrefForState(
   categorySlug: string,
   state: KatalogSearchState,
   patch: Partial<KatalogSearchState> | undefined,
-  taxonomyRoute?: TaxonomyHrefRoute,
 ): string {
-  if (taxonomyRoute) {
-    return taxonomyKatalogHref(
-      taxonomyRoute.pathPrefix,
-      taxonomyRoute.taxonomySlug,
-      taxonomyRoute.lock,
-      state,
-      patch,
-    );
-  }
   return katalogHref(categorySlug, state, patch);
 }
 
@@ -80,10 +50,6 @@ function slugListForKey(key: CatalogFilterKey, state: KatalogSearchState): strin
       return state.varieties;
     case 'origin':
       return state.origins;
-    case 'occasion':
-      return state.occasions;
-    case 'recipient':
-      return state.recipients;
     case 'composition_kind':
       return state.compositionKinds.map((k) =>
         k === 'MONO' ? 'mono' : k === 'MIXED' ? 'mixed' : 'unknown',
@@ -105,10 +71,6 @@ function patchForKey(
       return { varieties: toggleSlug(state.varieties, slug) };
     case 'origin':
       return { origins: toggleSlug(state.origins, slug) };
-    case 'occasion':
-      return { occasions: toggleSlug(state.occasions, slug) };
-    case 'recipient':
-      return { recipients: toggleSlug(state.recipients, slug) };
     case 'composition_kind': {
       const kind: CompositionKind | null =
         slug === 'mono' || slug === 'MONO'
@@ -142,42 +104,17 @@ export function KatalogFiltersPanel({
   filters,
   listingKind = null,
   hideToolbar = false,
-  taxonomyRoute,
   clearHref: clearHrefProp,
-  hiddenFilterKeys = [],
-  ignoreActiveKeys = [],
 }: Props) {
   const hrefOf = (patch?: Partial<KatalogSearchState>) =>
-    hrefForState(categorySlug, state, patch, taxonomyRoute);
-  const hidden = new Set(hiddenFilterKeys);
-  const ignore = new Set(ignoreActiveKeys);
-  const clearProbe: KatalogSearchState = {
-    ...state,
-    flowerTypes: ignore.has('flower_type') ? [] : state.flowerTypes,
-    varieties: ignore.has('variety') ? [] : state.varieties,
-    compositionKinds: ignore.has('composition_kind') ? [] : state.compositionKinds,
-    height: ignore.has('stem_height') ? null : state.height,
-    origins: ignore.has('origin') ? [] : state.origins,
-    occasions: ignore.has('occasion') ? [] : state.occasions,
-    recipients: ignore.has('recipient') ? [] : state.recipients,
-    promo: ignore.has('promo') ? false : state.promo,
-    minPriceMinor: ignore.has('price') ? undefined : state.minPriceMinor,
-    maxPriceMinor: ignore.has('price') ? undefined : state.maxPriceMinor,
-  };
-  const hasFilters = katalogHasActiveFilters(clearProbe);
+    hrefForState(categorySlug, state, patch);
+  const hasFilters = katalogHasActiveFilters(state);
   const clearHref = clearHrefProp ?? `/catalog/${encodeURIComponent(categorySlug)}`;
 
-  const showBudget = !hidden.has('price');
   const activeBudget = activeCatalogBudgetId(state);
-  const promoFilter = hidden.has('promo')
-    ? undefined
-    : filters.find((f) => f.key === 'promo' && TOP_FACET_KEYS.has(f.key));
+  const promoFilter = filters.find((f) => f.key === 'promo' && TOP_FACET_KEYS.has(f.key));
   const facetFilters = filters.filter(
-    (f) =>
-      TOP_FACET_KEYS.has(f.key) &&
-      f.key !== 'promo' &&
-      !hidden.has(f.key) &&
-      f.options.length > 0,
+    (f) => TOP_FACET_KEYS.has(f.key) && f.key !== 'promo' && f.options.length > 0,
   );
 
   return (
@@ -202,34 +139,32 @@ export function KatalogFiltersPanel({
         </div>
       )}
 
-      {showBudget ? (
-        <div className="sf-plp-filters__group">
-          <p className="sf-plp-filters__label">Бюджет</p>
-          <div className="sf-plp-filters__chips" role="list">
-            {CATALOG_BUDGET_BANDS.map((band) => {
-              const active = activeBudget === band.id;
-              const href = active
-                ? hrefOf({ minPriceMinor: undefined, maxPriceMinor: undefined })
-                : hrefOf({
-                    minPriceMinor: band.minPriceMinor,
-                    maxPriceMinor: band.maxPriceMinor,
-                  });
-              return (
-                <Link
-                  key={band.id}
-                  href={href}
-                  className="sf-plp-chip"
-                  data-active={active ? 'true' : 'false'}
-                  role="listitem"
-                  scroll={false}
-                >
-                  {band.label}
-                </Link>
-              );
-            })}
-          </div>
+      <div className="sf-plp-filters__group">
+        <p className="sf-plp-filters__label">Бюджет</p>
+        <div className="sf-plp-filters__chips" role="list">
+          {CATALOG_BUDGET_BANDS.map((band) => {
+            const active = activeBudget === band.id;
+            const href = active
+              ? hrefOf({ minPriceMinor: undefined, maxPriceMinor: undefined })
+              : hrefOf({
+                  minPriceMinor: band.minPriceMinor,
+                  maxPriceMinor: band.maxPriceMinor,
+                });
+            return (
+              <Link
+                key={band.id}
+                href={href}
+                className="sf-plp-chip"
+                data-active={active ? 'true' : 'false'}
+                role="listitem"
+                scroll={false}
+              >
+                {band.label}
+              </Link>
+            );
+          })}
         </div>
-      ) : null}
+      </div>
 
       {promoFilter || facetFilters.length > 0 ? (
         <div className="sf-plp-filters__group">
@@ -286,16 +221,14 @@ export function KatalogToolbar({
   state,
   total,
   listingKind = null,
-  taxonomyRoute,
 }: {
   categorySlug: string;
   state: KatalogSearchState;
   total: number;
   listingKind?: CatalogListingKind | null;
-  taxonomyRoute?: TaxonomyHrefRoute;
 }) {
   const hrefOf = (patch?: Partial<KatalogSearchState>) =>
-    hrefForState(categorySlug, state, patch, taxonomyRoute);
+    hrefForState(categorySlug, state, patch);
 
   return (
     <div className="sf-catalog-toolbar">

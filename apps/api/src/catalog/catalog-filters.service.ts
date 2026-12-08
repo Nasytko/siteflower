@@ -34,8 +34,6 @@ const PUBLIC_RUNTIME_FILTER_KEYS = new Set<CatalogFilterKey>([
   'variety',
   'origin',
   'stem_height',
-  'occasion',
-  'recipient',
   'composition_kind',
 ]);
 
@@ -204,30 +202,6 @@ export class CatalogFiltersService {
           where: {
             visibility: 'VISIBLE',
             items: { some: { components: { some: { product: productWhere } } } },
-          },
-          orderBy: [{ sortOrder: 'asc' }, { name: 'asc' }],
-          select: { id: true, slug: true, name: true },
-        });
-        return rows.length > 0 ? rows : null;
-      }
-      case 'occasion': {
-        // Personal поводы only — calendar holidays live under /k-prazdniku.
-        const rows = await this.prisma.client.occasion.findMany({
-          where: {
-            visibility: 'VISIBLE',
-            kind: 'OCCASION',
-            products: { some: { product: productWhere } },
-          },
-          orderBy: [{ sortOrder: 'asc' }, { name: 'asc' }],
-          select: { id: true, slug: true, name: true },
-        });
-        return rows.length > 0 ? rows : null;
-      }
-      case 'recipient': {
-        const rows = await this.prisma.client.recipient.findMany({
-          where: {
-            visibility: 'VISIBLE',
-            products: { some: { product: productWhere } },
           },
           orderBy: [{ sortOrder: 'asc' }, { name: 'asc' }],
           select: { id: true, slug: true, name: true },

@@ -50,8 +50,6 @@ describe('Catalog (integration)', () => {
     await pool.query('DELETE FROM media_assets');
     await pool.query('DELETE FROM product_variants');
     await pool.query('DELETE FROM product_components');
-    await pool.query('DELETE FROM product_occasions');
-    await pool.query('DELETE FROM product_recipients');
     await pool.query('DELETE FROM product_family_members');
     await pool.query('DELETE FROM product_families');
     await pool.query('DELETE FROM products');

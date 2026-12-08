@@ -66,15 +66,14 @@ See [catalog.md](catalog.md), [media.md](media.md), [publishing.md](publishing.m
 
 - `products` (`composition_kind` cache; optional `bouquet_height_cm`; no `featured`)
 - `product_variants`, `product_components` (identity: `flower_item_id` + `sort_order`; recipe qty in ERP)
-- Join tables: `product_occasions`, `product_recipients`
 - `flower_types.composition_class` (`BLOOM` | `DECORATIVE` | null) — SoT for MONO/MIXED/UNKNOWN
 - Legacy composition columns may still exist in DB until deferred contract DROP
 
-**Taxonomies & composition dictionary**
+**Composition dictionary**
 
 - `flower_types`, `flower_forms`, `flower_varieties`, `flower_origins`, `flower_items`
-- `occasions`, `recipients`
 - ~~`flowers` / `bouquet_sizes` / `product_lines`~~ (removed)
+- ~~`occasions` / `recipients` / `product_occasions` / `product_recipients`~~ (removed by `20261208180000_drop_occasion_recipient_taxonomies` — irreversible)
 - Catalog pages / thematic SEO (+ pin/exclude join tables)
 
 **Merchandising**

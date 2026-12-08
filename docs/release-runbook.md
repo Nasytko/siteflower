@@ -123,6 +123,8 @@ Non-interactive. Stages:
 
 **Stop on FAIL** before live migrate. Production schema untouched until step 8.
 
+**⚠️ This release drops tables (irreversible).** `20261208180000_drop_occasion_recipient_taxonomies` deletes the «Повод» / «К празднику» / «Кому» dictionaries — `occasions`, `recipients`, `product_occasions`, `product_recipients` — plus their `occasion` / `recipient` rows in `catalog_filter_definitions` / `catalog_category_filters`, and strips `occasionIds` / `recipientSlugs` style keys from catalog page `rules`. There is no down-migration: recovery is only a restore per §7 from the step 5 / step 8 dump under `/var/backups/shopbuket1/`. By design the old storefront URLs `/povod*`, `/k-prazdniku*`, `/komu*` return **404** (their `slug_redirects` rows are deleted, so no 301 exists). Filled dictionary content is lost — confirm the dump is non-empty before step 8.
+
 Equivalent split form:
 
 ```bash

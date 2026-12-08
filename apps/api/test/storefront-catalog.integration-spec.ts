@@ -1,5 +1,5 @@
 /**
- * Storefront catalog filters / taxonomies / promotions / sitemap.
+ * Storefront catalog filters / promotions / sitemap.
  */
 import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
@@ -51,8 +51,6 @@ describe('Storefront catalog (integration)', () => {
     await pool.query('DELETE FROM media_assets');
     await pool.query('DELETE FROM product_variants');
     await pool.query('DELETE FROM product_components');
-    await pool.query('DELETE FROM product_occasions');
-    await pool.query('DELETE FROM product_recipients');
     await pool.query('DELETE FROM product_family_members');
     await pool.query('DELETE FROM product_families');
     await pool.query('DELETE FROM products');
@@ -61,8 +59,6 @@ describe('Storefront catalog (integration)', () => {
     await pool.query('DELETE FROM flower_varieties');
     await pool.query('DELETE FROM flower_types');
     await pool.query('DELETE FROM flower_origins');
-    await pool.query('DELETE FROM occasions');
-    await pool.query('DELETE FROM recipients');
     await pool.query('DELETE FROM slug_redirects');
     await pool.query('DELETE FROM audit_logs');
     await pool.query('DELETE FROM admin_sessions');
@@ -142,8 +138,6 @@ describe('Storefront catalog (integration)', () => {
     slug?: string;
     priceMinor: string;
     variantName?: string;
-    occasionIds?: string[];
-    recipientIds?: string[];
     flowerItemId?: string;
   }) {
     let product = await http
@@ -208,18 +202,6 @@ describe('Storefront catalog (integration)', () => {
       })
       .expect(200);
 
-    if (input.occasionIds || input.recipientIds) {
-      product = await http
-        .put(`/api/v1/admin/catalog/products/${product.body.id}/taxonomies`)
-        .set('Origin', origin)
-        .send({
-          expectedVersion: product.body.version,
-          occasionIds: input.occasionIds ?? [],
-          recipientIds: input.recipientIds ?? [],
-        })
-        .expect(200);
-    }
-
     const png = await sharp({
       create: { width: 400, height: 400, channels: 3, background: '#aa3355' },
     })
@@ -275,25 +257,8 @@ describe('Storefront catalog (integration)', () => {
     }
   });
 
-  it('filters by budget, multi flower-type/occasion/recipient', async () => {
+  it('filters by budget and multi flower-type', async () => {
     const stamp = Date.now();
-
-    const occasionA = await http
-      .post('/api/v1/admin/catalog/occasions')
-      .set('Origin', origin)
-      .send({ name: 'Birthday', slug: `birthday-${stamp}` })
-      .expect(201);
-    const occasionB = await http
-      .post('/api/v1/admin/catalog/occasions')
-      .set('Origin', origin)
-      .send({ name: 'Just Because', slug: `just-${stamp}` })
-      .expect(201);
-
-    const recipient = await http
-      .post('/api/v1/admin/catalog/recipients')
-      .set('Origin', origin)
-      .send({ name: 'For Mom', slug: `mom-${stamp}` })
-      .expect(201);
 
     const typeRose = await http
       .post('/api/v1/admin/catalog/flower-refs/types')
@@ -320,16 +285,13 @@ describe('Storefront catalog (integration)', () => {
       name: 'Facet Match',
       slug: `facet-match-${stamp}`,
       priceMinor: '9000',
-      occasionIds: [occasionA.body.id],
-      recipientIds: [recipient.body.id],
       flowerItemId: itemRose.body.id,
       variantName: '7 шт',
     });
     const orMatch = await publishProduct({
-      name: 'Facet Or Occasion',
+      name: 'Facet Or Flower Type',
       slug: `facet-or-${stamp}`,
       priceMinor: '9500',
-      occasionIds: [occasionB.body.id],
       flowerItemId: itemPeony.body.id,
       variantName: '15 шт',
     });
@@ -351,25 +313,20 @@ describe('Storefront catalog (integration)', () => {
 
     const byFlowerType = await request(base)
       .get('/api/v1/catalog/products')
+      .query({ flowerTypeSlug: `${typeRose.body.slug},${typePeony.body.slug}` })
+      .expect(200);
+    const multiSlugs = byFlowerType.body.items.map((item: { slug: string }) => item.slug);
+    expect(multiSlugs).toContain(match.slug);
+    expect(multiSlugs).toContain(orMatch.slug);
+    expect(multiSlugs).not.toContain(miss.slug);
+
+    const onlyRose = await request(base)
+      .get('/api/v1/catalog/products')
       .query({ flowerTypeSlug: typeRose.body.slug })
       .expect(200);
-    const flowerTypeSlugs = byFlowerType.body.items.map((item: { slug: string }) => item.slug);
-    expect(flowerTypeSlugs).toContain(match.slug);
-    expect(flowerTypeSlugs).not.toContain(orMatch.slug);
-
-    const byOccasion = await request(base)
-      .get('/api/v1/catalog/products')
-      .query({ occasionSlugs: `${occasionA.body.slug},${occasionB.body.slug}` })
-      .expect(200);
-    const occasionSlugs = byOccasion.body.items.map((item: { slug: string }) => item.slug);
-    expect(occasionSlugs).toContain(match.slug);
-    expect(occasionSlugs).toContain(orMatch.slug);
-
-    const byRecipient = await request(base)
-      .get('/api/v1/catalog/products')
-      .query({ recipientSlugs: recipient.body.slug })
-      .expect(200);
-    expect(byRecipient.body.items.map((item: { slug: string }) => item.slug)).toContain(match.slug);
+    const roseSlugs = onlyRose.body.items.map((item: { slug: string }) => item.slug);
+    expect(roseSlugs).toContain(match.slug);
+    expect(roseSlugs).not.toContain(orMatch.slug);
 
     const flowerTypes = await request(base).get('/api/v1/catalog/flower-types').expect(200);
     expect(flowerTypes.body.some((item: { slug: string }) => item.slug === typeRose.body.slug)).toBe(
@@ -423,16 +380,14 @@ describe('Storefront catalog (integration)', () => {
     await request(base).get('/api/v1/catalog/bestsellers').expect(404);
     await request(base).get('/api/v1/catalog/bestsellers/example-slug').expect(404);
     await request(base).get('/api/v1/storefront/instagram').expect(404);
+    await request(base).get('/api/v1/catalog/occasions').expect(404);
+    await request(base).get('/api/v1/catalog/holidays').expect(404);
+    await request(base).get('/api/v1/catalog/recipients').expect(404);
+    await request(base).get('/api/v1/catalog/taxonomies/occasion/example-slug').expect(404);
   });
 
-  it('serves taxonomy page, related products, and sitemap without drafts', async () => {
+  it('serves related products and sitemap without drafts', async () => {
     const stamp = Date.now();
-    const occasion = await http
-      .post('/api/v1/admin/catalog/occasions')
-      .set('Origin', origin)
-      .send({ name: 'Romantic Day', slug: `romantic-${stamp}`, description: 'Soft' })
-      .expect(201);
-
     const flowerType = await http
       .post('/api/v1/admin/catalog/flower-refs/types')
       .set('Origin', origin)
@@ -447,13 +402,12 @@ describe('Storefront catalog (integration)', () => {
     const primary = await publishProduct({
       name: 'Primary Related',
       priceMinor: '7000',
-      occasionIds: [occasion.body.id],
       flowerItemId: flowerItem.body.id,
     });
     const sibling = await publishProduct({
       name: 'Sibling Related',
       priceMinor: '7500',
-      occasionIds: [occasion.body.id],
+      flowerItemId: flowerItem.body.id,
     });
     await publishProduct({ name: 'Unrelated Other', priceMinor: '9000' });
 
@@ -462,22 +416,6 @@ describe('Storefront catalog (integration)', () => {
       .set('Origin', origin)
       .send({ name: 'Draft Hidden', slug: `draft-hidden-${stamp}` })
       .expect(201);
-
-    const taxonomy = await request(base)
-      .get(`/api/v1/catalog/taxonomies/occasion/${occasion.body.slug}`)
-      .expect(200);
-    expect(taxonomy.body.kind).toBe('occasion');
-    expect(taxonomy.body.slug).toBe(occasion.body.slug);
-    expect(taxonomy.body.seo.resolvedTitle).toContain(occasion.body.name);
-
-    await request(base)
-      .get(`/api/v1/catalog/taxonomies/occasion/missing-${stamp}`)
-      .expect(404);
-
-    const occasions = await request(base).get('/api/v1/catalog/occasions').expect(200);
-    expect(occasions.body.some((item: { slug: string }) => item.slug === occasion.body.slug)).toBe(
-      true,
-    );
 
     const related = await request(base)
       .get(`/api/v1/catalog/products/${primary.slug}/related`)
@@ -492,7 +430,6 @@ describe('Storefront catalog (integration)', () => {
     expect(paths).toContain(`/products/${primary.slug}`);
     // FlowerType pages are not auto-indexed; discovery is filter-based.
     expect(paths).not.toContain(`/cvety/${flowerType.body.slug}`);
-    expect(paths).toContain(`/povod/${occasion.body.slug}`);
     expect(paths).not.toContain(`/products/${draft.body.slug}`);
   });
 

@@ -8,7 +8,7 @@ import {
 
 /**
  * Static seed integrity (no DB):
- * - flowerTypeSlug / occasion / recipient links
+ * - flowerTypeSlug links
  * - no legacy component fields
  * - MONO / MIXED / UNKNOWN + DECORATIVE / unclassified classes
  * - idempotent deleteMany→createMany restore pattern for join tables
@@ -34,27 +34,13 @@ describe('seed-dev-catalog integrity', () => {
   }
 
   const flowerTypesBody = requireBlock(/const FLOWER_TYPES[\s\S]*?= \[([\s\S]*?)\];/, 'FLOWER_TYPES');
-  const occasionsBody = requireBlock(/const OCCASIONS[\s\S]*?= \[([\s\S]*?)\];/, 'OCCASIONS');
-  const holidaysBody = requireBlock(/const HOLIDAYS[\s\S]*?= \[([\s\S]*?)\];/, 'HOLIDAYS');
-  const recipientsBody = requireBlock(/const RECIPIENTS[\s\S]*?= \[([\s\S]*?)\];/, 'RECIPIENTS');
   const bouquetsBody = requireBlock(/const BOUQUETS[\s\S]*?= \[([\s\S]*?)\n\];/, 'BOUQUETS');
 
   const flowerTypeSet = new Set(slugsIn(flowerTypesBody));
-  /** Product.occasionIds may point at personal occasions or calendar holidays. */
-  const occasionSet = new Set([...slugsIn(occasionsBody), ...slugsIn(holidaysBody)]);
-  const recipientSet = new Set(slugsIn(recipientsBody));
   function bouquetSlice(slug: string): string {
     const idx = bouquetsBody.indexOf(`slug: '${slug}'`);
     if (idx < 0) throw new Error(`bouquet ${slug} not found`);
     return bouquetsBody.slice(idx, idx + 1200);
-  }
-
-  function listField(slice: string, field: string): string[] {
-    const match = slice.match(new RegExp(`${field}:\\s*\\[([\\s\\S]*?)\\]`));
-    if (!match?.[1]) throw new Error(`missing ${field}`);
-    return [...match[1].matchAll(/'([^']+)'/g)]
-      .map((m) => m[1])
-      .filter((value): value is string => Boolean(value));
   }
 
   function componentSlugsForBouquet(slug: string): string[] {
@@ -92,42 +78,23 @@ describe('seed-dev-catalog integrity', () => {
     return map;
   }
 
-  it('restores component and taxonomy slug links for every bouquet', () => {
+  it('restores component flowerTypeSlug links for every bouquet', () => {
     const bouquetSlugs = slugsIn(bouquetsBody);
     expect(bouquetSlugs.length).toBeGreaterThanOrEqual(10);
 
     for (const slug of bouquetSlugs) {
-      const slice = bouquetSlice(slug);
       for (const typeSlug of componentSlugsForBouquet(slug)) {
         expect(flowerTypeSet.has(typeSlug)).toBe(true);
-      }
-      for (const occasion of listField(slice, 'occasions')) {
-        expect(occasionSet.has(occasion)).toBe(true);
-      }
-      for (const recipient of listField(slice, 'recipients')) {
-        expect(recipientSet.has(recipient)).toBe(true);
       }
     }
   });
 
-  it('uses deleteMany→createMany restore for components and discovery joins', () => {
+  it('uses deleteMany→createMany restore for components', () => {
     expect(source).toMatch(
       /productComponent\.deleteMany[\s\S]*productComponent\.createMany/,
     );
-    expect(source).toMatch(/productOccasion\.deleteMany[\s\S]*productOccasion\.createMany/);
-    expect(source).toMatch(/productRecipient\.deleteMany[\s\S]*productRecipient\.createMany/);
-    expect(source).toMatch(/Missing occasion slug/);
-    expect(source).toMatch(/Missing recipient slug/);
     expect(source).toMatch(/ensureProductMedia/);
     expect(source).toMatch(/existingPrimary/);
-  });
-
-  it('seeds calendar holidays as Occasion.kind HOLIDAY separately from personal occasions', () => {
-    expect(slugsIn(occasionsBody)).not.toContain('8-marta');
-    expect(slugsIn(holidaysBody)).toContain('8-marta');
-    expect(slugsIn(holidaysBody)).toContain('novyy-god');
-    expect(source).toMatch(/upsertOccasion\(prisma, item, 'OCCASION'\)/);
-    expect(source).toMatch(/upsertOccasion\(prisma, item, 'HOLIDAY'\)/);
   });
 
   it('sets compositionClass explicitly and recomputes Product.compositionKind', () => {

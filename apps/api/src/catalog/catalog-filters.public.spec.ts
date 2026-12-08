@@ -8,8 +8,6 @@ const PUBLIC_RUNTIME_FILTER_KEYS = new Set<CatalogFilterKey>([
   'variety',
   'origin',
   'stem_height',
-  'occasion',
-  'recipient',
   'composition_kind',
 ]);
 

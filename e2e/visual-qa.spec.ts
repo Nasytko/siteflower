@@ -86,15 +86,6 @@ test('visual QA capture matrix', async ({ page }, testInfo) => {
   await page.goto(`${webUrl}/cvety`, { waitUntil: 'domcontentloaded' });
   await shot(page, 'desktop-1440-cvety-hub');
 
-  await page.goto(`${webUrl}/povod`, { waitUntil: 'domcontentloaded' });
-  await shot(page, 'desktop-1440-povod-hub');
-
-  await page.goto(`${webUrl}/povod/den-rozhdeniya`, { waitUntil: 'domcontentloaded' });
-  await shot(page, 'desktop-1440-occasion');
-
-  await page.goto(`${webUrl}/komu/mame`, { waitUntil: 'domcontentloaded' });
-  await shot(page, 'desktop-1440-recipient');
-
   await page.goto(`${webUrl}/cvety/rozy`, { waitUntil: 'domcontentloaded' });
   await shot(page, 'desktop-1440-flower');
 

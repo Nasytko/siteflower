@@ -25,10 +25,7 @@ import {
   type ProductPromotionAdminDto,
   type ProductPublicDto,
   type SeoFieldsDto,
-  type TaxonomyAdminDto,
-  type TaxonomyPublicDto,
   type TaxonomyRefDto,
-  type TaxonomyVisibility,
 } from '@bouquet-one/contracts';
 import { activeVariantPrices } from './catalog.logic';
 import {
@@ -66,8 +63,6 @@ export const PRODUCT_INCLUDE = {
     orderBy: { sortOrder: 'asc' },
     include: { mediaAsset: { include: { derivatives: { orderBy: { width: 'asc' } } } } },
   },
-  occasions: { include: { occasion: true } },
-  recipients: { include: { recipient: true } },
   traits: { include: { trait: { select: { key: true } } } },
   promotion: { include: { variantPrices: true } },
   optionGroups: {
@@ -177,65 +172,8 @@ function toPublicOptionGroups(
   );
 }
 
-/** Shared shape of the SEO-bearing taxonomy tables (occasions, recipients). */
-export type TaxonomyRecord = {
-  id: string;
-  slug: string;
-  name: string;
-  description: string | null;
-  sortOrder: number;
-  visibility: TaxonomyVisibility;
-  version: number;
-  seoTitle: string | null;
-  seoDescription: string | null;
-  noIndex: boolean;
-  createdAt: Date;
-  updatedAt: Date;
-  kind?: 'OCCASION' | 'HOLIDAY';
-};
-
 export function toTaxonomyRef(row: { id: string; slug: string; name: string }): TaxonomyRefDto {
   return { id: row.id, slug: row.slug, name: row.name };
-}
-
-export function toTaxonomyAdminDto(row: TaxonomyRecord): TaxonomyAdminDto {
-  return {
-    id: row.id,
-    slug: row.slug,
-    name: row.name,
-    description: row.description,
-    sortOrder: row.sortOrder,
-    visibility: row.visibility,
-    version: row.version,
-    seoTitle: row.seoTitle,
-    seoDescription: row.seoDescription,
-    noIndex: row.noIndex,
-    createdAt: row.createdAt.toISOString(),
-    updatedAt: row.updatedAt.toISOString(),
-  };
-}
-
-export function toTaxonomyPublicDto(
-  row: TaxonomyRecord,
-  kind: TaxonomyPublicDto['kind'],
-): TaxonomyPublicDto {
-  return {
-    id: row.id,
-    slug: row.slug,
-    name: row.name,
-    description: row.description,
-    kind,
-    seo: {
-      seoTitle: row.seoTitle,
-      seoDescription: row.seoDescription,
-      noIndex: row.noIndex,
-      resolvedTitle: row.seoTitle ?? `${row.name} | BUKET №1`,
-      resolvedDescription:
-        row.seoDescription ??
-        row.description ??
-        `${row.name} — доставка цветов по Гродно | BUKET №1`,
-    },
-  };
 }
 
 /** Promotion row in the shape the pricing helpers expect. */
@@ -460,8 +398,6 @@ export function toProductAdminDto(
       values: group.values.map((value) => mapOptionValueDto(value)),
     })),
     media: product.media.map((media) => toProductMediaDto(media, urlFor)),
-    occasions: product.occasions.map((link) => toTaxonomyRef(link.occasion)),
-    recipients: product.recipients.map((link) => toTaxonomyRef(link.recipient)),
     traitKeys: product.traits.map((link) => link.trait.key),
     createdAt: product.createdAt.toISOString(),
     updatedAt: product.updatedAt.toISOString(),
@@ -565,8 +501,6 @@ export function toProductPublicDto(
         derivatives: dto.derivatives,
       };
     }),
-    occasions: product.occasions.map((link) => toTaxonomyRef(link.occasion)),
-    recipients: product.recipients.map((link) => toTaxonomyRef(link.recipient)),
   };
 }
 
@@ -640,12 +574,6 @@ export function toProductListItemDto(
         )
       : null,
     updatedAt: product.updatedAt.toISOString(),
-    recipients: product.recipients
-      .filter((link) => link.recipient.visibility === 'VISIBLE')
-      .map((link) => toTaxonomyRef(link.recipient)),
-    occasions: product.occasions
-      .filter((link) => link.occasion.visibility === 'VISIBLE')
-      .map((link) => toTaxonomyRef(link.occasion)),
     activeVariantCount: product.variants.filter((variant) => variant.status === 'ACTIVE').length,
     // Deliberately from the product's own rows only: the directory decoration a rose gets below
     // is pre-selected, so it must not turn «требует выбора» on and switch quick-buy off.

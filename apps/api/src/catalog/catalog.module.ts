@@ -26,13 +26,7 @@ import { PublicCatalogController } from './public-catalog.controller';
 import { PublicCatalogService } from './public-catalog.service';
 import { SeoHealthService } from './seo-health.service';
 import { SlugRedirectsService } from './slug-redirects.service';
-import { TaxonomyController } from './taxonomy.controller';
-import { TaxonomyService } from './taxonomy.service';
 
-/**
- * Controller order matters: `TaxonomyController` serves `admin/catalog/:kind`,
- * so every concrete admin path must be registered before it.
- */
 @Module({
   imports: [AppConfigModule, DatabaseModule, AuditModule, MediaModule],
   controllers: [
@@ -44,14 +38,12 @@ import { TaxonomyService } from './taxonomy.service';
     AdminPackagingAddonsController,
     AdminProductFamiliesController,
     AdminSeoController,
-    TaxonomyController,
     PublicCatalogController,
   ],
   providers: [
     ProductsRepository,
     ProductsService,
     ProductsBulkService,
-    TaxonomyService,
     CatalogCategoriesService,
     CatalogPagesService,
     CatalogFiltersService,

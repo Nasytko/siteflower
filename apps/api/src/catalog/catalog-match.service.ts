@@ -51,20 +51,15 @@ export class CatalogMatchService {
     ) {
       return this.lookupCache.lookup;
     }
-    const [flowerTypes, flowerForms, flowerVarieties, occasions, recipients] =
-      await Promise.all([
-        this.prisma.client.flowerType.findMany({ select: { id: true, slug: true } }),
-        this.prisma.client.flowerForm.findMany({ select: { id: true, slug: true } }),
-        this.prisma.client.flowerVariety.findMany({ select: { id: true, slug: true } }),
-        this.prisma.client.occasion.findMany({ select: { id: true, slug: true } }),
-        this.prisma.client.recipient.findMany({ select: { id: true, slug: true } }),
-      ]);
+    const [flowerTypes, flowerForms, flowerVarieties] = await Promise.all([
+      this.prisma.client.flowerType.findMany({ select: { id: true, slug: true } }),
+      this.prisma.client.flowerForm.findMany({ select: { id: true, slug: true } }),
+      this.prisma.client.flowerVariety.findMany({ select: { id: true, slug: true } }),
+    ]);
     const lookup: CatalogTaxonomyLookup = {
       flowerTypes: buildTaxonomySlugIndex(flowerTypes),
       flowerForms: buildTaxonomySlugIndex(flowerForms),
       flowerVarieties: buildTaxonomySlugIndex(flowerVarieties),
-      occasions: buildTaxonomySlugIndex(occasions),
-      recipients: buildTaxonomySlugIndex(recipients),
       flowerTypeAliases: FLOWER_TYPE_SLUG_ALIASES,
     };
     this.lookupCache = { at: now, lookup };
@@ -168,10 +163,6 @@ export function toProductListFilters(
   if (resolved.flowerVarietySlugs) {
     filters.flowerVarietySlugs = resolved.flowerVarietySlugs;
   }
-  if (resolved.occasionIds) filters.occasionIds = resolved.occasionIds;
-  if (resolved.occasionSlugs) filters.occasionSlugs = resolved.occasionSlugs;
-  if (resolved.recipientIds) filters.recipientIds = resolved.recipientIds;
-  if (resolved.recipientSlugs) filters.recipientSlugs = resolved.recipientSlugs;
   if (resolved.minPriceMinor) filters.minPriceMinor = resolved.minPriceMinor;
   if (resolved.maxPriceMinor) filters.maxPriceMinor = resolved.maxPriceMinor;
   if (resolved.traitKeys) filters.traitKeys = resolved.traitKeys;

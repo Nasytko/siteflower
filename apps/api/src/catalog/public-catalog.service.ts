@@ -1,4 +1,4 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import {
   gateListingFiltersByEnabledKeys,
   heightBandWhere,
@@ -7,8 +7,6 @@ import {
   type ProductListItemDto,
   type ProductResolveDto,
   type SitemapEntryDto,
-  type TaxonomyPublicDto,
-  type TaxonomyRefDto,
 } from '@bouquet-one/contracts';
 import type { Prisma } from '@bouquet-one/database';
 import { PrismaService } from '../database/prisma.service';
@@ -30,9 +28,6 @@ import {
   PRODUCT_INCLUDE,
   toProductListItemDto,
   toProductPublicDto,
-  toTaxonomyPublicDto,
-  toTaxonomyRef,
-  type TaxonomyRecord,
 } from './catalog.mapper';
 import { FlowerRefsService } from './flower-refs.service';
 import { PackagingAddonsService } from './packaging-addons.service';
@@ -41,20 +36,6 @@ import type { PublicProductListQueryDto } from './products.dto';
 import { effectivelyPublishedWhere, ProductsRepository } from './products.repository';
 import { PromotionsService } from './promotions.service';
 import { SlugRedirectsService } from './slug-redirects.service';
-
-/** Public landing-page taxonomies (flower types use /cvety via listFlowerTypes). */
-const PUBLIC_TAXONOMY_KINDS = ['occasion', 'holiday', 'recipient'] as const;
-
-type PublicTaxonomyKind = (typeof PUBLIC_TAXONOMY_KINDS)[number];
-
-function isPublicTaxonomyKind(value: string): value is PublicTaxonomyKind {
-  return (PUBLIC_TAXONOMY_KINDS as readonly string[]).includes(value);
-}
-
-const OCCASION_TABLE_KIND: Partial<Record<PublicTaxonomyKind, 'OCCASION' | 'HOLIDAY'>> = {
-  occasion: 'OCCASION',
-  holiday: 'HOLIDAY',
-};
 
 @Injectable()
 export class PublicCatalogService {
@@ -160,10 +141,6 @@ export class PublicCatalogService {
 
     // /katalog/[slug]: only Filter Pool–enabled facets may affect Prisma WHERE.
     let gatedFacet = {
-      occasionIds: query.occasionIds,
-      occasionSlugs: query.occasionSlugs,
-      recipientIds: query.recipientIds,
-      recipientSlugs: query.recipientSlugs,
       promotionalOnly: query.promotionalOnly,
       minPriceMinor: query.minPriceMinor,
       maxPriceMinor: query.maxPriceMinor,
@@ -357,8 +334,6 @@ export class PublicCatalogService {
       throw new NotFoundException('Product not found');
     }
 
-    const occasionIds = product.occasions.map((link) => link.occasionId);
-    const recipientIds = product.recipients.map((link) => link.recipientId);
     const flowerTypeIds = product.components
       .map((component) => component.flowerItem?.flowerTypeId)
       .filter((id): id is string => Boolean(id));
@@ -367,12 +342,6 @@ export class PublicCatalogService {
     const overlap: Prisma.ProductWhereInput[] = [];
     if (product.catalogCategoryId) {
       overlap.push({ catalogCategoryId: product.catalogCategoryId });
-    }
-    if (occasionIds.length > 0) {
-      overlap.push({ occasions: { some: { occasionId: { in: occasionIds } } } });
-    }
-    if (recipientIds.length > 0) {
-      overlap.push({ recipients: { some: { recipientId: { in: recipientIds } } } });
     }
     if (flowerItemIds.length > 0) {
       overlap.push({ components: { some: { flowerItemId: { in: flowerItemIds } } } });
@@ -399,60 +368,17 @@ export class PublicCatalogService {
     return items.map((item) => toProductListItemDto(item, this.urlFor, now, decoration));
   }
 
-  listOccasions(): Promise<TaxonomyRefDto[]> {
-    return this.listVisibleTaxonomyRefs('occasion');
-  }
-
-  listHolidays(): Promise<TaxonomyRefDto[]> {
-    return this.listVisibleTaxonomyRefs('holiday');
-  }
-
-  listRecipients(): Promise<TaxonomyRefDto[]> {
-    return this.listVisibleTaxonomyRefs('recipient');
-  }
-
   listPromotionalProducts(limit = 24): Promise<ProductListItemDto[]> {
     return this.promotions.listPublicPromotionalProducts(limit);
-  }
-
-  async getTaxonomyPublic(kind: string, slug: string): Promise<TaxonomyPublicDto> {
-    if (!isPublicTaxonomyKind(kind)) {
-      throw new BadRequestException('Unknown taxonomy kind');
-    }
-    const occasionKind = OCCASION_TABLE_KIND[kind];
-    const row = occasionKind
-      ? await this.prisma.client.occasion.findFirst({
-          where: { slug, kind: occasionKind },
-        })
-      : await this.taxonomyDelegate(kind).findUnique({ where: { slug } });
-    if (!row || row.visibility !== 'VISIBLE') {
-      throw new NotFoundException('Taxonomy entry not found');
-    }
-    return toTaxonomyPublicDto(row, kind);
   }
 
   async getSitemap(): Promise<SitemapEntryDto[]> {
     const now = new Date();
     // Single source: CatalogCategory (SYSTEM_HUB / LEGACY / published THEMATIC).
     // SeoLandingPage is not read for sitemap after Task 03 consolidation.
-    const [products, occasions, holidays, recipients, categories] = await Promise.all([
+    const [products, categories] = await Promise.all([
       this.prisma.client.product.findMany({
         where: { ...effectivelyPublishedWhere(now), noIndex: false },
-        select: { slug: true, updatedAt: true },
-        orderBy: { updatedAt: 'desc' },
-      }),
-      this.prisma.client.occasion.findMany({
-        where: { visibility: 'VISIBLE', noIndex: false, kind: 'OCCASION' },
-        select: { slug: true, updatedAt: true },
-        orderBy: { updatedAt: 'desc' },
-      }),
-      this.prisma.client.occasion.findMany({
-        where: { visibility: 'VISIBLE', noIndex: false, kind: 'HOLIDAY' },
-        select: { slug: true, updatedAt: true },
-        orderBy: { updatedAt: 'desc' },
-      }),
-      this.prisma.client.recipient.findMany({
-        where: { visibility: 'VISIBLE', noIndex: false },
         select: { slug: true, updatedAt: true },
         orderBy: { updatedAt: 'desc' },
       }),
@@ -491,26 +417,11 @@ export class PublicCatalogService {
       { path: '/catalog', updatedAt: newestProductUpdate },
       { path: '/catalog/bouquets', updatedAt: newestProductUpdate },
       { path: '/akcii', updatedAt: newestProductUpdate },
-      { path: '/povod', updatedAt: newestProductUpdate },
-      { path: '/k-prazdniku', updatedAt: newestProductUpdate },
-      { path: '/komu', updatedAt: newestProductUpdate },
       ...products.map((product) => ({
         path: `/products/${product.slug}`,
         updatedAt: product.updatedAt.toISOString(),
       })),
       ...categoryPaths,
-      ...occasions.map((occasion) => ({
-        path: `/povod/${occasion.slug}`,
-        updatedAt: occasion.updatedAt.toISOString(),
-      })),
-      ...holidays.map((holiday) => ({
-        path: `/k-prazdniku/${holiday.slug}`,
-        updatedAt: holiday.updatedAt.toISOString(),
-      })),
-      ...recipients.map((recipient) => ({
-        path: `/komu/${recipient.slug}`,
-        updatedAt: recipient.updatedAt.toISOString(),
-      })),
     ]) {
       const prev = byPath.get(entry.path);
       if (!prev || (entry.updatedAt && (!prev.updatedAt || entry.updatedAt > prev.updatedAt))) {
@@ -519,44 +430,4 @@ export class PublicCatalogService {
     }
     return [...byPath.values()];
   }
-
-  private async listVisibleTaxonomyRefs(kind: PublicTaxonomyKind): Promise<TaxonomyRefDto[]> {
-    const occasionKind = OCCASION_TABLE_KIND[kind];
-    if (occasionKind) {
-      const rows = await this.prisma.client.occasion.findMany({
-        where: { visibility: 'VISIBLE', kind: occasionKind },
-        orderBy: [{ sortOrder: 'asc' }, { name: 'asc' }],
-        select: { id: true, slug: true, name: true },
-      });
-      return rows.map(toTaxonomyRef);
-    }
-    const rows = await this.taxonomyDelegate(kind).findMany({
-      where: { visibility: 'VISIBLE' },
-      orderBy: [{ sortOrder: 'asc' }, { name: 'asc' }],
-      select: { id: true, slug: true, name: true },
-    });
-    return rows.map(toTaxonomyRef);
-  }
-
-  private taxonomyDelegate(kind: PublicTaxonomyKind): PublicTaxonomyDelegate {
-    const db = this.prisma.client;
-    const delegates = {
-      occasion: db.occasion,
-      holiday: db.occasion,
-      recipient: db.recipient,
-    };
-    return delegates[kind] as unknown as PublicTaxonomyDelegate;
-  }
 }
-
-/** Columns present on every public taxonomy row. */
-type PublicTaxonomyRow = TaxonomyRecord;
-
-type PublicTaxonomyDelegate = {
-  findUnique(args: { where: { slug: string } }): Promise<PublicTaxonomyRow | null>;
-  findMany(args: {
-    where?: { visibility?: 'VISIBLE' | 'HIDDEN'; kind?: 'OCCASION' | 'HOLIDAY' };
-    orderBy?: Array<{ sortOrder?: 'asc' | 'desc'; name?: 'asc' | 'desc' }>;
-    select?: { id: true; slug: true; name: true };
-  }): Promise<Array<{ id: string; slug: string; name: string }>>;
-};

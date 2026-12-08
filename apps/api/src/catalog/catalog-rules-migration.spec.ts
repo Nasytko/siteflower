@@ -14,8 +14,6 @@ const lookup = {
   ]),
   flowerForms: buildTaxonomySlugIndex([]),
   flowerVarieties: buildTaxonomySlugIndex([]),
-  occasions: buildTaxonomySlugIndex([]),
-  recipients: buildTaxonomySlugIndex([]),
   flowerTypeAliases: FLOWER_TYPE_SLUG_ALIASES,
 };
 

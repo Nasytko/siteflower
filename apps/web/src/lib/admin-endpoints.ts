@@ -5,51 +5,6 @@
 
 const ADMIN = '/api/v1/admin';
 
-export const TAXONOMY_KINDS = ['occasions', 'holidays', 'recipients'] as const;
-export type TaxonomyKind = (typeof TAXONOMY_KINDS)[number];
-
-export type TaxonomyKindMeta = {
-  kind: TaxonomyKind;
-  title: string;
-  lead: string;
-  /** Singular for the "add" form. */
-  itemLabel: string;
-  hasDescription: boolean;
-  /** Occasions/holidays/recipients expose SEO overrides. */
-  hasSeo: boolean;
-};
-
-export const TAXONOMY_KIND_META: Record<TaxonomyKind, TaxonomyKindMeta> = {
-  occasions: {
-    kind: 'occasions',
-    title: 'Поводы',
-    lead: 'День рождения, свадьба и другие личные поводы.',
-    itemLabel: 'повод',
-    hasDescription: true,
-    hasSeo: true,
-  },
-  holidays: {
-    kind: 'holidays',
-    title: 'К празднику',
-    lead: '8 марта, Новый год, 14 февраля и другие даты.',
-    itemLabel: 'праздник',
-    hasDescription: true,
-    hasSeo: true,
-  },
-  recipients: {
-    kind: 'recipients',
-    title: 'Кому',
-    lead: 'Маме, девушке, коллеге — для кого букет.',
-    itemLabel: 'получателя',
-    hasDescription: true,
-    hasSeo: true,
-  },
-};
-
-export function isTaxonomyKind(value: string): value is TaxonomyKind {
-  return (TAXONOMY_KINDS as readonly string[]).includes(value);
-}
-
 export const adminEndpoints = {
   products: `${ADMIN}/catalog/products`,
   product: (id: string) => `${ADMIN}/catalog/products/${id}`,
@@ -57,7 +12,6 @@ export const adminEndpoints = {
   productEditor: (id: string) => `${ADMIN}/catalog/products/${id}/editor`,
   productPreview: (id: string) => `${ADMIN}/catalog/products/${id}/preview`,
   productVariants: (id: string) => `${ADMIN}/catalog/products/${id}/variants`,
-  productTaxonomies: (id: string) => `${ADMIN}/catalog/products/${id}/taxonomies`,
   productPromotion: (id: string) => `${ADMIN}/catalog/products/${id}/promotion`,
   productLifecycle: (id: string, action: 'publish' | 'unpublish' | 'archive' | 'restore') =>
     `${ADMIN}/catalog/products/${id}/${action}`,
@@ -71,13 +25,6 @@ export const adminEndpoints = {
   productMediaItem: (id: string, mediaId: string) =>
     `${ADMIN}/catalog/products/${id}/media/${mediaId}`,
   productMediaOrder: (id: string) => `${ADMIN}/catalog/products/${id}/media/order`,
-
-  taxonomy: (kind: TaxonomyKind) => `${ADMIN}/catalog/${kind}`,
-  taxonomyItem: (kind: TaxonomyKind, id: string) => `${ADMIN}/catalog/${kind}/${id}`,
-  taxonomyDeleteImpact: (kind: TaxonomyKind, id: string) =>
-    `${ADMIN}/catalog/${kind}/${id}/delete-impact`,
-  taxonomyUnlinkProducts: (kind: TaxonomyKind, id: string) =>
-    `${ADMIN}/catalog/${kind}/${id}/unlink-products`,
 
   packagingAddons: `${ADMIN}/catalog/packaging-addons`,
   packagingAddon: (id: string) => `${ADMIN}/catalog/packaging-addons/${id}`,

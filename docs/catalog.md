@@ -1,6 +1,6 @@
 # Catalog domain
 
-> **Current model:** sellable **Product** (+ in-card **ProductVariant** for size/price, e.g. «7 шт»), optional **ProductFamily** (cross-product UX only), hierarchical **CatalogCategory**, flower dictionary (**FlowerType** → **FlowerVariety** → **FlowerItem** with origin/height), composition via **ProductComponent** → FlowerItem + quantity, plus discovery facets (budget, occasion, recipient, flower type / variety / origin / stem height) and promotions. **`/cvety` uses FlowerType**, not a legacy composition-Flower table.
+> **Current model:** sellable **Product** (+ in-card **ProductVariant** for size/price, e.g. «7 шт»), optional **ProductFamily** (cross-product UX only), hierarchical **CatalogCategory**, flower dictionary (**FlowerType** → **FlowerVariety** → **FlowerItem** with origin/height), composition via **ProductComponent** → FlowerItem + quantity, plus discovery facets (budget, promotion, flower type / variety / origin / stem height) and promotions. **`/cvety` uses FlowerType**, not a legacy composition-Flower table.
 
 ## Product vs Variant vs Family
 
@@ -73,7 +73,7 @@ Managed catalog pages / thematic SEO rules use the same list-filter rules (`comp
 
 ## Catalog navigation (CatalogCategory)
 
-Hierarchical tree for storefront menus and PLPs (Цветы → Розы, Букеты → …). Separate from discovery taxonomies.
+Hierarchical tree for storefront menus and PLPs (Цветы → Розы, Букеты → …). Separate from discovery filters.
 
 - Optional `listingKind`: `FLOWERS` | `BOUQUETS` | `COMPOSITIONS` | `GIFTS` | `OTHER` (UI hint for filters).
 - Product.catalogCategoryId is nullable (legacy products stay valid until assigned).
@@ -120,7 +120,7 @@ Public **`/cvety` and flower-type filters** resolve through composition (`Produc
 
 ### Category placement
 
-**Single** `Product.catalogCategoryId` is kept (not M:N). Navigation uses the category tree + descendant expansion; cross-cutting discovery stays on occasions/composition facets. Revisit M:N only if the same SKU must appear in sibling branches without a shared ancestor.
+**Single** `Product.catalogCategoryId` is kept (not M:N). Navigation uses the category tree + descendant expansion; cross-cutting discovery stays on flower/composition facets. Revisit M:N only if the same SKU must appear in sibling branches without a shared ancestor.
 
 ### Filter pool
 
@@ -152,15 +152,9 @@ Used FlowerItems cannot be hard-deleted — archive with `visibility: HIDDEN`. F
 
 No universal attribute builder / PIM.
 
-## Taxonomies & merchandising dimensions
+## Merchandising dimensions
 
-Managed taxonomy entities (slug, name, sortOrder, visibility `VISIBLE`|`HIDDEN`, SEO fields, version):
-
-| Entity | Role |
-| --- | --- |
-| Occasions | «Повод» |
-| Recipients | «Кому» |
-Additional catalog config (not generic CMS taxonomies):
+Catalog config entities:
 
 | Entity | Role |
 | --- | --- |
@@ -178,14 +172,14 @@ Effective publication: `lifecycle=PUBLISHED` AND schedule window includes now.
 
 ## Optimistic concurrency
 
-`version` integer on Product / taxonomies / promotions / budget ranges. Updates send `expectedVersion`; mismatch → HTTP 409.
+`version` integer on Product / dictionary rows / promotions / budget ranges. Updates send `expectedVersion`; mismatch → HTTP 409.
 
 ## Duplicate product
 
 `POST /api/v1/admin/catalog/products/:id/duplicate` (`CATALOG_CREATE`) creates a new **DRAFT** from an existing product in one DB transaction:
 
 - New product / variant / component IDs; unique slug (`…-kopiya`, then `-2`, …)
-- Copies catalog template fields (name + « — копия», descriptions, taxonomies, composition, media links, manual SEO overrides)
+- Copies catalog template fields (name + « — копия», descriptions, composition, media links, manual SEO overrides)
 - **Reuses** existing `MediaAsset` rows (no S3 copy)
 - **Does not** copy promotions or publish schedule
 - **Does not** create stock / supply / inventory (Product is not ERP inventory)
@@ -206,8 +200,6 @@ Invalidate storefront cache on product publish/update and merchandising changes 
 | `/products/[slug]` | **Product PDP** (canonical product URL) |
 | `/akcii` | Effective promotions |
 | `/cvety`, `/cvety/[slug]` | FlowerType discovery hub (via composition; not CatalogCategory) |
-| `/povod`, `/povod/[slug]` | Occasions hub / landing |
-| `/komu`, `/komu/[slug]` | Recipients hub / landing |
 
 Legacy `/bukety` and `/bukety/[slug]` permanently redirect to `/catalog/bouquets` and `/products/[slug]`.
 

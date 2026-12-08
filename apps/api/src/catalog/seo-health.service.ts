@@ -49,12 +49,8 @@ export class SeoHealthService {
     const [
       products,
       flowerTypes,
-      occasions,
-      recipients,
       sitemapProducts,
       sitemapFlowerTypes,
-      sitemapOccasions,
-      sitemapRecipients,
       catalogPages,
       sitemapCatalogPages,
     ] = await Promise.all([
@@ -93,46 +89,12 @@ export class SeoHealthService {
         },
         orderBy: [{ sortOrder: 'asc' }, { name: 'asc' }],
       }),
-      this.prisma.client.occasion.findMany({
-        select: {
-          id: true,
-          name: true,
-          slug: true,
-          visibility: true,
-          description: true,
-          noIndex: true,
-          seoTitle: true,
-          seoDescription: true,
-        },
-        orderBy: [{ sortOrder: 'asc' }, { name: 'asc' }],
-      }),
-      this.prisma.client.recipient.findMany({
-        select: {
-          id: true,
-          name: true,
-          slug: true,
-          visibility: true,
-          description: true,
-          noIndex: true,
-          seoTitle: true,
-          seoDescription: true,
-        },
-        orderBy: [{ sortOrder: 'asc' }, { name: 'asc' }],
-      }),
       this.prisma.client.product.findMany({
         where: { ...effectivelyPublishedWhere(now), noIndex: false },
         select: { slug: true },
       }),
       this.prisma.client.flowerType.findMany({
         where: { visibility: 'VISIBLE' },
-        select: { slug: true },
-      }),
-      this.prisma.client.occasion.findMany({
-        where: { visibility: 'VISIBLE', noIndex: false },
-        select: { slug: true },
-      }),
-      this.prisma.client.recipient.findMany({
-        where: { visibility: 'VISIBLE', noIndex: false },
         select: { slug: true },
       }),
       this.prisma.client.catalogCategory.findMany({
@@ -168,8 +130,6 @@ export class SeoHealthService {
       '/catalog/stems',
       '/akcii',
       ...sitemapProducts.map((p) => `/products/${p.slug}`),
-      ...sitemapOccasions.map((o) => `/povod/${o.slug}`),
-      ...sitemapRecipients.map((r) => `/komu/${r.slug}`),
       ...sitemapCatalogPages.map((l) => `/catalog/${l.slug}`),
     ]);
     void sitemapFlowerTypes;
@@ -223,7 +183,7 @@ export class SeoHealthService {
         seoTitle: string | null;
         seoDescription: string | null;
       }>,
-      entityType: 'flower' | 'occasion' | 'recipient',
+      entityType: 'flower',
       pathFor: (slug: string) => string | null,
       adminKind: string,
       hasPublicLanding: boolean,
@@ -270,8 +230,6 @@ export class SeoHealthService {
       'flower-refs',
       false,
     );
-    pushTaxonomy(occasions, 'occasion', (slug) => `/povod/${slug}`, 'occasions', true);
-    pushTaxonomy(recipients, 'recipient', (slug) => `/komu/${slug}`, 'recipients', true);
     for (const pageRow of catalogPages) {
       const path = `/catalog/${pageRow.slug}`;
       const rules =
@@ -400,15 +358,9 @@ export class SeoHealthService {
 
     const publishedEntityCount =
       products.filter((p) => isEffectivelyPublished(p, now)).length +
-      flowerTypes.filter((f) => f.visibility === 'VISIBLE').length +
-      occasions.filter((o) => o.visibility === 'VISIBLE').length +
-      recipients.filter((r) => r.visibility === 'VISIBLE').length;
+      flowerTypes.filter((f) => f.visibility === 'VISIBLE').length;
 
-    const indexableEntityCount =
-      sitemapProducts.length +
-      sitemapFlowerTypes.length +
-      sitemapOccasions.length +
-      sitemapRecipients.length;
+    const indexableEntityCount = sitemapProducts.length + sitemapFlowerTypes.length;
 
     const missingSamples = items
       .filter((item) =>
@@ -509,12 +461,6 @@ const STATIC_PAGES = [
     name: 'Раздел «Цветы»',
     path: '/catalog/stems',
     message: 'Хаб цветов использует общую SEO-разметку витрины.',
-  },
-  {
-    id: 'static-povod',
-    name: 'Раздел «Поводы»',
-    path: '/povod',
-    message: 'Хаб поводов использует общую SEO-разметку витрины.',
   },
   {
     id: 'static-akcii',

@@ -55,8 +55,6 @@ describe('Catalog taxonomy lifecycle (integration)', () => {
     await pool.query('DELETE FROM product_families');
     await pool.query('DELETE FROM product_variants');
     await pool.query('DELETE FROM product_components');
-    await pool.query('DELETE FROM product_occasions');
-    await pool.query('DELETE FROM product_recipients');
     await pool.query('DELETE FROM product_media');
     await pool.query('DELETE FROM products');
     await pool.query('DELETE FROM flower_items');
@@ -559,8 +557,6 @@ describe('Catalog taxonomy lifecycle (integration)', () => {
             sortOrder: 0,
           },
         ],
-        occasionIds: [],
-        recipientIds: [],
         promotion: { enabled: false, type: 'PERCENT', percentOff: null, startsAt: null, endsAt: null },
         groupIds: [],
       })

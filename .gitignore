@@ -24,7 +24,7 @@ packages/database/generated/
 .turbo/
 
 # Agent scratch space (diff dumps, analysis scripts, logs)
-.qwen/tmp/
+.qwen/
 
 # Test / coverage
 coverage/

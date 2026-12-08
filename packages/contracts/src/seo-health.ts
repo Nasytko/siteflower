@@ -6,13 +6,7 @@
 export const SEO_SEVERITIES = ['CRITICAL', 'WARNING', 'INFO', 'PASS'] as const;
 export type SeoSeverity = (typeof SEO_SEVERITIES)[number];
 
-export const SEO_ENTITY_TYPES = [
-  'product',
-  'flower',
-  'occasion',
-  'recipient',
-  'page',
-] as const;
+export const SEO_ENTITY_TYPES = ['product', 'flower', 'page'] as const;
 export type SeoEntityType = (typeof SEO_ENTITY_TYPES)[number];
 
 export const SEO_HEALTH_STATUSES = ['attention', 'improve', 'good'] as const;
@@ -98,7 +92,7 @@ export type ProductSeoAnalysisInput = {
 
 export type TaxonomySeoAnalysisInput = {
   id: string;
-  entityType: Extract<SeoEntityType, 'flower' | 'occasion' | 'recipient'>;
+  entityType: Extract<SeoEntityType, 'flower'>;
   name: string;
   slug: string;
   visibility: 'VISIBLE' | 'HIDDEN';

@@ -23,9 +23,6 @@ const FALLBACK_HUB_PATHS = [
   '/catalog',
   '/catalog/bouquets',
   '/akcii',
-  '/povod',
-  '/k-prazdniku',
-  '/komu',
 ] as const;
 
 function entryFor(

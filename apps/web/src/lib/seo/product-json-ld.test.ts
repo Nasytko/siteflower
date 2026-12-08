@@ -53,8 +53,6 @@ function baseProduct(overrides: Partial<ProductPublicDto> = {}): ProductPublicDt
     components: [],
     optionGroups: [],
     media: [],
-    occasions: [],
-    recipients: [],
     productKind: 'BOUQUET',
     compositionKind: 'UNKNOWN',
     ...overrides,

@@ -33,8 +33,6 @@ type Props = {
   products: ProductListItemDto[];
 };
 
-type FacetOption = { slug: string; name: string };
-
 const DEFAULT_QTY = 15;
 
 const DECOR_SUMMARY: Record<DecorKind, string> = {
@@ -67,7 +65,6 @@ export function RoseBouquetBuilder({ products }: Props) {
   const [qtyDraft, setQtyDraft] = useState(String(DEFAULT_QTY));
   const [decor, setDecor] = useState<DecorKind>(() => defaultDecorKind(decorKinds));
   const [budget, setBudget] = useState<HomeBudgetBandId>('all');
-  const [recipient, setRecipient] = useState<string>('all');
 
   function setQty(next: number) {
     const value = clampQty(next);
@@ -80,26 +77,10 @@ export function RoseBouquetBuilder({ products }: Props) {
     setQty(Number.isNaN(parsed) ? qty : parsed);
   }
 
-  const recipients = useMemo(() => {
-    const map = new Map<string, FacetOption>();
-    for (const product of stems) {
-      for (const item of product.recipients ?? []) {
-        if (!map.has(item.slug)) map.set(item.slug, { slug: item.slug, name: item.name });
-      }
-    }
-    return [...map.values()].sort((a, b) => a.name.localeCompare(b.name, 'ru'));
-  }, [stems]);
-
   const quoted = useMemo(
     () =>
-      stems
-        .filter(
-          (product) =>
-            recipient === 'all' ||
-            (product.recipients ?? []).some((item) => item.slug === recipient),
-        )
-        .map((product) => ({ product, quote: quoteQuickBuy(product, qty, decor) })),
-    [stems, recipient, qty, decor],
+      stems.map((product) => ({ product, quote: quoteQuickBuy(product, qty, decor) })),
+    [stems, qty, decor],
   );
 
   const visible = useMemo(
@@ -110,18 +91,21 @@ export function RoseBouquetBuilder({ products }: Props) {
     [quoted, budget],
   );
 
-  const budgetHint = useMemo(() => {
-    if (visible.length > 0 || budget === 'all') return null;
-    const band = HOME_BUDGET_BANDS.find((row) => row.id === budget);
-    if (!band || band.maxMinor == null) return null;
-    let best = 0;
-    for (const { product } of quoted) {
-      best = Math.max(best, maxQtyUnderBudget(product, decor, BigInt(band.maxMinor)));
-    }
-    return best > 0 ? { qty: best, label: band.label } : null;
-  }, [visible.length, budget, quoted, decor]);
+  const budgetHint = useMemo(
+    () => {
+      if (visible.length > 0 || budget === 'all') return null;
+      const band = HOME_BUDGET_BANDS.find((row) => row.id === budget);
+      if (!band || band.maxMinor == null) return null;
+      let best = 0;
+      for (const { product } of quoted) {
+        best = Math.max(best, maxQtyUnderBudget(product, decor, BigInt(band.maxMinor)));
+      }
+      return best > 0 ? { qty: best, label: band.label } : null;
+    },
+    [visible.length, budget, quoted, decor],
+  );
 
-  const filtersActive = budget !== 'all' || recipient !== 'all';
+  const filtersActive = budget !== 'all';
   const decorSummary = DECOR_SUMMARY[decor];
 
   if (stems.length === 0) return null;
@@ -232,29 +216,6 @@ export function RoseBouquetBuilder({ products }: Props) {
                 </button>
               ))}
             </div>
-            {recipients.length > 0 ? (
-              <div className="sf-rb__chips sf-rb__chips--scroll sf-rb__chips--soft" role="group" aria-label="Кому">
-                <button
-                  type="button"
-                  className="sf-rb__chip"
-                  aria-pressed={recipient === 'all'}
-                  onClick={() => setRecipient('all')}
-                >
-                  Всем
-                </button>
-                {recipients.map((item) => (
-                  <button
-                    key={item.slug}
-                    type="button"
-                    className="sf-rb__chip"
-                    aria-pressed={recipient === item.slug}
-                    onClick={() => setRecipient(item.slug)}
-                  >
-                    {item.name}
-                  </button>
-                ))}
-              </div>
-            ) : null}
           </div>
         </div>
 
@@ -268,10 +229,7 @@ export function RoseBouquetBuilder({ products }: Props) {
             <button
               type="button"
               className="sf-rb__reset"
-              onClick={() => {
-                setBudget('all');
-                setRecipient('all');
-              }}
+              onClick={() => setBudget('all')}
             >
               Сбросить фильтры
             </button>
@@ -297,10 +255,7 @@ export function RoseBouquetBuilder({ products }: Props) {
               <button
                 type="button"
                 className="sf-home-btn"
-                onClick={() => {
-                  setBudget('all');
-                  setRecipient('all');
-                }}
+                onClick={() => setBudget('all')}
               >
                 Показать все розы
               </button>

@@ -11,8 +11,7 @@ import {
   type ProductKind,
 } from '@bouquet-one/contracts';
 import { AdminLabelWithTip } from '@/components/admin/admin-tip';
-import { TaxonomyQuickPick } from '@/components/admin/taxonomy-quick-pick';
-import type { ComponentDraft, PickerOption, VariantDraft } from '@/components/admin/product-editor-shared';
+import type { ComponentDraft, VariantDraft } from '@/components/admin/product-editor-shared';
 import type { CategoryPickerOption } from '@/lib/admin-catalog-picker-labels';
 import { giftSubtypeOptions } from '@/lib/admin-catalog-picker-labels';
 import { availabilityLabel, productKindLabel } from '@/lib/admin-labels';
@@ -25,7 +24,6 @@ export type {
 
 type Props = {
   canUpdate: boolean;
-  canCreate: boolean;
   productKind: ProductKind;
   setProductKind: (value: ProductKind) => void;
   basic: {
@@ -48,7 +46,7 @@ type Props = {
   >;
   slugManual: boolean;
   onNameTyped?: () => void;
-  blocks?: Array<'kind' | 'identity' | 'copy' | 'audience'>;
+  blocks?: Array<'kind' | 'identity' | 'copy' | 'traits'>;
   components: ComponentDraft[];
   variants: VariantDraft[];
   setVariants: React.Dispatch<React.SetStateAction<VariantDraft[]>>;
@@ -56,25 +54,14 @@ type Props = {
   setCatalogCategoryId: (value: string) => void;
   categories: CategoryPickerOption[];
   discovery: {
-    occasionIds: string[];
-    recipientIds: string[];
     traitKeys: string[];
   };
   setDiscovery: React.Dispatch<
     React.SetStateAction<{
-      occasionIds: string[];
-      recipientIds: string[];
       traitKeys: string[];
     }>
   >;
-  occasions: PickerOption[];
-  holidays: PickerOption[];
-  recipients: PickerOption[];
   traitOptions: Array<{ key: string; name: string; description: string | null }>;
-  onTaxonomyCreated: (
-    kind: 'occasions' | 'holidays' | 'recipients',
-    item: PickerOption,
-  ) => void;
   publication: {
     availability: CommercialAvailability;
     publishAt: string;
@@ -95,14 +82,13 @@ type Props = {
 export function ProductEditorMainTab(props: Props) {
   const {
     canUpdate,
-    canCreate,
     productKind,
     setProductKind,
     basic,
     setBasic,
     slugManual,
     onNameTyped,
-    blocks = ['kind', 'identity', 'copy', 'audience'],
+    blocks = ['kind', 'identity', 'copy', 'traits'],
     components,
     variants,
     setVariants,
@@ -111,11 +97,7 @@ export function ProductEditorMainTab(props: Props) {
     categories,
     discovery,
     setDiscovery,
-    occasions,
-    holidays,
-    recipients,
     traitOptions,
-    onTaxonomyCreated,
     publication,
     setPublication,
     legacyDescriptionConflict = false,
@@ -364,78 +346,19 @@ export function ProductEditorMainTab(props: Props) {
       </section>
       ) : null}
 
-      {show('audience') ? (
+      {show('traits') ? (
       <section className="sf-pe-card">
         <div className="sf-pe-card__head">
           <div>
-            <h2>Кому и к какому поводу</h2>
+            <h2>Особенности</h2>
             <p className="sf-pe-card__lead">
               Для фильтров на сайте. На публикацию не влияет — можно заполнить позже.
             </p>
           </div>
         </div>
         <div className="sf-pe-card__body sf-pe-picks">
-          <TaxonomyQuickPick
-            kind="occasions"
-            legend="Повод"
-            options={occasions}
-            selectedIds={discovery.occasionIds.filter((id) =>
-              occasions.some((item) => item.id === id),
-            )}
-            canCreate={canCreate}
-            canUpdate={canUpdate}
-            onChange={(ids) => {
-              const holidayIds = new Set(holidays.map((item) => item.id));
-              setDiscovery((prev) => ({
-                ...prev,
-                occasionIds: [
-                  ...ids,
-                  ...prev.occasionIds.filter((id) => holidayIds.has(id)),
-                ],
-              }));
-              touch();
-            }}
-            onCreated={(item) => onTaxonomyCreated('occasions', item)}
-          />
-          <TaxonomyQuickPick
-            kind="holidays"
-            legend="К празднику"
-            options={holidays}
-            selectedIds={discovery.occasionIds.filter((id) =>
-              holidays.some((item) => item.id === id),
-            )}
-            canCreate={canCreate}
-            canUpdate={canUpdate}
-            onChange={(ids) => {
-              const occasionOnlyIds = new Set(occasions.map((item) => item.id));
-              setDiscovery((prev) => ({
-                ...prev,
-                occasionIds: [
-                  ...prev.occasionIds.filter((id) => occasionOnlyIds.has(id)),
-                  ...ids,
-                ],
-              }));
-              touch();
-            }}
-            onCreated={(item) => onTaxonomyCreated('holidays', item)}
-          />
-          <TaxonomyQuickPick
-            kind="recipients"
-            legend="Кому"
-            options={recipients}
-            selectedIds={discovery.recipientIds}
-            canCreate={canCreate}
-            canUpdate={canUpdate}
-            onChange={(ids) => {
-              setDiscovery((prev) => ({ ...prev, recipientIds: ids }));
-              touch();
-            }}
-            onCreated={(item) => onTaxonomyCreated('recipients', item)}
-          />
-
         {traitOptions.length > 0 ? (
           <div className="sf-pe-block sf-pe-picks__wide" data-section="traits">
-            <p className="sf-pe-label">Особенности</p>
             <ul className="sf-pe-chips">
               {traitOptions.map((trait) => {
                 const checked = discovery.traitKeys.includes(trait.key);

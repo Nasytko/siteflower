@@ -9,8 +9,6 @@ import type {
   ProductSort,
   SitemapEntryDto,
   StorefrontSettingsPublicDto,
-  TaxonomyPublicDto,
-  TaxonomyRefDto,
 } from '@bouquet-one/contracts';
 import type { FulfillmentSettingsPublicDto } from '@bouquet-one/contracts';
 import {
@@ -83,8 +81,6 @@ export type CatalogListParams = {
   page?: number;
   pageSize?: number;
   search?: string;
-  occasion?: string;
-  recipient?: string;
   /** mono|mixed|unknown (comma-separated). */
   compositionKind?: string;
   /** FlowerType slugs (legacy `flower=` URL key maps here). */
@@ -115,8 +111,6 @@ export const EMPTY_PRODUCT_PAGE: PaginatedResponse<ProductListItemDto> = {
 export function listProducts(params: CatalogListParams = {}) {
   const {
     promotion,
-    occasion,
-    recipient,
     compositionKind,
     flower,
     categorySlug,
@@ -136,8 +130,6 @@ export function listProducts(params: CatalogListParams = {}) {
     searchParams: {
       ...rest,
       // Browser URLs use short keys; API DTO expects long facet names.
-      occasionSlugs: occasion,
-      recipientSlugs: recipient,
       compositionKind,
       // /cvety + /bukety?flower= — FlowerType slugs via composition.
       flowerTypeSlug: flowerTypeSlug ?? flower,
@@ -210,31 +202,12 @@ export function listRelatedProducts(slug: string, limit = 8) {
   );
 }
 
-export function listOccasions() {
-  return publicFetch<TaxonomyRefDto[]>('/catalog/occasions', { tags: ['catalog', 'taxonomies'] });
-}
-
-export function listHolidays() {
-  return publicFetch<TaxonomyRefDto[]>('/catalog/holidays', { tags: ['catalog', 'taxonomies'] });
-}
-
-export function listRecipients() {
-  return publicFetch<TaxonomyRefDto[]>('/catalog/recipients', { tags: ['catalog', 'taxonomies'] });
-}
-
 /** Shared delivery/pickup rules from Admin fulfillment settings. */
 export function getFulfillmentOptions() {
   return publicFetch<FulfillmentSettingsPublicDto>('/checkout/fulfillment-options', {
     tags: ['checkout', 'fulfillment'],
     revalidate: 60,
   });
-}
-
-export function getTaxonomy(kind: string, slug: string) {
-  return publicFetch<TaxonomyPublicDto>(
-    `/catalog/taxonomies/${encodeURIComponent(kind)}/${encodeURIComponent(slug)}`,
-    { tags: ['catalog', 'taxonomies', cacheSlugTag('taxonomy', `${kind}:${slug}`)] },
-  );
 }
 
 export function getSitemapEntries() {

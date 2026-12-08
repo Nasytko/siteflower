@@ -159,12 +159,6 @@ enum TaxonomyVisibility {
   HIDDEN
 }
 
-/// Personal occasion vs calendar holiday — same Occasion table / product M2M.
-enum OccasionKind {
-  OCCASION
-  HOLIDAY
-}
-
 /// Cached product classification for MONO / MIXED filters.
 /// Derived from FlowerType.compositionClass on composition lines (see contracts deriveCompositionKind).
 enum CompositionKind {
@@ -225,6 +219,10 @@ enum ProductKind {
 
 enum SlugEntityType {
   PRODUCT
+  /// Retired with the occasion/recipient taxonomies (migration
+  /// 20261208180000_drop_occasion_recipient_taxonomies deletes their rows). The labels stay
+  /// because PostgreSQL cannot drop an enum value inside a transaction, and rebuilding the type
+  /// on a live slug_redirects column is a worse trade than two dead names.
   OCCASION
   RECIPIENT
   CATALOG_CATEGORY
@@ -270,54 +268,7 @@ enum PromotionType {
 }
 
 // ---------------------------------------------------------------------------
-// Taxonomies & discovery dimensions
-// ---------------------------------------------------------------------------
-
-model Occasion {
-  id             String             @id @default(uuid()) @db.Uuid
-  slug           String             @unique @db.VarChar(120)
-  name           String             @db.VarChar(120)
-  description    String?            @db.VarChar(2000)
-  /// OCCASION = everyday повод; HOLIDAY = календарный праздник («К празднику»).
-  kind           OccasionKind       @default(OCCASION)
-  sortOrder      Int                @default(0) @map("sort_order")
-  visibility     TaxonomyVisibility @default(VISIBLE)
-  version        Int                @default(1)
-  seoTitle       String?            @map("seo_title") @db.VarChar(200)
-  seoDescription String?            @map("seo_description") @db.VarChar(500)
-  noIndex        Boolean            @default(false) @map("no_index")
-  createdAt      DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt      DateTime           @updatedAt @map("updated_at") @db.Timestamptz(3)
-
-  products ProductOccasion[]
-
-  @@index([visibility, sortOrder])
-  @@index([kind, visibility, sortOrder])
-  @@map("occasions")
-}
-
-model Recipient {
-  id             String             @id @default(uuid()) @db.Uuid
-  slug           String             @unique @db.VarChar(120)
-  name           String             @db.VarChar(120)
-  description    String?            @db.VarChar(2000)
-  sortOrder      Int                @default(0) @map("sort_order")
-  visibility     TaxonomyVisibility @default(VISIBLE)
-  version        Int                @default(1)
-  seoTitle       String?            @map("seo_title") @db.VarChar(200)
-  seoDescription String?            @map("seo_description") @db.VarChar(500)
-  noIndex        Boolean            @default(false) @map("no_index")
-  createdAt      DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt      DateTime           @updatedAt @map("updated_at") @db.Timestamptz(3)
-
-  products ProductRecipient[]
-
-  @@index([visibility, sortOrder])
-  @@map("recipients")
-}
-
-// ---------------------------------------------------------------------------
-// Catalog navigation (tree) — separate from discovery taxonomies (occasion/recipient/…)
+// Catalog navigation (tree)
 // ---------------------------------------------------------------------------
 
 /// Storefront navigation / PLP tree (Цветы → Розы, Букеты → …).
@@ -620,8 +571,6 @@ model Product {
   variants            ProductVariant[]
   media               ProductMedia[]
   components          ProductComponent[]
-  occasions           ProductOccasion[]
-  recipients          ProductRecipient[]
   promotion           ProductPromotion?
   seoLandingPins      SeoLandingPageProduct[]
   seoLandingExcludes  SeoLandingPageExclude[]
@@ -820,30 +769,6 @@ model ProductComponent {
   @@index([productId, sortOrder])
   @@index([flowerItemId])
   @@map("product_components")
-}
-
-model ProductOccasion {
-  productId  String @map("product_id") @db.Uuid
-  occasionId String @map("occasion_id") @db.Uuid
-
-  product  Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
-  occasion Occasion @relation(fields: [occasionId], references: [id], onDelete: Cascade)
-
-  @@id([productId, occasionId])
-  @@index([occasionId])
-  @@map("product_occasions")
-}
-
-model ProductRecipient {
-  productId   String @map("product_id") @db.Uuid
-  recipientId String @map("recipient_id") @db.Uuid
-
-  product   Product   @relation(fields: [productId], references: [id], onDelete: Cascade)
-  recipient Recipient @relation(fields: [recipientId], references: [id], onDelete: Cascade)
-
-  @@id([productId, recipientId])
-  @@index([recipientId])
-  @@map("product_recipients")
 }
 
 // ---------------------------------------------------------------------------

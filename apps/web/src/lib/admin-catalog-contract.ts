@@ -17,8 +17,6 @@ export type ProductListQuery = {
   promotionalOnly?: boolean;
   productKind?: string;
   compositionKind?: string;
-  occasionIds?: string | readonly string[];
-  recipientIds?: string | readonly string[];
   /** Kept for gift subtype / legacy bookmarks — not primary IA. */
   catalogCategoryId?: string;
   flowerTypeId?: string;
@@ -47,8 +45,6 @@ export function buildProductListQueryParams(
     promotionalOnly: query.promotionalOnly === true ? true : undefined,
     productKind: query.productKind || undefined,
     compositionKind: query.compositionKind || undefined,
-    occasionIds: query.occasionIds,
-    recipientIds: query.recipientIds,
     catalogCategoryId: query.catalogCategoryId,
     flowerTypeId: query.flowerTypeId,
     flowerVarietyId: query.flowerVarietyId,

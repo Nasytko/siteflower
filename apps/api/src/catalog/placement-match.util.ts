@@ -66,12 +66,6 @@ export function describeCatalogPageRules(rules: Prisma.JsonValue): string {
     parts.push(`до ${record.maxPriceMinor} коп.`);
   }
 
-  const occasions = asList(record.occasionSlugs) ?? asList(record.occasionIds);
-  if (occasions?.length) parts.push(`повод «${occasions.join(', ')}»`);
-
-  const recipients = asList(record.recipientSlugs) ?? asList(record.recipientIds);
-  if (recipients?.length) parts.push(`получатель «${recipients.join(', ')}»`);
-
   return parts.length > 0 ? parts.join(' · ') : 'правила подборки';
 }
 

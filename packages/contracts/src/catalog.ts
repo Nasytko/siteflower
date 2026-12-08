@@ -7,7 +7,7 @@
  * Composition: ProductComponent → FlowerItem (identity links; recipe qty lives in ERP).
  * Cross-product UX: ProductFamily (not sellable).
  * In-card commerce: ProductVariant (unchanged; composition stays product-level).
- * Discovery facets: Budget, Occasion/Recipient, stem_height, etc.
+ * Discovery facets: Budget, stem_height, etc.
  * Merchandising: Promotions.
  */
 
@@ -27,10 +27,6 @@ export type VariantStatus = (typeof VARIANT_STATUSES)[number];
 
 export const TAXONOMY_VISIBILITIES = ['VISIBLE', 'HIDDEN'] as const;
 export type TaxonomyVisibility = (typeof TAXONOMY_VISIBILITIES)[number];
-
-/** Personal повод vs calendar holiday — shared Occasion rows / product M2M. */
-export const OCCASION_KINDS = ['OCCASION', 'HOLIDAY'] as const;
-export type OccasionKind = (typeof OCCASION_KINDS)[number];
 
 /** Max length for Product.erpSku / ProductOptionValue.erpSku / OrderItem.productErpSku. */
 export const ERP_SKU_MAX_LENGTH = 64;
@@ -539,6 +535,8 @@ export type CatalogPageStatus = (typeof CATALOG_PAGE_STATUSES)[number];
 
 export const SLUG_ENTITY_TYPES = [
   'PRODUCT',
+  // Retired with the occasion/recipient taxonomies: the labels stay because the
+  // PostgreSQL "SlugEntityType" enum still carries them (see the schema comment).
   'OCCASION',
   'RECIPIENT',
   'CATALOG_CATEGORY',
@@ -587,8 +585,6 @@ export const CATALOG_FILTER_KEYS = [
   'stem_height',
   'bouquet_height',
   'quantity',
-  'occasion',
-  'recipient',
   'composition_kind',
 ] as const;
 export type CatalogFilterKey = (typeof CATALOG_FILTER_KEYS)[number];
@@ -636,13 +632,13 @@ export function defaultFilterKeysForPreset(preset: CatalogFilterPreset): Catalog
     case 'FLOWERS':
       return ['price', 'promo', 'flower_type', 'variety', 'origin', 'stem_height'];
     case 'BOUQUETS':
-      return ['price', 'promo', 'flower_type', 'composition_kind', 'occasion', 'recipient'];
+      return ['price', 'promo', 'flower_type', 'composition_kind'];
     case 'CARDS':
-      return ['price', 'occasion', 'recipient'];
+      return ['price'];
     case 'CANDLES':
       return ['price', 'promo'];
     default:
-      return ['price', 'promo', 'occasion', 'recipient'];
+      return ['price', 'promo'];
   }
 }
 
@@ -673,10 +669,6 @@ export type GatedListingFilterFields = {
   flowerVarietySlugs?: string[];
   flowerOriginIds?: string[];
   flowerOriginSlugs?: string[];
-  occasionIds?: string[];
-  occasionSlugs?: string[];
-  recipientIds?: string[];
-  recipientSlugs?: string[];
   heightCm?: { gt?: number; gte?: number; lte?: number };
   heightBand?: string;
   promotionalOnly?: boolean;
@@ -703,14 +695,6 @@ export function gateListingFiltersByEnabledKeys<T extends GatedListingFilterFiel
   if (!keys.has('origin')) {
     delete next.flowerOriginIds;
     delete next.flowerOriginSlugs;
-  }
-  if (!keys.has('occasion')) {
-    delete next.occasionIds;
-    delete next.occasionSlugs;
-  }
-  if (!keys.has('recipient')) {
-    delete next.recipientIds;
-    delete next.recipientSlugs;
   }
   if (!keys.has('stem_height')) {
     delete next.heightCm;
@@ -1023,39 +1007,6 @@ export type CatalogUsageBlockerDto = {
   message: string;
   count: number;
 };
-
-export type TaxonomyDeleteImpactDto = {
-  canDelete: boolean;
-  blockers: CatalogUsageBlockerDto[];
-  productsCount: number;
-};
-
-/** Result of bulk-removing product↔taxonomy join rows (products themselves stay). */
-export type TaxonomyUnlinkProductsResultDto = {
-  id: string;
-  kind: 'occasions' | 'holidays' | 'recipients';
-  unlinkedCount: number;
-  name: string;
-};
-
-/** Safe hard-delete only when nothing still points at the dictionary row. */
-export function evaluateTaxonomyDeleteImpact(input: {
-  productsCount: number;
-}): TaxonomyDeleteImpactDto {
-  const blockers: CatalogUsageBlockerDto[] = [];
-  if (input.productsCount > 0) {
-    blockers.push({
-      code: 'PRODUCTS',
-      message: `Запись указана у ${input.productsCount} товаров. Товары не удаляются — скройте запись или снимите её с товаров.`,
-      count: input.productsCount,
-    });
-  }
-  return {
-    canDelete: blockers.length === 0,
-    blockers,
-    productsCount: input.productsCount,
-  };
-}
 
 export type FlowerFormDeleteImpactDto = {
   canDelete: boolean;
@@ -1738,25 +1689,6 @@ export type FlowerTypeRefDto = TaxonomyRefDto & {
   compositionClass: FlowerTypeCompositionClass | null;
 };
 
-export type TaxonomyAdminDto = {
-  id: string;
-  slug: string;
-  name: string;
-  description: string | null;
-  sortOrder: number;
-  visibility: TaxonomyVisibility;
-  version: number;
-  seoTitle: string | null;
-  seoDescription: string | null;
-  noIndex: boolean;
-  createdAt: string;
-  updatedAt: string;
-  /** Present on Occasion rows (personal vs holiday). */
-  occasionKind?: OccasionKind;
-  /** Direct product links (occasion/recipient). */
-  productsCount?: number;
-};
-
 export const PACKAGING_ADDON_KINDS = ['RIBBON', 'PACKAGING', 'OTHER'] as const;
 export type PackagingAddonKind = (typeof PACKAGING_ADDON_KINDS)[number];
 
@@ -2047,10 +1979,6 @@ export type ProductListItemDto = {
   defaultVariant: { id: string; name: string; priceMinor: string } | null;
   primaryImageUrl: string | null;
   updatedAt: string;
-  /** Visible recipients — storefront homepage facets. */
-  recipients?: TaxonomyRefDto[];
-  /** Visible occasions — storefront homepage facets. */
-  occasions?: TaxonomyRefDto[];
   /** Active variants; quick-add is safe only when exactly one. */
   activeVariantCount?: number;
   /** Required option group exists — buyer must choose on the product page. */
@@ -2091,8 +2019,6 @@ export type ProductAdminDto = {
   /** Product add-ons (wrapping, ribbon, vase) — not variants. */
   optionGroups: ProductOptionGroupDto[];
   media: ProductMediaDto[];
-  occasions: TaxonomyRefDto[];
-  recipients: TaxonomyRefDto[];
   /** Managed traits (e.g. AUTHORIAL) — keys from ProductTraitDefinition. */
   traitKeys: string[];
   createdAt: string;
@@ -2186,8 +2112,6 @@ export type ProductPublicDto = {
     height: number | null;
     derivatives: Array<{ width: number; format: string; url: string }>;
   }>;
-  occasions: TaxonomyRefDto[];
-  recipients: TaxonomyRefDto[];
 };
 
 export type PaginatedResponse<T> = {

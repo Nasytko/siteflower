@@ -13,8 +13,6 @@ Catalog filters and promotions: [catalog.md](./catalog.md).
 | `/products/[slug]` | Product PDP (canonical slug) |
 | `/akcii` | Effective promotions |
 | `/cvety`, `/cvety/[slug]` | Flowers hub / landing |
-| `/povod`, `/povod/[slug]` | Occasions hub / landing |
-| `/komu`, `/komu/[slug]` | Recipients hub / landing |
 | `/favorites` | Favorites (client-only) |
 | `/dostavka`, `/o-nas`, `/kontakty` | Static business pages |
 
@@ -41,7 +39,7 @@ Related merchandising admin: `/admin/promotions` (see [admin-cms.md](./admin-cms
 
 ## Dev catalog seed
 
-Idempotent upsert of published bouquets, taxonomies, budget ranges, promotions as needed, local placeholder media, and storefront defaults.
+Idempotent upsert of published bouquets, budget ranges, promotions as needed, local placeholder media, and storefront defaults.
 
 ```bash
 # from repo root — refused unless NODE_ENV is not production AND ALLOW_DEV_CATALOG_SEED=true

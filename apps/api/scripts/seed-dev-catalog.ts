@@ -72,8 +72,6 @@ type BouquetSeed = {
   heightCm?: number;
   colorHex: string;
   prices: { S: number; M: number; L: number };
-  occasions: string[];
-  recipients: string[];
   components: Array<{ flowerTypeSlug: string }>;
   /** When set, seed attaches a ProductPromotion after variants exist. */
   promotion?:
@@ -92,28 +90,6 @@ const FLOWER_TYPES: TaxonomySeed[] = [
   { slug: 'neizvestnyy', name: 'Неизвестный тип', sortOrder: 60, compositionClass: null },
 ];
 
-const OCCASIONS: TaxonomySeed[] = [
-  { slug: 'den-rozhdeniya', name: 'День рождения', sortOrder: 10 },
-  { slug: 'bez-povoda', name: 'Без повода', sortOrder: 20 },
-];
-
-/** Calendar holidays («К празднику») — same Occasion table, kind=HOLIDAY. */
-const HOLIDAYS: TaxonomySeed[] = [
-  { slug: '8-marta', name: '8 марта', sortOrder: 10 },
-  { slug: '14-fevralya', name: '14 февраля', sortOrder: 20 },
-  { slug: '23-fevralya', name: '23 февраля', sortOrder: 30 },
-  { slug: 'novyy-god', name: 'Новый год', sortOrder: 40 },
-  { slug: 'den-materi', name: 'День матери', sortOrder: 50 },
-  { slug: '1-sentyabrya', name: '1 сентября', sortOrder: 60 },
-  { slug: 'den-uchitelya', name: 'День учителя', sortOrder: 70 },
-];
-
-const RECIPIENTS: TaxonomySeed[] = [
-  { slug: 'mame', name: 'Маме', sortOrder: 10 },
-  { slug: 'lyubimoy', name: 'Любимой', sortOrder: 20 },
-  { slug: 'kollege', name: 'Коллеге', sortOrder: 30 },
-];
-
 /** Prices are BYN minor units (1 BYN = 100). */
 const BOUQUETS: BouquetSeed[] = [
   {
@@ -124,8 +100,6 @@ const BOUQUETS: BouquetSeed[] = [
     heightCm: 45,
     colorHex: '#f3c4d4',
     prices: { S: 8900, M: 11900, L: 14900 },
-    occasions: ['den-rozhdeniya', 'bez-povoda'],
-    recipients: ['lyubimoy', 'mame'],
     components: [
       { flowerTypeSlug: 'rozy' },
       { flowerTypeSlug: 'eustoma' },
@@ -140,8 +114,6 @@ const BOUQUETS: BouquetSeed[] = [
     heightCm: 40,
     colorHex: '#efe8df',
     prices: { S: 7900, M: 10900, L: 13900 },
-    occasions: ['den-rozhdeniya', 'bez-povoda'],
-    recipients: ['mame', 'kollege'],
     components: [
       { flowerTypeSlug: 'rozy' },
       { flowerTypeSlug: 'eustoma' },
@@ -156,8 +128,6 @@ const BOUQUETS: BouquetSeed[] = [
     heightCm: 55,
     colorHex: '#e8eef5',
     prices: { S: 9900, M: 12900, L: 16900 },
-    occasions: ['bez-povoda'],
-    recipients: ['lyubimoy'],
     // One BLOOM + DECORATIVE greenery → still MONO.
     components: [{ flowerTypeSlug: 'rozy' }, { flowerTypeSlug: 'evkalipt' }],
     promotion: { type: 'PERCENT', percentOff: 12 },
@@ -169,8 +139,6 @@ const BOUQUETS: BouquetSeed[] = [
     description: 'Dev-only fixture for UNKNOWN classification; not a merchandising showcase.',
     colorHex: '#d0d0d0',
     prices: { S: 5000, M: 7000, L: 9000 },
-    occasions: ['bez-povoda'],
-    recipients: ['kollege'],
     components: [{ flowerTypeSlug: 'rozy' }, { flowerTypeSlug: 'neizvestnyy' }],
   },
   {
@@ -181,8 +149,6 @@ const BOUQUETS: BouquetSeed[] = [
     heightCm: 50,
     colorHex: '#f7d6e0',
     prices: { S: 12900, M: 16900, L: 21900 },
-    occasions: ['den-rozhdeniya', '8-marta'],
-    recipients: ['lyubimoy', 'mame'],
     components: [
       { flowerTypeSlug: 'piony' },
       { flowerTypeSlug: 'rozy' },
@@ -196,8 +162,6 @@ const BOUQUETS: BouquetSeed[] = [
     heightCm: 60,
     colorHex: '#e8b4b8',
     prices: { S: 10900, M: 14900, L: 19900 },
-    occasions: ['bez-povoda', 'den-rozhdeniya'],
-    recipients: ['lyubimoy'],
     components: [{ flowerTypeSlug: 'rozy' }],
     promotion: { type: 'FIXED', salePrices: { S: 8900, M: 11900, L: 15900 } },
   },
@@ -208,8 +172,6 @@ const BOUQUETS: BouquetSeed[] = [
     description: 'Лёгкий сезонный букет — к 8 марта и просто так.',
     colorHex: '#f5e6c8',
     prices: { S: 6900, M: 9900, L: 12900 },
-    occasions: ['8-marta', 'bez-povoda'],
-    recipients: ['mame', 'kollege'],
     components: [{ flowerTypeSlug: 'tyulpany' }],
     promotion: { type: 'PERCENT', percentOff: 20 },
   },
@@ -220,8 +182,6 @@ const BOUQUETS: BouquetSeed[] = [
     description: 'Мягкий силуэт для спокойного поздравления.',
     colorHex: '#d9ebe6',
     prices: { S: 9500, M: 12500, L: 15500 },
-    occasions: ['den-rozhdeniya'],
-    recipients: ['kollege', 'mame'],
     components: [{ flowerTypeSlug: 'eustoma' }],
     promotion: { type: 'FIXED', salePrices: { S: 7900, M: 10500, L: 12900 } },
   },
@@ -233,8 +193,6 @@ const BOUQUETS: BouquetSeed[] = [
     heightCm: 48,
     colorHex: '#f0c9d4',
     prices: { S: 15900, M: 19900, L: 24900 },
-    occasions: ['den-rozhdeniya', '8-marta'],
-    recipients: ['lyubimoy'],
     components: [{ flowerTypeSlug: 'piony' }],
   },
   {
@@ -244,8 +202,6 @@ const BOUQUETS: BouquetSeed[] = [
     description: 'Сдержанный букет для коллеги или «просто так».',
     colorHex: '#ddd6e8',
     prices: { S: 8500, M: 11500, L: 14500 },
-    occasions: ['bez-povoda'],
-    recipients: ['kollege', 'mame'],
     components: [
       { flowerTypeSlug: 'eustoma' },
       { flowerTypeSlug: 'rozy' },
@@ -258,8 +214,6 @@ const BOUQUETS: BouquetSeed[] = [
     description: 'Ярче обычного нежного букета — для дня рождения.',
     colorHex: '#f3dfb8',
     prices: { S: 10500, M: 13500, L: 17500 },
-    occasions: ['den-rozhdeniya'],
-    recipients: ['lyubimoy', 'mame'],
     components: [
       { flowerTypeSlug: 'tyulpany' },
       { flowerTypeSlug: 'rozy' },
@@ -362,38 +316,6 @@ async function upsertFlowerItemForType(
   return { id: row.id, slug: row.slug };
 }
 
-async function upsertOccasion(
-  prisma: PrismaClient,
-  item: TaxonomySeed,
-  kind: 'OCCASION' | 'HOLIDAY' = 'OCCASION',
-): Promise<{ id: string; slug: string }> {
-  const data = {
-    name: item.name,
-    sortOrder: item.sortOrder,
-    visibility: 'VISIBLE' as const,
-    kind,
-  };
-  const row = await prisma.occasion.upsert({
-    where: { slug: item.slug },
-    create: { slug: item.slug, ...data },
-    update: data,
-  });
-  return { id: row.id, slug: row.slug };
-}
-
-async function upsertRecipient(
-  prisma: PrismaClient,
-  item: TaxonomySeed,
-): Promise<{ id: string; slug: string }> {
-  const data = { name: item.name, sortOrder: item.sortOrder, visibility: 'VISIBLE' as const };
-  const row = await prisma.recipient.upsert({
-    where: { slug: item.slug },
-    create: { slug: item.slug, ...data },
-    update: data,
-  });
-  return { id: row.id, slug: row.slug };
-}
-
 async function renderPlaceholderJpeg(name: string, colorHex: string): Promise<Buffer> {
   const width = 800;
   const height = 1000;
@@ -479,8 +401,6 @@ async function ensureProductMedia(
 
 type IdMaps = {
   flowerItemsByTypeSlug: Map<string, string>;
-  occasions: Map<string, string>;
-  recipients: Map<string, string>;
 };
 
 async function upsertBouquet(
@@ -591,27 +511,6 @@ async function upsertBouquet(
         ),
       ),
     },
-  });
-
-  await prisma.productOccasion.deleteMany({ where: { productId: product.id } });
-  await prisma.productRecipient.deleteMany({ where: { productId: product.id } });
-  await prisma.productOccasion.createMany({
-    data: bouquet.occasions.map((slug) => {
-      const occasionId = ids.occasions.get(slug);
-      if (!occasionId) {
-        throw new Error(`Missing occasion slug "${slug}" (product ${bouquet.slug})`);
-      }
-      return { productId: product.id, occasionId };
-    }),
-  });
-  await prisma.productRecipient.createMany({
-    data: bouquet.recipients.map((slug) => {
-      const recipientId = ids.recipients.get(slug);
-      if (!recipientId) {
-        throw new Error(`Missing recipient slug "${slug}" (product ${bouquet.slug})`);
-      }
-      return { productId: product.id, recipientId };
-    }),
   });
 
   if (bouquet.promotion) {
@@ -778,36 +677,17 @@ async function main(): Promise<void> {
 
   try {
     const flowerItemsByTypeSlug = new Map<string, string>();
-    const occasions = new Map<string, string>();
-    const recipients = new Map<string, string>();
 
     for (const item of FLOWER_TYPES) {
       const type = await upsertFlowerType(prisma, item);
       const flowerItem = await upsertFlowerItemForType(prisma, type);
       flowerItemsByTypeSlug.set(type.slug, flowerItem.id);
     }
-    for (const item of OCCASIONS) {
-      const row = await upsertOccasion(prisma, item, 'OCCASION');
-      occasions.set(row.slug, row.id);
-    }
-    for (const item of HOLIDAYS) {
-      const row = await upsertOccasion(prisma, item, 'HOLIDAY');
-      occasions.set(row.slug, row.id);
-    }
-    for (const item of RECIPIENTS) {
-      const row = await upsertRecipient(prisma, item);
-      recipients.set(row.slug, row.id);
-    }
     console.log(`Upserted ${FLOWER_TYPES.length} flower types + FlowerItems.`);
 
     const productsBySlug = new Map<string, string>();
     for (const bouquet of BOUQUETS) {
-      const id = await upsertBouquet(
-        prisma,
-        bouquet,
-        { flowerItemsByTypeSlug, occasions, recipients },
-        mediaRoot,
-      );
+      const id = await upsertBouquet(prisma, bouquet, { flowerItemsByTypeSlug }, mediaRoot);
       productsBySlug.set(bouquet.slug, id);
       console.log(`Upserted product ${bouquet.slug}`);
     }

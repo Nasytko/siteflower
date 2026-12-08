@@ -24,15 +24,15 @@ describe('catalog page rules → ProductListFilters', () => {
     expect(filters).not.toHaveProperty('colorSlugs');
   });
 
-  it('maps dominant flower type and recipients', () => {
+  it('drops legacy occasion/recipient rule keys and unmapped aliases', () => {
     const filters = rulesToFilters({
       dominantFlowerTypeSlug: 'hrizantema',
       recipientIds: ['rec-1'],
       occasionSlugs: ['den-rozhdeniya'],
     });
     expect(filters).not.toHaveProperty('dominantFlowerTypeSlug');
-    expect(filters.recipientIds).toEqual(['rec-1']);
-    expect(filters.occasionSlugs).toEqual(['den-rozhdeniya']);
+    expect(filters).not.toHaveProperty('recipientIds');
+    expect(filters).not.toHaveProperty('occasionSlugs');
   });
 
   it('maps product-facing aliases contains/only/compositionType', () => {

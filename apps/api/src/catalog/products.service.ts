@@ -70,7 +70,6 @@ import type {
   ReorderProductMediaDto,
   SaveProductEditorDto,
   SetProductComponentsDto,
-  SetProductTaxonomiesDto,
   SetProductVariantsDto,
   UpdateProductDto,
   UpdateProductMediaDto,
@@ -96,8 +95,6 @@ import {
   syncProductErpSkuRegistry,
 } from './erp-sku-registry';
 import { SlugRedirectsService } from './slug-redirects.service';
-
-type CatalogReference = 'occasion' | 'recipient';
 
 export type UploadedImage = {
   buffer: Buffer;
@@ -268,10 +265,6 @@ export class ProductsService {
         search: query.search,
         lifecycle: query.lifecycle,
         availability: query.availability,
-        occasionIds: query.occasionIds,
-        occasionSlugs: query.occasionSlugs,
-        recipientIds: query.recipientIds,
-        recipientSlugs: query.recipientSlugs,
         compositionKinds: query.compositionKind,
         flowerSlugs: query.flowerSlugs,
         promotionalOnly: query.promotionalOnly,
@@ -379,8 +372,6 @@ export class ProductsService {
     }
 
     const created = await this.prisma.client.$transaction(async (tx) => {
-      await this.assertReferencesExist(tx, 'occasion', input.occasionIds ?? []);
-      await this.assertReferencesExist(tx, 'recipient', input.recipientIds ?? []);
       const kind: ProductKind = input.productKind ?? 'BOUQUET';
       const hubCategoryId = await this.resolveEditorCatalogCategoryId(tx, kind, null);
 
@@ -431,12 +422,6 @@ export class ProductsService {
           ],
           tx,
         );
-      }
-      if (input.occasionIds?.length) {
-        await this.products.replaceOccasions(product.id, input.occasionIds, tx);
-      }
-      if (input.recipientIds?.length) {
-        await this.products.replaceRecipients(product.id, input.recipientIds, tx);
       }
       await this.recordAudit(tx, actor, 'PRODUCT_CREATED', product.id, { slug, name });
       return product;
@@ -591,16 +576,6 @@ export class ProductsService {
         );
       }
 
-      await this.products.replaceOccasions(
-        product.id,
-        source.occasions.map((row) => row.occasionId),
-        tx,
-      );
-      await this.products.replaceRecipients(
-        product.id,
-        source.recipients.map((row) => row.recipientId),
-        tx,
-      );
       // Shared MediaAsset references — new ProductMedia rows only (Restrict FK).
       if (source.media.length > 0) {
         const sharedAssetIds = [...new Set(source.media.map((item) => item.mediaAssetId))];
@@ -825,8 +800,6 @@ export class ProductsService {
               : null,
         catalogCategoryId: resolvedCategoryId,
       };
-      await this.assertReferencesExist(tx, 'occasion', input.occasionIds);
-      await this.assertReferencesExist(tx, 'recipient', input.recipientIds);
 
       if (nextSlug !== product.slug) {
         await this.slugRedirects.record(tx, 'PRODUCT', product.slug, nextSlug);
@@ -907,8 +880,6 @@ export class ProductsService {
         );
       }
 
-      await this.products.replaceOccasions(id, input.occasionIds, tx);
-      await this.products.replaceRecipients(id, input.recipientIds, tx);
       if (input.traitKeys !== undefined) {
         await this.replaceTraitsByKeys(tx, id, input.traitKeys);
       }
@@ -1000,28 +971,6 @@ export class ProductsService {
         flowerItems: normalizedComposition.rows.length,
         compositionKind,
       });
-    });
-
-    return this.finishAdminMutation(id);
-  }
-
-  async setTaxonomies(
-    id: string,
-    input: SetProductTaxonomiesDto,
-    actor: ActorContext,
-  ): Promise<ProductAdminDto> {
-    await this.prisma.client.$transaction(async (tx) => {
-      await this.guardVersion(tx, id, input.expectedVersion);
-
-      if (input.occasionIds) {
-        await this.assertReferencesExist(tx, 'occasion', input.occasionIds);
-        await this.products.replaceOccasions(id, input.occasionIds, tx);
-      }
-      if (input.recipientIds) {
-        await this.assertReferencesExist(tx, 'recipient', input.recipientIds);
-        await this.products.replaceRecipients(id, input.recipientIds, tx);
-      }
-      await this.recordAudit(tx, actor, 'PRODUCT_UPDATED', id, { taxonomies: true });
     });
 
     return this.finishAdminMutation(id);
@@ -1982,25 +1931,6 @@ export class ProductsService {
       }
     }
     return seen;
-  }
-
-  private async assertReferencesExist(
-    tx: Prisma.TransactionClient,
-    kind: CatalogReference,
-    ids: string[],
-  ): Promise<void> {
-    const unique = [...new Set(ids)];
-    if (unique.length === 0) {
-      return;
-    }
-    const where = { id: { in: unique } };
-    const counters: Record<CatalogReference, () => Promise<number>> = {
-      occasion: () => tx.occasion.count({ where }),
-      recipient: () => tx.recipient.count({ where }),
-    };
-    if ((await counters[kind]()) !== unique.length) {
-      throw new BadRequestException(`Unknown ${kind} reference`);
-    }
   }
 
   private recordAudit(

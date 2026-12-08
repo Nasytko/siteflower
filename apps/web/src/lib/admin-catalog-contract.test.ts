@@ -88,9 +88,9 @@ test('product list query omits promotionalOnly unless true', () => {
 
 test('withQuery joins string arrays for Nest toStringList', () => {
   const url = withQuery('/api/v1/admin/catalog/products', {
-    occasionIds: ['aaa', 'bbb'],
+    flowerTypeId: ['aaa', 'bbb'],
   });
-  assert.equal(url, '/api/v1/admin/catalog/products?occasionIds=aaa%2Cbbb');
+  assert.equal(url, '/api/v1/admin/catalog/products?flowerTypeId=aaa%2Cbbb');
 });
 
 test('promotion body uses product version and percent fields', () => {

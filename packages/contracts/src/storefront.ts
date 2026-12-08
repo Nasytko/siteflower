@@ -9,14 +9,6 @@ export type { ProductSort };
 export type { CatalogSourceDto } from './catalog-source';
 export type { LinkDestinationDto } from './link-destination';
 
-export const TAXONOMY_LANDING_KINDS = [
-  'flower',
-  'occasion',
-  'holiday',
-  'recipient',
-] as const;
-export type TaxonomyLandingKind = (typeof TAXONOMY_LANDING_KINDS)[number];
-
 /** Homepage rose/bouquet budget chips (half-open, minor units). */
 export const HOME_BUDGET_BANDS = [
   { id: 'all', label: 'Все', minMinor: null, maxMinor: null },
@@ -132,21 +124,6 @@ export type UpdateHomepageSeoDto = {
 export type UpdateHomepageHeroSlidesDto = {
   expectedVersion: number;
   heroSlides: HomepageHeroSlideDto[];
-};
-
-export type TaxonomyPublicDto = {
-  id: string;
-  slug: string;
-  name: string;
-  description: string | null;
-  kind: TaxonomyLandingKind;
-  seo: {
-    seoTitle: string | null;
-    seoDescription: string | null;
-    noIndex: boolean;
-    resolvedTitle: string;
-    resolvedDescription: string;
-  };
 };
 
 export type SitemapEntryDto = {
