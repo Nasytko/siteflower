@@ -19,34 +19,10 @@ import {
 } from './rose-decoration';
 
 /**
- * Shelf-level decoration choice. There is deliberately no «Без оформления»: a rose composition
- * always carries a ribbon (§ 2), so the shelf only ever offers the two real kinds.
+ * Decoration kind a quote may be priced with. There is deliberately no «Без оформления»: a rose
+ * composition always carries a ribbon (§ 2), so an unpriced kind falls back to ribbon, then wrap.
  */
 export type DecorKind = RoseDecorKind;
-
-export const DECOR_LABELS: Record<DecorKind, string> = {
-  ribbon: 'Лента',
-  wrap: 'Упаковка',
-};
-
-/** Decor chips worth showing: only kinds at least one product can actually deliver. */
-export function availableDecorKinds(products: ProductListItemDto[]): DecorKind[] {
-  const found = new Set<DecorKind>();
-  for (const product of products) {
-    const options = roseDecorOptions(product.optionGroups ?? [], product.defaultVariant?.id);
-    if (options.ribbon) found.add('ribbon');
-    if (options.wrap) found.add('wrap');
-  }
-  const kinds: DecorKind[] = [];
-  if (found.has('ribbon')) kinds.push('ribbon');
-  if (found.has('wrap')) kinds.push('wrap');
-  // A catalogue that has not been linked to the decoration directory yet still renders its shelf.
-  return kinds.length > 0 ? kinds : ['ribbon'];
-}
-
-export function defaultDecorKind(kinds: DecorKind[]): DecorKind {
-  return kinds.includes('ribbon') ? 'ribbon' : 'wrap';
-}
 
 export type QuickQuote = {
   variantId: string;
@@ -268,8 +244,8 @@ export function updateQuotedLine(
  */
 export function maxQtyUnderBudget(
   product: ProductListItemDto,
-  decor: DecorKind,
   maxMinorExclusive: bigint,
+  decor?: DecorKind,
 ): number {
   const cap = maxLineQuantity(product.productKind);
   let lo = 0;

@@ -7,11 +7,9 @@ import type {
 } from '@bouquet-one/contracts';
 import {
   addQuoteToCart,
-  availableDecorKinds,
   buildQuotedLine,
   canQuickBuy,
   canQuickBuyBouquet,
-  defaultDecorKind,
   maxQtyUnderBudget,
   productHref,
   quoteQuickBuy,
@@ -132,15 +130,6 @@ test('quote: stem qty is clamped to the STEM range 3…101', () => {
   assert.equal(quoteQuickBuy(rose(), 2, 'ribbon')?.qty, 3);
 });
 
-test('decor kinds: exactly two, ribbon first and always the default', () => {
-  const kinds = availableDecorKinds([rose()]);
-  assert.deepEqual(kinds, ['ribbon', 'wrap']);
-  assert.equal(defaultDecorKind(kinds), 'ribbon');
-  // A catalogue that is not linked to the decoration directory yet still shows the ribbon chip.
-  assert.deepEqual(availableDecorKinds([rose({ optionGroups: [] })]), ['ribbon']);
-  assert.equal(defaultDecorKind(availableDecorKinds([rose({ optionGroups: [] })])), 'ribbon');
-});
-
 test('quick-buy eligibility', () => {
   assert.equal(canQuickBuy(rose()), true);
   assert.equal(canQuickBuy(rose({ activeVariantCount: 2 })), false);
@@ -149,9 +138,10 @@ test('quick-buy eligibility', () => {
 });
 
 test('budget hint finds the largest stem count under the ceiling', () => {
-  // 450 × n + 200 < 5000  →  n ≤ 10
-  assert.equal(maxQtyUnderBudget(rose(), 'ribbon', 5000n), 10);
-  assert.equal(maxQtyUnderBudget(rose(), 'ribbon', 600n), 0);
+  // 450 × n + 200 < 5000  →  n ≤ 10; no kind passed, so the product default (ribbon) is priced.
+  assert.equal(maxQtyUnderBudget(rose(), 5000n), 10);
+  assert.equal(maxQtyUnderBudget(rose(), 600n), 0);
+  assert.equal(maxQtyUnderBudget(rose(), 5000n, 'ribbon'), 10);
 });
 
 test('product link carries qty and decor for STEM', () => {

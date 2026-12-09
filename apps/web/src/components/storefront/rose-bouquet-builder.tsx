@@ -16,14 +16,10 @@ import {
 } from '@bouquet-one/contracts';
 import { pluralRu } from '@/lib/cart-labels';
 import {
-  DECOR_LABELS,
-  availableDecorKinds,
   canQuickBuy,
-  defaultDecorKind,
   maxQtyUnderBudget,
   productHref,
   quoteQuickBuy,
-  type DecorKind,
   type QuickQuote,
 } from '@/lib/quick-buy';
 import { useQuotedAddToCart } from './use-quoted-add-to-cart';
@@ -34,11 +30,6 @@ type Props = {
 };
 
 const DEFAULT_QTY = 15;
-
-const DECOR_SUMMARY: Record<DecorKind, string> = {
-  ribbon: 'с лентой',
-  wrap: 'в упаковке',
-};
 
 function rosesLabel(n: number): string {
   return `${n} ${pluralRu(n, 'роза', 'розы', 'роз')}`;
@@ -53,17 +44,15 @@ function clampQty(n: number): number {
   return clampLineQuantity('STEM', n);
 }
 
-/** Roses catalog page: quantity, decor and budget filters with live totals. */
+/** Roses catalog page: quantity and budget filters with live totals. */
 export function RoseBouquetBuilder({ products }: Props) {
   const stems = useMemo(
     () => products.filter((product) => product.productKind === 'STEM'),
     [products],
   );
-  const decorKinds = useMemo(() => availableDecorKinds(stems), [stems]);
 
   const [qty, setQtyState] = useState(DEFAULT_QTY);
   const [qtyDraft, setQtyDraft] = useState(String(DEFAULT_QTY));
-  const [decor, setDecor] = useState<DecorKind>(() => defaultDecorKind(decorKinds));
   const [budget, setBudget] = useState<HomeBudgetBandId>('all');
 
   function setQty(next: number) {
@@ -77,10 +66,11 @@ export function RoseBouquetBuilder({ products }: Props) {
     setQty(Number.isNaN(parsed) ? qty : parsed);
   }
 
+  // Decoration is not a shelf choice: every quote carries the product's own default (a ribbon
+  // when it has one) and the kind + shade are picked in the dialog when the card is added.
   const quoted = useMemo(
-    () =>
-      stems.map((product) => ({ product, quote: quoteQuickBuy(product, qty, decor) })),
-    [stems, qty, decor],
+    () => stems.map((product) => ({ product, quote: quoteQuickBuy(product, qty) })),
+    [stems, qty],
   );
 
   const visible = useMemo(
@@ -98,15 +88,14 @@ export function RoseBouquetBuilder({ products }: Props) {
       if (!band || band.maxMinor == null) return null;
       let best = 0;
       for (const { product } of quoted) {
-        best = Math.max(best, maxQtyUnderBudget(product, decor, BigInt(band.maxMinor)));
+        best = Math.max(best, maxQtyUnderBudget(product, BigInt(band.maxMinor)));
       }
       return best > 0 ? { qty: best, label: band.label } : null;
     },
-    [visible.length, budget, quoted, decor],
+    [visible.length, budget, quoted],
   );
 
   const filtersActive = budget !== 'all';
-  const decorSummary = DECOR_SUMMARY[decor];
 
   if (stems.length === 0) return null;
 
@@ -178,29 +167,6 @@ export function RoseBouquetBuilder({ products }: Props) {
               <span className="sf-rb__num" aria-hidden>
                 2
               </span>
-              Оформление
-            </p>
-            <div className="sf-rb__segment" role="group" aria-label="Оформление букета">
-              {decorKinds.map((kind) => (
-                <button
-                  key={kind}
-                  type="button"
-                  className="sf-rb__seg"
-                  aria-pressed={decor === kind}
-                  onClick={() => setDecor(kind)}
-                >
-                  {DECOR_LABELS[kind]}
-                </button>
-              ))}
-            </div>
-            <p className="sf-rb__note">Цена оформления уже в итоге</p>
-          </div>
-
-          <div className="sf-rb__step sf-rb__step--wide">
-            <p className="sf-rb__label">
-              <span className="sf-rb__num" aria-hidden>
-                3
-              </span>
               Бюджет на букет
             </p>
             <div className="sf-rb__chips sf-rb__chips--scroll" role="group" aria-label="Бюджет">
@@ -222,7 +188,7 @@ export function RoseBouquetBuilder({ products }: Props) {
         <div className="sf-rb__summary" aria-live="polite">
           <p>
             {visible.length > 0
-              ? `Цены за ${rosesLabel(qty)} ${decorSummary}`
+              ? `Цены за ${rosesLabel(qty)} — оформление уже в итоге`
               : 'Под этот подбор ничего не нашлось'}
           </p>
           {filtersActive ? (

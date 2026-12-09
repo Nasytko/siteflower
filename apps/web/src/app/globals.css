@@ -4790,12 +4790,8 @@ textarea.sf-pe-input {
 
 @media (min-width: 900px) {
   .sf-rb__panel {
-    grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
     padding: 1.35rem 1.5rem 1.4rem;
-  }
-
-  .sf-rb__step--wide {
-    grid-column: 1 / -1;
   }
 }
 
@@ -4867,8 +4863,7 @@ textarea.sf-pe-input {
   }
 }
 
-.sf-rb__chip,
-.sf-rb__seg {
+.sf-rb__chip {
   appearance: none;
   flex-shrink: 0;
   min-height: 2.5rem;
@@ -4885,8 +4880,7 @@ textarea.sf-pe-input {
   transition: background 160ms ease, border-color 160ms ease, color 160ms ease, box-shadow 160ms ease;
 }
 
-.sf-rb__chip:hover,
-.sf-rb__seg:hover {
+.sf-rb__chip:hover {
   border-color: #d6ccbf;
 }
 
@@ -4911,7 +4905,6 @@ textarea.sf-pe-input {
 }
 
 .sf-rb__chip:focus-visible,
-.sf-rb__seg:focus-visible,
 .sf-rb__stepper button:focus-visible,
 .sf-rb__stepper input:focus-visible {
   outline: 2px solid var(--rb-green);
@@ -4958,29 +4951,6 @@ textarea.sf-pe-input {
   font-weight: 700;
   text-align: center;
   font-variant-numeric: tabular-nums;
-}
-
-.sf-rb__segment {
-  display: inline-flex;
-  flex-wrap: wrap;
-  gap: 0.3rem;
-  justify-self: start;
-  padding: 0.25rem;
-  border: 1px solid var(--rb-line);
-  border-radius: 999px;
-  background: #fff;
-}
-
-.sf-rb__seg {
-  min-height: 2.1rem;
-  border-color: transparent;
-  background: transparent;
-}
-
-.sf-rb__seg[aria-pressed='true'] {
-  background: color-mix(in srgb, var(--rb-rose) 12%, white);
-  color: var(--rb-rose);
-  font-weight: 600;
 }
 
 .sf-rb__summary {
