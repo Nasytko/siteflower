@@ -29,18 +29,9 @@ type Props = {
   total: number;
   filters: CatalogCategoryFilterPublicDto[];
   listingKind?: CatalogListingKind | null;
-  hideToolbar?: boolean;
   /** “Clear filters” target; defaults to clean category URL. */
   clearHref?: string;
 };
-
-function hrefForState(
-  categorySlug: string,
-  state: KatalogSearchState,
-  patch: Partial<KatalogSearchState> | undefined,
-): string {
-  return katalogHref(categorySlug, state, patch);
-}
 
 function slugListForKey(key: CatalogFilterKey, state: KatalogSearchState): string[] {
   switch (key) {
@@ -94,8 +85,8 @@ function patchForKey(
 }
 
 /**
- * Top filter bar: budget chips → promo → commercial facets → clear.
- * Technical facets (origin, variety, height, composition) are omitted.
+ * Filter band: one borderless line of chips (budget → promo → commercial facets) above the
+ * results bar. The chips are self-describing, so groups carry no captions.
  */
 export function KatalogFiltersPanel({
   categorySlug,
@@ -103,11 +94,10 @@ export function KatalogFiltersPanel({
   total,
   filters,
   listingKind = null,
-  hideToolbar = false,
   clearHref: clearHrefProp,
 }: Props) {
   const hrefOf = (patch?: Partial<KatalogSearchState>) =>
-    hrefForState(categorySlug, state, patch);
+    katalogHref(categorySlug, state, patch);
   const hasFilters = katalogHasActiveFilters(state);
   const clearHref = clearHrefProp ?? `/catalog/${encodeURIComponent(categorySlug)}`;
 
@@ -116,32 +106,12 @@ export function KatalogFiltersPanel({
   const facetFilters = filters.filter(
     (f) => TOP_FACET_KEYS.has(f.key) && f.key !== 'promo' && f.options.length > 0,
   );
+  const hasPickFacets = promoFilter != null || facetFilters.length > 0;
 
   return (
     <div className="sf-plp-filters">
-      {hideToolbar ? null : (
-        <div className="sf-catalog-toolbar">
-          <p className="sf-catalog-toolbar__count">{catalogCountLabel(total, listingKind)}</p>
-          <div className="sf-catalog-toolbar__sort">
-            <span className="sf-catalog-toolbar__sort-label">Сортировать по:</span>
-            {SORT_OPTIONS.map((option) => (
-              <Link
-                key={option.value}
-                href={hrefOf({ sort: option.value })}
-                className="sf-sort-link"
-                data-active={state.sort === option.value ? 'true' : 'false'}
-                scroll={false}
-              >
-                {option.label}
-              </Link>
-            ))}
-          </div>
-        </div>
-      )}
-
-      <div className="sf-plp-filters__group">
-        <p className="sf-plp-filters__label">Цена</p>
-        <div className="sf-plp-filters__chips" role="list">
+      <div className="sf-plp-filters__row">
+        <div className="sf-plp-filters__chips" role="list" aria-label="Цена">
           {CATALOG_BUDGET_BANDS.map((band) => {
             const active = activeBudget === band.id;
             const href = active
@@ -156,6 +126,7 @@ export function KatalogFiltersPanel({
                 href={href}
                 className="sf-plp-chip"
                 data-active={active ? 'true' : 'false'}
+                aria-current={active ? 'true' : undefined}
                 role="listitem"
                 scroll={false}
               >
@@ -164,58 +135,73 @@ export function KatalogFiltersPanel({
             );
           })}
         </div>
+
+        {hasPickFacets ? (
+          <>
+            <span className="sf-plp-filters__sep" aria-hidden />
+            <div className="sf-plp-filters__chips" role="list" aria-label="Подбор">
+              {promoFilter ? (
+                <Link
+                  href={hrefOf({ promo: !state.promo })}
+                  className="sf-plp-chip"
+                  data-active={state.promo ? 'true' : 'false'}
+                  aria-current={state.promo ? 'true' : undefined}
+                  role="listitem"
+                  scroll={false}
+                >
+                  {promoFilter.label}
+                </Link>
+              ) : null}
+              {facetFilters.map((filter) => {
+                const selected = slugListForKey(filter.key, state);
+                return filter.options.map((option) => {
+                  const active = selected.includes(option.slug);
+                  return (
+                    <Link
+                      key={`${filter.key}:${option.slug}`}
+                      href={hrefOf(patchForKey(filter.key, state, option.slug))}
+                      className="sf-plp-chip"
+                      data-active={active ? 'true' : 'false'}
+                      aria-current={active ? 'true' : undefined}
+                      role="listitem"
+                      scroll={false}
+                      title={filter.label}
+                    >
+                      {option.name}
+                    </Link>
+                  );
+                });
+              })}
+            </div>
+          </>
+        ) : null}
+
+        {hasFilters ? (
+          <Link
+            href={clearHref}
+            className="sf-plp-clear"
+            aria-label="Сбросить фильтры"
+            scroll={false}
+          >
+            <span className="sf-plp-clear__x" aria-hidden>
+              ×
+            </span>
+            Сбросить
+          </Link>
+        ) : null}
       </div>
 
-      {promoFilter || facetFilters.length > 0 ? (
-        <div className="sf-plp-filters__group">
-          <p className="sf-plp-filters__label">Подбор</p>
-          <div className="sf-plp-filters__chips" role="list">
-            {promoFilter ? (
-              <Link
-                href={hrefOf({ promo: !state.promo })}
-                className="sf-plp-chip"
-                data-active={state.promo ? 'true' : 'false'}
-                role="listitem"
-                scroll={false}
-              >
-                {promoFilter.label}
-              </Link>
-            ) : null}
-            {facetFilters.map((filter) => {
-              const selected = slugListForKey(filter.key, state);
-              return filter.options.map((option) => {
-                const active = selected.includes(option.slug);
-                return (
-                  <Link
-                    key={`${filter.key}:${option.slug}`}
-                    href={hrefOf(patchForKey(filter.key, state, option.slug))}
-                    className="sf-plp-chip"
-                    data-active={active ? 'true' : 'false'}
-                    role="listitem"
-                    scroll={false}
-                    title={filter.label}
-                  >
-                    {option.name}
-                  </Link>
-                );
-              });
-            })}
-          </div>
-        </div>
-      ) : null}
-
-      {hasFilters ? (
-        <div className="sf-plp-filters__clear-row">
-          <Link href={clearHref} className="sf-plp-filters__clear" scroll={false}>
-            Сбросить фильтры
-          </Link>
-        </div>
-      ) : null}
+      <KatalogToolbar
+        categorySlug={categorySlug}
+        state={state}
+        total={total}
+        listingKind={listingKind}
+      />
     </div>
   );
 }
 
-/** Main-column toolbar: count + sort links. */
+/** Results bar: count + segmented sort. */
 export function KatalogToolbar({
   categorySlug,
   state,
@@ -228,24 +214,28 @@ export function KatalogToolbar({
   listingKind?: CatalogListingKind | null;
 }) {
   const hrefOf = (patch?: Partial<KatalogSearchState>) =>
-    hrefForState(categorySlug, state, patch);
+    katalogHref(categorySlug, state, patch);
 
   return (
     <div className="sf-catalog-toolbar">
       <p className="sf-catalog-toolbar__count">{catalogCountLabel(total, listingKind)}</p>
       <div className="sf-catalog-toolbar__sort">
-        <span className="sf-catalog-toolbar__sort-label">Сортировать по:</span>
-        {SORT_OPTIONS.map((option) => (
-          <Link
-            key={option.value}
-            href={hrefOf({ sort: option.value })}
-            className="sf-sort-link"
-            data-active={state.sort === option.value ? 'true' : 'false'}
-            scroll={false}
-          >
-            {option.label}
-          </Link>
-        ))}
+        <span className="sf-catalog-toolbar__sort-label">Сортировка</span>
+        <div className="sf-sort-group" role="list" aria-label="Сортировка">
+          {SORT_OPTIONS.map((option) => (
+            <Link
+              key={option.value}
+              href={hrefOf({ sort: option.value })}
+              className="sf-sort-link"
+              data-active={state.sort === option.value ? 'true' : 'false'}
+              aria-current={state.sort === option.value ? 'true' : undefined}
+              role="listitem"
+              scroll={false}
+            >
+              {option.label}
+            </Link>
+          ))}
+        </div>
       </div>
     </div>
   );

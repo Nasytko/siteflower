@@ -4,10 +4,7 @@ import { notFound, permanentRedirect } from 'next/navigation';
 import { Breadcrumbs } from '@/components/storefront/breadcrumbs';
 import { CatalogEmptyState } from '@/components/storefront/catalog-empty-state';
 import { CatalogPager } from '@/components/storefront/catalog-filters';
-import {
-  KatalogFiltersPanel,
-  KatalogToolbar,
-} from '@/components/storefront/katalog-filters-panel';
+import { KatalogFiltersPanel } from '@/components/storefront/katalog-filters-panel';
 import { ProductGrid } from '@/components/storefront/product-grid';
 import { RoseBouquetBuilder } from '@/components/storefront/rose-bouquet-builder';
 import {
@@ -203,14 +200,6 @@ export default async function KatalogCategoryPage({
           state={state}
           total={products.total}
           filters={filters}
-          listingKind={category.listingKind}
-          hideToolbar
-        />
-
-        <KatalogToolbar
-          categorySlug={slug}
-          state={state}
-          total={products.total}
           listingKind={category.listingKind}
         />
 
