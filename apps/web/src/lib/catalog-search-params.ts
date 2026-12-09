@@ -51,14 +51,22 @@ export function bouquetCountLabel(total: number): string {
   return ruCountLabel(total, 'букет', 'букета', 'букетов');
 }
 
+const roseNoun = (n: number) => ruCountLabel(n, 'роза', 'розы', 'роз');
+
+/**
+ * "5 роз" — the stem shelf counts roses, not «товары». A money band hides stems the quote cannot
+ * afford, so the line says "2 розы из 5 роз" instead of naming one set by two numbers.
+ */
+export function roseCountLabel(shown: number, returned: number = shown): string {
+  const label = roseNoun(shown);
+  return returned === shown ? label : `${label} из ${roseNoun(returned)}`;
+}
+
 /**
  * Catalog count label by listing kind — never say «букета» on Цветы/Подарки.
  * FLOWERS → товара/ов; BOUQUETS → букет/а/ов; default → товар/а/ов.
  */
-export function catalogCountLabel(
-  total: number,
-  listingKind?: string | null,
-): string {
+export function catalogCountLabel(total: number, listingKind?: string | null): string {
   switch (listingKind) {
     case 'BOUQUETS':
       return bouquetCountLabel(total);

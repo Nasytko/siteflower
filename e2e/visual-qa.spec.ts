@@ -50,12 +50,12 @@ test('visual QA capture matrix', async ({ page }, testInfo) => {
   await expect(page.getByRole('heading', { level: 1, name: 'Букеты' })).toBeVisible();
   await shot(page, 'desktop-1440-catalog');
 
-  // Desktop filter popover — one of the five discovery pills.
-  const budgetPill = page.getByRole('button', { name: /^Бюджет/ });
-  if (await budgetPill.count()) {
-    await budgetPill.first().click();
-    await shot(page, 'desktop-1440-catalog-filter-open', false);
-    await page.keyboard.press('Escape');
+  // Inline money band — one row of chips above the results line, no popover to open.
+  const budgetChip = page.getByRole('link', { name: 'До 100 BYN' }).first();
+  if (await budgetChip.count()) {
+    await budgetChip.click();
+    await page.waitForURL(/[?&]max=9999/);
+    await shot(page, 'desktop-1440-catalog-budget-band');
   }
 
   await page.goto(`${webUrl}/products/ameli`, { waitUntil: 'domcontentloaded' });
@@ -149,7 +149,11 @@ test('visual QA capture matrix', async ({ page }, testInfo) => {
 
   fs.writeFileSync(
     path.join(outDir, 'runtime-audit.json'),
-    JSON.stringify({ consoleErrors, failedRequests: [...new Set(failedRequests)].slice(0, 40) }, null, 2),
+    JSON.stringify(
+      { consoleErrors, failedRequests: [...new Set(failedRequests)].slice(0, 40) },
+      null,
+      2,
+    ),
   );
 });
 
@@ -165,9 +169,12 @@ test('admin visual QA capture', async ({ page }, testInfo) => {
   await page.getByLabel('Email').fill(email!);
   await page.getByLabel('Password').fill(password!);
   await page.getByRole('button', { name: 'Войти' }).click();
-  await page.waitForURL((url) => /\/admin\/?$/.test(url.pathname) || /\/admin\/(?!login)/.test(url.pathname), {
-    timeout: 20_000,
-  });
+  await page.waitForURL(
+    (url) => /\/admin\/?$/.test(url.pathname) || /\/admin\/(?!login)/.test(url.pathname),
+    {
+      timeout: 20_000,
+    },
+  );
   await expect(page.getByRole('heading', { name: 'Обзор' })).toBeVisible({ timeout: 15_000 });
   await shot(page, 'desktop-1440-admin-dashboard');
 
@@ -175,7 +182,10 @@ test('admin visual QA capture', async ({ page }, testInfo) => {
   await expect(page.getByRole('heading', { name: 'Товары' })).toBeVisible({ timeout: 15_000 });
   await shot(page, 'desktop-1440-admin-products');
 
-  const editLink = page.locator('a[href*="/admin/catalog/products/"]').filter({ hasNotText: 'Товары' }).first();
+  const editLink = page
+    .locator('a[href*="/admin/catalog/products/"]')
+    .filter({ hasNotText: 'Товары' })
+    .first();
   if (await editLink.count()) {
     await editLink.click();
     await page.waitForURL(/\/admin\/catalog\/products\//, { timeout: 15_000 });
@@ -192,7 +202,9 @@ test('admin visual QA capture', async ({ page }, testInfo) => {
   }
 
   await page.goto(`${webUrl}/admin/storefront/settings`);
-  await expect(page.getByRole('heading', { name: 'Настройки витрины' })).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByRole('heading', { name: 'Настройки витрины' })).toBeVisible({
+    timeout: 15_000,
+  });
   await shot(page, 'desktop-1440-admin-settings');
 
   await page.goto(`${webUrl}/admin/orders?date=all`);

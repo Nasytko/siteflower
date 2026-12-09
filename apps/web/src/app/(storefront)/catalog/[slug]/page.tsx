@@ -6,7 +6,8 @@ import { CatalogEmptyState } from '@/components/storefront/catalog-empty-state';
 import { CatalogPager } from '@/components/storefront/catalog-filters';
 import { KatalogFiltersPanel } from '@/components/storefront/katalog-filters-panel';
 import { ProductGrid } from '@/components/storefront/product-grid';
-import { RoseBouquetBuilder } from '@/components/storefront/rose-bouquet-builder';
+import { RoseCatalog } from '@/components/storefront/rose-catalog';
+import { budgetRangeFromState, productInBudgetRange } from '@/lib/catalog-budget';
 import {
   gateKatalogSearchState,
   katalogCanonicalPath,
@@ -38,10 +39,21 @@ const ROSES_BUILDER_PAGE_SIZE = 48;
 /**
  * Roses share the URL contract of every PLP (page, sort, facets); they only widen the page so
  * the builder can price each stem instead of silently hiding varieties past the first 24.
+ *
+ * Money is the one exception: `?min/?max` compares a *single variant price*, which for a stem is
+ * one branch, so «От 250 BYN» would empty the shelf and take the builder with it. On a stem
+ * catalog the band is a bouquet budget and the builder applies it to the quoted total, so the
+ * server must return every variety regardless of it.
  */
 function catalogListParams(slug: string, state: KatalogSearchState): CatalogListParams {
   const params = katalogStateToListParams(slug, state);
-  return ROSES_SLUGS.has(slug) ? { ...params, pageSize: ROSES_BUILDER_PAGE_SIZE } : params;
+  if (!ROSES_SLUGS.has(slug)) return params;
+  return {
+    ...params,
+    pageSize: ROSES_BUILDER_PAGE_SIZE,
+    minPriceMinor: undefined,
+    maxPriceMinor: undefined,
+  };
 }
 
 type Params = Promise<{ slug: string }>;
@@ -68,10 +80,8 @@ export async function generateMetadata({
     const category = await getCatalogCategory(slug);
     const title = category.seoTitle?.trim() || category.name;
     const description =
-      category.seoDescription?.trim() ||
-      `${category.name} — доставка цветов по Гродно.`;
-    const pageSuffix =
-      !filteredOrSorted && state.page > 1 ? ` — страница ${state.page}` : '';
+      category.seoDescription?.trim() || `${category.name} — доставка цветов по Гродно.`;
+    const pageSuffix = !filteredOrSorted && state.page > 1 ? ` — страница ${state.page}` : '';
     let noIndex = filteredOrSorted || category.noIndex;
 
     // Out-of-range clean pagination should not stay indexable.
@@ -126,7 +136,9 @@ export default async function KatalogCategoryPage({
     permanentRedirect(`/catalog/${category.canonicalSlug}`);
   }
 
-  const tree = await listCatalogCategoryTree().catch(() => [] as Awaited<ReturnType<typeof listCatalogCategoryTree>>);
+  const tree = await listCatalogCategoryTree().catch(
+    () => [] as Awaited<ReturnType<typeof listCatalogCategoryTree>>,
+  );
   const located = findCategoryInTree(slug, tree);
   const childCategories = located?.node.children?.filter((c) => c.visibility === 'VISIBLE') ?? [];
   const ancestors = located?.ancestors ?? [];
@@ -161,14 +173,23 @@ export default async function KatalogCategoryPage({
   }
   breadcrumbItems.push({ name: category.name });
 
+  // On the stem shelf the band is a bouquet budget: the builder applies it to a quoted total,
+  // ready bouquets are priced as they are, so both halves obey the same chips.
+  const stemBudget = isRosesCatalog ? budgetRangeFromState(state) : null;
   const roseStems = isRosesCatalog
     ? products.items.filter((item) => item.productKind === 'STEM')
     : [];
   const readyRoseBouquets = isRosesCatalog
-    ? products.items.filter((item) => item.productKind !== 'STEM')
+    ? products.items.filter(
+        (item) => item.productKind !== 'STEM' && productInBudgetRange(item, stemBudget),
+      )
     : [];
   // The builder quotes stems, so it owns the card area only while there is a stem to price.
   const showRoseBuilder = roseStems.length > 0;
+  // A roses shelf without stems still has to obey the band — the server was told to ignore it.
+  const shelfItems = isRosesCatalog
+    ? products.items.filter((item) => productInBudgetRange(item, stemBudget))
+    : products.items;
 
   return (
     <main id="main-content" className="sf-container-wide py-5 sm:py-7">
@@ -182,12 +203,13 @@ export default async function KatalogCategoryPage({
       </header>
 
       {childCategories.length > 0 ? (
-        <nav
-          className="mb-6 flex flex-wrap gap-2"
-          aria-label="Тематические подборки"
-        >
+        <nav className="mb-6 flex flex-wrap gap-2" aria-label="Тематические подборки">
           {childCategories.map((child) => (
-            <Link key={child.slug} href={categoryNavHref(child.slug)} className="sf-filter-pill text-sm">
+            <Link
+              key={child.slug}
+              href={categoryNavHref(child.slug)}
+              className="sf-filter-pill text-sm"
+            >
               {child.name}
             </Link>
           ))}
@@ -195,41 +217,49 @@ export default async function KatalogCategoryPage({
       ) : null}
 
       <div className="sf-catalog-stack">
-        <KatalogFiltersPanel
-          categorySlug={slug}
-          state={state}
-          total={products.total}
-          filters={filters}
-          listingKind={category.listingKind}
-        />
-
-        {loadFailed ? (
-          <section className="sf-catalog-error" role="alert">
-            <p className="sf-body max-w-md text-muted">
-              Не удалось загрузить товары. Обновите страницу.
-            </p>
-            <Link
-              href={katalogHref(slug, state, { page: state.page })}
-              className="sf-btn sf-btn--primary"
-            >
-              Обновить
-            </Link>
-          </section>
-        ) : products.items.length === 0 ? (
-          <CatalogEmptyState
-            filtered={filtersActive}
-            clearHref={filtersActive ? `/catalog/${encodeURIComponent(slug)}` : null}
-            currentPath={`/catalog/${encodeURIComponent(slug)}`}
-            telegramUrl={telegramUrl}
-            telHref={phoneHref}
+        {showRoseBuilder ? (
+          <RoseCatalog
+            categorySlug={slug}
+            state={state}
+            filters={filters}
+            listingKind={category.listingKind}
+            stems={roseStems}
+            budget={stemBudget}
           />
-        ) : showRoseBuilder ? (
-          <>
-            <h2 className="sf-h2">Соберите букет из роз</h2>
-            <RoseBouquetBuilder products={products.items} />
-          </>
         ) : (
-          <ProductGrid products={products.items} />
+          <>
+            <KatalogFiltersPanel
+              categorySlug={slug}
+              state={state}
+              total={isRosesCatalog ? shelfItems.length : products.total}
+              filters={filters}
+              listingKind={category.listingKind}
+            />
+
+            {loadFailed ? (
+              <section className="sf-catalog-error" role="alert">
+                <p className="sf-body max-w-md text-muted">
+                  Не удалось загрузить товары. Обновите страницу.
+                </p>
+                <Link
+                  href={katalogHref(slug, state, { page: state.page })}
+                  className="sf-btn sf-btn--primary"
+                >
+                  Обновить
+                </Link>
+              </section>
+            ) : shelfItems.length === 0 ? (
+              <CatalogEmptyState
+                filtered={filtersActive}
+                clearHref={filtersActive ? `/catalog/${encodeURIComponent(slug)}` : null}
+                currentPath={`/catalog/${encodeURIComponent(slug)}`}
+                telegramUrl={telegramUrl}
+                telHref={phoneHref}
+              />
+            ) : (
+              <ProductGrid products={shelfItems} />
+            )}
+          </>
         )}
 
         <CatalogPager

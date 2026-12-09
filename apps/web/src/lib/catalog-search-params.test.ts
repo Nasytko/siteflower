@@ -4,6 +4,7 @@ import {
   bouquetCountLabel,
   catalogCountLabel,
   parseSlugListParam,
+  roseCountLabel,
   toggleSlug,
 } from './catalog-search-params';
 
@@ -33,4 +34,14 @@ test('catalogCountLabel follows listingKind', () => {
   assert.equal(catalogCountLabel(2, 'BOUQUETS'), '2 букета');
   assert.equal(catalogCountLabel(3, 'COMPOSITIONS'), '3 композиции');
   assert.equal(catalogCountLabel(2, null), '2 товара');
+});
+
+/** The stem shelf must name the cards it renders, not the rows the catalog happens to hold. */
+test('roseCountLabel counts shown roses against the shelf', () => {
+  assert.equal(roseCountLabel(5), '5 роз');
+  assert.equal(roseCountLabel(5, 5), '5 роз');
+  assert.equal(roseCountLabel(1, 5), '1 роза из 5 роз');
+  assert.equal(roseCountLabel(2, 5), '2 розы из 5 роз');
+  assert.equal(roseCountLabel(0, 5), '0 роз из 5 роз');
+  assert.equal(roseCountLabel(0), '0 роз');
 });

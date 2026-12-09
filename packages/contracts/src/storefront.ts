@@ -9,28 +9,10 @@ export type { ProductSort };
 export type { CatalogSourceDto } from './catalog-source';
 export type { LinkDestinationDto } from './link-destination';
 
-/** Homepage rose/bouquet budget chips (half-open, minor units). */
-export const HOME_BUDGET_BANDS = [
-  { id: 'all', label: 'Все', minMinor: null, maxMinor: null },
-  { id: 'lt50', label: 'До 50 BYN', minMinor: null, maxMinor: 5000 },
-  { id: '50-100', label: '50–100 BYN', minMinor: 5000, maxMinor: 10000 },
-  { id: '100-200', label: '100–200 BYN', minMinor: 10000, maxMinor: 20000 },
-  { id: 'gte200', label: 'От 200 BYN', minMinor: 20000, maxMinor: null },
-] as const;
-
-export type HomeBudgetBandId = (typeof HOME_BUDGET_BANDS)[number]['id'];
-
-export function isHomeBudgetBandId(value: string): value is HomeBudgetBandId {
-  return HOME_BUDGET_BANDS.some((band) => band.id === value);
-}
-
-export function priceInBudgetBand(priceMinor: bigint, bandId: HomeBudgetBandId): boolean {
-  const band = HOME_BUDGET_BANDS.find((row) => row.id === bandId);
-  if (!band) return true;
-  if (band.minMinor !== null && priceMinor < BigInt(band.minMinor)) return false;
-  if (band.maxMinor !== null && priceMinor >= BigInt(band.maxMinor)) return false;
-  return true;
-}
+/**
+ * Budget bands live in the storefront's one money dictionary
+ * (`apps/web/src/lib/catalog-budget.ts`) — not here, so a second list cannot drift beside it.
+ */
 
 /** Rose stem qty chips used on the homepage and roses catalog. */
 export const ROSE_QTY_CHIPS = [11, 15, 21, 25, 51] as const;

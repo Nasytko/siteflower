@@ -8,8 +8,10 @@ import type {
   CompositionKind,
 } from '@bouquet-one/contracts';
 import {
-  activeCatalogBudgetId,
-  CATALOG_BUDGET_BANDS,
+  activeBudgetBandId,
+  BUDGET_BANDS,
+  budgetRangeOfBand,
+  budgetRangeToQuery,
 } from '@/lib/catalog-budget';
 import {
   catalogCountLabel,
@@ -27,6 +29,8 @@ type Props = {
   categorySlug: string;
   state: KatalogSearchState;
   total: number;
+  /** When the shelf counts something other than «товары» (the stem shelf counts roses). */
+  countLabel?: string | null;
   filters: CatalogCategoryFilterPublicDto[];
   listingKind?: CatalogListingKind | null;
   /** “Clear filters” target; defaults to clean category URL. */
@@ -92,16 +96,16 @@ export function KatalogFiltersPanel({
   categorySlug,
   state,
   total,
+  countLabel = null,
   filters,
   listingKind = null,
   clearHref: clearHrefProp,
 }: Props) {
-  const hrefOf = (patch?: Partial<KatalogSearchState>) =>
-    katalogHref(categorySlug, state, patch);
+  const hrefOf = (patch?: Partial<KatalogSearchState>) => katalogHref(categorySlug, state, patch);
   const hasFilters = katalogHasActiveFilters(state);
   const clearHref = clearHrefProp ?? `/catalog/${encodeURIComponent(categorySlug)}`;
 
-  const activeBudget = activeCatalogBudgetId(state);
+  const activeBudget = activeBudgetBandId(state);
   const promoFilter = filters.find((f) => f.key === 'promo' && TOP_FACET_KEYS.has(f.key));
   const facetFilters = filters.filter(
     (f) => TOP_FACET_KEYS.has(f.key) && f.key !== 'promo' && f.options.length > 0,
@@ -111,15 +115,12 @@ export function KatalogFiltersPanel({
   return (
     <div className="sf-plp-filters">
       <div className="sf-plp-filters__row">
-        <div className="sf-plp-filters__chips" role="list" aria-label="Цена">
-          {CATALOG_BUDGET_BANDS.map((band) => {
+        <div className="sf-plp-filters__chips" role="group" aria-label="Бюджет">
+          {BUDGET_BANDS.map((band) => {
             const active = activeBudget === band.id;
             const href = active
               ? hrefOf({ minPriceMinor: undefined, maxPriceMinor: undefined })
-              : hrefOf({
-                  minPriceMinor: band.minPriceMinor,
-                  maxPriceMinor: band.maxPriceMinor,
-                });
+              : hrefOf(budgetRangeToQuery(budgetRangeOfBand(band)));
             return (
               <Link
                 key={band.id}
@@ -127,7 +128,6 @@ export function KatalogFiltersPanel({
                 className="sf-plp-chip"
                 data-active={active ? 'true' : 'false'}
                 aria-current={active ? 'true' : undefined}
-                role="listitem"
                 scroll={false}
               >
                 {band.label}
@@ -139,14 +139,13 @@ export function KatalogFiltersPanel({
         {hasPickFacets ? (
           <>
             <span className="sf-plp-filters__sep" aria-hidden />
-            <div className="sf-plp-filters__chips" role="list" aria-label="Подбор">
+            <div className="sf-plp-filters__chips" role="group" aria-label="Подбор">
               {promoFilter ? (
                 <Link
                   href={hrefOf({ promo: !state.promo })}
                   className="sf-plp-chip"
                   data-active={state.promo ? 'true' : 'false'}
                   aria-current={state.promo ? 'true' : undefined}
-                  role="listitem"
                   scroll={false}
                 >
                   {promoFilter.label}
@@ -163,7 +162,6 @@ export function KatalogFiltersPanel({
                       className="sf-plp-chip"
                       data-active={active ? 'true' : 'false'}
                       aria-current={active ? 'true' : undefined}
-                      role="listitem"
                       scroll={false}
                       title={filter.label}
                     >
@@ -195,6 +193,7 @@ export function KatalogFiltersPanel({
         categorySlug={categorySlug}
         state={state}
         total={total}
+        countLabel={countLabel}
         listingKind={listingKind}
       />
     </div>
@@ -206,22 +205,25 @@ export function KatalogToolbar({
   categorySlug,
   state,
   total,
+  countLabel = null,
   listingKind = null,
 }: {
   categorySlug: string;
   state: KatalogSearchState;
   total: number;
+  countLabel?: string | null;
   listingKind?: CatalogListingKind | null;
 }) {
-  const hrefOf = (patch?: Partial<KatalogSearchState>) =>
-    katalogHref(categorySlug, state, patch);
+  const hrefOf = (patch?: Partial<KatalogSearchState>) => katalogHref(categorySlug, state, patch);
 
   return (
     <div className="sf-catalog-toolbar">
-      <p className="sf-catalog-toolbar__count">{catalogCountLabel(total, listingKind)}</p>
+      <p className="sf-catalog-toolbar__count">
+        {countLabel ?? catalogCountLabel(total, listingKind)}
+      </p>
       <div className="sf-catalog-toolbar__sort">
         <span className="sf-catalog-toolbar__sort-label">Сортировка</span>
-        <div className="sf-sort-group" role="list" aria-label="Сортировка">
+        <div className="sf-sort-group" role="group" aria-label="Сортировка">
           {SORT_OPTIONS.map((option) => (
             <Link
               key={option.value}
@@ -229,7 +231,6 @@ export function KatalogToolbar({
               className="sf-sort-link"
               data-active={state.sort === option.value ? 'true' : 'false'}
               aria-current={state.sort === option.value ? 'true' : undefined}
-              role="listitem"
               scroll={false}
             >
               {option.label}

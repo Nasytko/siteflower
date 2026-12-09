@@ -26,6 +26,8 @@ type Props = {
   railAria?: string;
   /** The shelf that just came up empty must not be offered again. */
   excludeHref?: string | null;
+  /** Embedded in a block that already has a page around it: no way-out rail, tighter stage. */
+  compact?: boolean;
 };
 
 const RAIL_LIMIT = 4;
@@ -106,15 +108,22 @@ export function StorefrontLost({
   railLabel = DEFAULT_RAIL_LABEL,
   railAria = 'Подборки, где товары есть',
   excludeHref = null,
+  compact = false,
 }: Props) {
   const headingId = useId();
   // «Акции» is a landing, not a stocked shelf, and nothing here proves it has live promos.
-  const rail = buildSmartPrimaryNav()
-    .filter((item) => item.id !== 'akcii' && item.href !== excludeHref)
-    .slice(0, RAIL_LIMIT);
+  // A compact scene sits inside a page that already has its own way out, so it carries no rail.
+  const rail = compact
+    ? []
+    : buildSmartPrimaryNav()
+        .filter((item) => item.id !== 'akcii' && item.href !== excludeHref)
+        .slice(0, RAIL_LIMIT);
 
   return (
-    <section className={`sf-lost sf-lost--${mark}`} aria-labelledby={headingId}>
+    <section
+      className={`sf-lost sf-lost--${mark}${compact ? ' sf-lost--compact' : ''}`}
+      aria-labelledby={headingId}
+    >
       <div className="sf-lost__stage" aria-hidden>
         <span className="sf-lost__halo" />
         <span className="sf-lost__badge">{badge}</span>

@@ -609,6 +609,11 @@ select:focus-visible,
   gap: 0.25rem;
   min-height: 2.1rem;
   padding: 0.25rem 0.45rem;
+  border: 0;
+  background: none;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
   font-size: 0.8125rem;
   color: var(--color-muted);
   text-decoration: none;
@@ -4790,7 +4795,6 @@ textarea.sf-pe-input {
 
 @media (min-width: 900px) {
   .sf-rb__panel {
-    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
     padding: 1.35rem 1.5rem 1.4rem;
   }
 }
@@ -4813,18 +4817,6 @@ textarea.sf-pe-input {
   color: var(--rb-ink);
 }
 
-.sf-rb__num {
-  display: inline-grid;
-  place-items: center;
-  width: 1.35rem;
-  height: 1.35rem;
-  border-radius: 999px;
-  background: var(--rb-green);
-  color: #fff;
-  font-size: 0.72rem;
-  letter-spacing: 0;
-}
-
 .sf-rb__note {
   margin: 0;
   font-size: 0.8rem;
@@ -4842,25 +4834,6 @@ textarea.sf-pe-input {
   display: flex;
   flex-wrap: wrap;
   gap: 0.45rem;
-}
-
-.sf-rb__chips--scroll {
-  flex-wrap: nowrap;
-  overflow-x: auto;
-  scrollbar-width: none;
-  margin-inline: -0.25rem;
-  padding: 0.15rem 0.25rem;
-}
-
-.sf-rb__chips--scroll::-webkit-scrollbar {
-  display: none;
-}
-
-@media (min-width: 900px) {
-  .sf-rb__chips--scroll {
-    flex-wrap: wrap;
-    overflow: visible;
-  }
 }
 
 .sf-rb__chip {
@@ -4895,13 +4868,6 @@ textarea.sf-pe-input {
   min-width: 3rem;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
-}
-
-.sf-rb__chips--soft .sf-rb__chip[aria-pressed='true'] {
-  border-color: var(--rb-rose);
-  background: color-mix(in srgb, var(--rb-rose) 10%, white);
-  color: var(--rb-rose);
-  box-shadow: none;
 }
 
 .sf-rb__chip:focus-visible,
@@ -4965,32 +4931,6 @@ textarea.sf-pe-input {
 }
 
 .sf-rb__summary p {
-  margin: 0;
-}
-
-.sf-rb__reset {
-  border: 0;
-  background: none;
-  padding: 0;
-  color: var(--rb-green);
-  font-size: 0.875rem;
-  font-weight: 600;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-  cursor: pointer;
-}
-
-.sf-rb__empty {
-  display: grid;
-  justify-items: start;
-  gap: 0.75rem;
-  padding: 1.25rem;
-  border: 1px dashed var(--rb-line);
-  border-radius: 1rem;
-  color: var(--rb-ink);
-}
-
-.sf-rb__empty p {
   margin: 0;
 }
 

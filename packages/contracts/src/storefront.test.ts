@@ -1,30 +1,10 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
-  HOME_BUDGET_BANDS,
   defaultHomepageConfig,
   defaultHomepageHeroSlides,
   homepageHeroSlidesForDisplay,
-  isHomeBudgetBandId,
-  priceInBudgetBand,
 } from './storefront';
-
-test('priceInBudgetBand uses half-open ranges', () => {
-  assert.equal(priceInBudgetBand(4999n, 'lt50'), true);
-  assert.equal(priceInBudgetBand(5000n, 'lt50'), false);
-  assert.equal(priceInBudgetBand(5000n, '50-100'), true);
-  assert.equal(priceInBudgetBand(9999n, '50-100'), true);
-  assert.equal(priceInBudgetBand(10000n, '50-100'), false);
-  assert.equal(priceInBudgetBand(20000n, 'gte200'), true);
-  assert.equal(priceInBudgetBand(19999n, 'gte200'), false);
-  assert.equal(priceInBudgetBand(12345n, 'all'), true);
-});
-
-test('home budget helpers recognize band ids', () => {
-  assert.equal(HOME_BUDGET_BANDS.length, 5);
-  assert.equal(isHomeBudgetBandId('lt50'), true);
-  assert.equal(isHomeBudgetBandId('nope'), false);
-});
 
 test('default homepage config is image + SEO only', () => {
   const config = defaultHomepageConfig();

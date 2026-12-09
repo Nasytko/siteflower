@@ -15,17 +15,19 @@ test.describe('storefront catalog journey', () => {
     await expect(page).toHaveURL(/\/catalog\/bouquets/);
     await expect(page.getByRole('heading', { name: 'Букеты' })).toBeVisible({ timeout: 15_000 });
 
-    // Desktop discovery facets (budget / flower type / …)
-    const budgetPill = page.getByRole('button', { name: /^Бюджет/ });
-    if (await budgetPill.count()) {
-      await budgetPill.first().click();
-      await page.keyboard.press('Escape');
+    // The money band is a plain chip link: picking it puts the range in the URL.
+    const budgetChip = page.getByRole('link', { name: 'До 100 BYN' }).first();
+    if (await budgetChip.count()) {
+      await budgetChip.click();
+      await expect(page).toHaveURL(/[?&]max=9999/);
     }
 
     // Search from header
     await page.getByRole('button', { name: /Найти букет/i }).click();
     await page.getByPlaceholder('Найти букет или цветы').fill('Амели');
-    await expect(page.getByRole('link', { name: /Амели/i }).first()).toBeVisible({ timeout: 10_000 });
+    await expect(page.getByRole('link', { name: /Амели/i }).first()).toBeVisible({
+      timeout: 10_000,
+    });
     await page.keyboard.press('Escape');
 
     await page.goto(`${webUrl}/catalog/bouquets?sort=price_asc`);
@@ -38,7 +40,10 @@ test.describe('storefront catalog journey', () => {
     await page.goto(`${webUrl}${href}`);
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
 
-    const variantOption = page.getByRole('listbox', { name: 'Варианты букета' }).getByRole('option').nth(1);
+    const variantOption = page
+      .getByRole('listbox', { name: 'Варианты букета' })
+      .getByRole('option')
+      .nth(1);
     if (await variantOption.count()) {
       await variantOption.click();
       await expect(variantOption).toHaveAttribute('aria-selected', 'true');
@@ -51,7 +56,9 @@ test.describe('storefront catalog journey', () => {
     await favorite.click();
     await expect(favorite).toHaveAttribute('data-favorite', '1', { timeout: 10_000 });
 
-    const stored = await page.evaluate(() => window.localStorage.getItem('bouquet-one:favorites:v1'));
+    const stored = await page.evaluate(() =>
+      window.localStorage.getItem('bouquet-one:favorites:v1'),
+    );
     expect(stored).toBeTruthy();
     expect(JSON.parse(stored!).items.length).toBeGreaterThan(0);
 
@@ -78,12 +85,12 @@ test.describe('storefront catalog journey', () => {
 
     await page.goto(`${webUrl}/catalog/bouquets`);
     await expect(page.getByRole('heading', { name: 'Букеты' })).toBeVisible();
-    const filtersTrigger = page.getByRole('button', { name: /^Фильтры/ }).first();
-    await expect(filtersTrigger).toBeVisible();
-    await filtersTrigger.click();
-    await expect(page.getByRole('dialog', { name: 'Фильтры каталога' })).toBeVisible({ timeout: 10_000 });
-    await page.getByRole('button', { name: /^Показать / }).click();
-    await expect(page.getByRole('dialog', { name: 'Фильтры каталога' })).toHaveCount(0);
+    // The filter row is inline at every viewport: a band chip is a link, there is no dialog.
+    const budgetChip = page.getByRole('link', { name: 'До 100 BYN' }).first();
+    await expect(budgetChip).toBeVisible();
+    await budgetChip.click();
+    await expect(page).toHaveURL(/[?&]max=9999/);
+    await expect(page.getByRole('link', { name: 'Сбросить фильтры' })).toBeVisible();
 
     const productLink = page.locator('main a[href^="/products/"]').first();
     const href = await productLink.getAttribute('href');

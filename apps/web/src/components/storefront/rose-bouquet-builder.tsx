@@ -2,34 +2,34 @@
 
 import Image from 'next/image';
 import Link from 'next/link';
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import {
-  HOME_BUDGET_BANDS,
   MAX_STEM_LINE_QUANTITY,
   MIN_STEM_LINE_QUANTITY,
   ROSE_QTY_CHIPS,
   clampLineQuantity,
   formatPriceFromMinor,
-  priceInBudgetBand,
-  type HomeBudgetBandId,
   type ProductListItemDto,
 } from '@bouquet-one/contracts';
 import { pluralRu } from '@/lib/cart-labels';
-import {
-  canQuickBuy,
-  maxQtyUnderBudget,
-  productHref,
-  quoteQuickBuy,
-  type QuickQuote,
-} from '@/lib/quick-buy';
+import { canQuickBuy, productHref, type QuickQuote } from '@/lib/quick-buy';
+import { NoMatchState } from './catalog-empty-state';
 import { useQuotedAddToCart } from './use-quoted-add-to-cart';
 import { CartGlyph } from './site-icons';
 
-type Props = {
-  products: ProductListItemDto[];
-};
+export type QuotedStem = { product: ProductListItemDto; quote: QuickQuote | null };
 
-const DEFAULT_QTY = 15;
+type Props = {
+  /** Stems that fit the money band — the very set the results line above counts. */
+  items: QuotedStem[];
+  qty: number;
+  onQty: (qty: number) => void;
+  budgetLabel: string | null;
+  /** The same URL without the money band, for the shared empty state. */
+  clearBudgetHref: string;
+  /** Most roses the ceiling still affords — the way out of a budget that is too tight. */
+  budgetHint: number | null;
+};
 
 function rosesLabel(n: number): string {
   return `${n} ${pluralRu(n, 'роза', 'розы', 'роз')}`;
@@ -39,26 +39,26 @@ function money(minor: bigint): string {
   return formatPriceFromMinor(minor.toString());
 }
 
-function clampQty(n: number): number {
-  if (!Number.isFinite(n)) return DEFAULT_QTY;
+function clampQty(n: number, fallback: number): number {
+  if (!Number.isFinite(n)) return fallback;
   return clampLineQuantity('STEM', n);
 }
 
-/** Roses catalog page: quantity and budget filters with live totals. */
-export function RoseBouquetBuilder({ products }: Props) {
-  const stems = useMemo(
-    () => products.filter((product) => product.productKind === 'STEM'),
-    [products],
-  );
-
-  const [qty, setQtyState] = useState(DEFAULT_QTY);
-  const [qtyDraft, setQtyDraft] = useState(String(DEFAULT_QTY));
-  const [budget, setBudget] = useState<HomeBudgetBandId>('all');
+/** Roses catalog page: the stem count is the builder's choice, money belongs to the filter band. */
+export function RoseBouquetBuilder({
+  items,
+  qty,
+  onQty,
+  budgetLabel,
+  clearBudgetHref,
+  budgetHint,
+}: Props) {
+  const [qtyDraft, setQtyDraft] = useState(String(qty));
 
   function setQty(next: number) {
-    const value = clampQty(next);
-    setQtyState(value);
+    const value = clampQty(next, qty);
     setQtyDraft(String(value));
+    onQty(value);
   }
 
   function commitDraft() {
@@ -66,50 +66,12 @@ export function RoseBouquetBuilder({ products }: Props) {
     setQty(Number.isNaN(parsed) ? qty : parsed);
   }
 
-  // Decoration is not a shelf choice: every quote carries the product's own default (a ribbon
-  // when it has one) and the kind + shade are picked in the dialog when the card is added.
-  const quoted = useMemo(
-    () => stems.map((product) => ({ product, quote: quoteQuickBuy(product, qty) })),
-    [stems, qty],
-  );
-
-  const visible = useMemo(
-    () =>
-      quoted.filter(({ quote }) =>
-        quote ? priceInBudgetBand(quote.lineTotalMinor, budget) : budget === 'all',
-      ),
-    [quoted, budget],
-  );
-
-  const budgetHint = useMemo(
-    () => {
-      if (visible.length > 0 || budget === 'all') return null;
-      const band = HOME_BUDGET_BANDS.find((row) => row.id === budget);
-      if (!band || band.maxMinor == null) return null;
-      let best = 0;
-      for (const { product } of quoted) {
-        best = Math.max(best, maxQtyUnderBudget(product, BigInt(band.maxMinor)));
-      }
-      return best > 0 ? { qty: best, label: band.label } : null;
-    },
-    [visible.length, budget, quoted],
-  );
-
-  const filtersActive = budget !== 'all';
-
-  if (stems.length === 0) return null;
-
   return (
     <section className="sf-rb sf-rb--catalog">
       <div>
         <div className="sf-rb__panel" aria-label="Соберите букет из роз">
           <div className="sf-rb__step sf-rb__step--qty">
-            <p className="sf-rb__label">
-              <span className="sf-rb__num" aria-hidden>
-                1
-              </span>
-              Сколько роз
-            </p>
+            <p className="sf-rb__label">Сколько роз</p>
             <div className="sf-rb__qty">
               <div className="sf-rb__chips" role="group" aria-label="Популярное количество">
                 {ROSE_QTY_CHIPS.map((value) => (
@@ -139,7 +101,9 @@ export function RoseBouquetBuilder({ products }: Props) {
                   pattern="[0-9]*"
                   aria-label="Количество роз"
                   value={qtyDraft}
-                  onChange={(event) => setQtyDraft(event.target.value.replace(/\D/g, '').slice(0, 3))}
+                  onChange={(event) =>
+                    setQtyDraft(event.target.value.replace(/\D/g, '').slice(0, 3))
+                  }
                   onBlur={commitDraft}
                   onKeyDown={(event) => {
                     if (event.key === 'Enter') commitDraft();
@@ -161,75 +125,39 @@ export function RoseBouquetBuilder({ products }: Props) {
                 : `Своё число — от ${MIN_STEM_LINE_QUANTITY} до ${MAX_STEM_LINE_QUANTITY}`}
             </p>
           </div>
-
-          <div className="sf-rb__step">
-            <p className="sf-rb__label">
-              <span className="sf-rb__num" aria-hidden>
-                2
-              </span>
-              Бюджет на букет
-            </p>
-            <div className="sf-rb__chips sf-rb__chips--scroll" role="group" aria-label="Бюджет">
-              {HOME_BUDGET_BANDS.map((band) => (
-                <button
-                  key={band.id}
-                  type="button"
-                  className="sf-rb__chip"
-                  aria-pressed={budget === band.id}
-                  onClick={() => setBudget(band.id)}
-                >
-                  {band.label}
-                </button>
-              ))}
-            </div>
-          </div>
         </div>
 
         <div className="sf-rb__summary" aria-live="polite">
           <p>
-            {visible.length > 0
-              ? `Цены за ${rosesLabel(qty)} — оформление уже в итоге`
-              : 'Под этот подбор ничего не нашлось'}
+            {budgetLabel
+              ? `Бюджет «${budgetLabel}» — считаем букет из ${rosesLabel(qty)}`
+              : `Цены за ${rosesLabel(qty)} — оформление уже в итоге`}
           </p>
-          {filtersActive ? (
-            <button
-              type="button"
-              className="sf-rb__reset"
-              onClick={() => setBudget('all')}
-            >
-              Сбросить фильтры
-            </button>
-          ) : null}
         </div>
 
-        {visible.length === 0 ? (
-          <div className="sf-rb__empty">
-            {budgetHint ? (
+        {items.length === 0 ? (
+          <NoMatchState
+            compact
+            actions={
               <>
-                <p>
-                  В бюджет «{budgetHint.label}» помещается до {rosesLabel(budgetHint.qty)}.
-                </p>
-                <button
-                  type="button"
-                  className="sf-home-btn"
-                  onClick={() => setQty(budgetHint.qty)}
-                >
-                  Собрать {rosesLabel(budgetHint.qty)}
-                </button>
+                {budgetHint != null ? (
+                  <button
+                    type="button"
+                    className="sf-btn sf-btn--primary"
+                    onClick={() => setQty(budgetHint)}
+                  >
+                    Собрать {rosesLabel(budgetHint)}
+                  </button>
+                ) : null}
+                <Link href={clearBudgetHref} className="sf-btn sf-btn--outline" scroll={false}>
+                  Показать все розы
+                </Link>
               </>
-            ) : (
-              <button
-                type="button"
-                className="sf-home-btn"
-                onClick={() => setBudget('all')}
-              >
-                Показать все розы
-              </button>
-            )}
-          </div>
+            }
+          />
         ) : (
           <ul className="sf-rb__grid">
-            {visible.map(({ product, quote }, index) => (
+            {items.map(({ product, quote }, index) => (
               <li key={product.id}>
                 <RoseCard product={product} quote={quote} priority={index < 2} />
               </li>
@@ -325,8 +253,7 @@ function RoseCard({
 
         {quickBuy ? (
           <button type="button" className="sf-rose__buy" onClick={onBuy}>
-            <CartGlyph className="sf-cart-glyph" />
-            В корзину
+            <CartGlyph className="sf-cart-glyph" />В корзину
           </button>
         ) : (
           <Link href={href} className="sf-rose__buy sf-rose__buy--ghost">

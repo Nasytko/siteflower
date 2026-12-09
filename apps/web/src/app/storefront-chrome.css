@@ -1421,6 +1421,11 @@
   margin-bottom: 0.25rem;
 }
 
+/* The shared «clear filters» affordance, sized to its own column instead of the whole row. */
+.sf-hb__controls .sf-plp-clear {
+  justify-self: start;
+}
+
 .sf-hb__group {
   display: grid;
   gap: 0.45rem;
@@ -1474,7 +1479,7 @@
 
 @media (min-width: 768px) {
   .sf-hb__controls {
-    grid-template-columns: 1.2fr 1fr;
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) auto;
     align-items: end;
   }
 
@@ -1488,28 +1493,6 @@
   .sf-hb__grid {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
-}
-
-.sf-hb__empty {
-  display: grid;
-  gap: 0.65rem;
-  padding: 1.15rem 1.1rem;
-  border: 1px solid var(--sf-line);
-  border-radius: 1rem;
-  background: var(--color-surface);
-}
-
-.sf-hb__empty-title {
-  margin: 0;
-  font-weight: 600;
-  color: var(--color-ink);
-}
-
-.sf-hb__empty-text {
-  margin: 0;
-  font-size: 0.9375rem;
-  line-height: 1.45;
-  color: var(--color-muted);
 }
 
 .sf-hb__florist {
@@ -2578,6 +2561,42 @@
     opacity: 0;
     transform: translate3d(1.5rem, 8.5rem, 0) rotate(210deg);
   }
+}
+
+/*
+ * Compact variant: the same joke embedded in a shelf (rose builder, homepage bouquets) instead
+ * of standing alone as a page. No rail, smaller stage — one empty state, two densities.
+ */
+
+.sf-lost--compact {
+  gap: 0.4rem;
+  padding: 1.2rem 1rem 1.4rem;
+  border-radius: 1.25rem;
+}
+
+.sf-lost--compact .sf-lost__stage {
+  width: min(100%, 14rem);
+  margin-bottom: 0;
+}
+
+.sf-lost--compact .sf-lost__badge {
+  padding: 0.22rem 0.6rem;
+  font-size: 0.62rem;
+  letter-spacing: 0.07em;
+}
+
+.sf-lost--compact .sf-lost__title {
+  max-width: 16ch;
+  font-size: clamp(1.3rem, 3.4vw, 1.6rem);
+}
+
+.sf-lost--compact .sf-lost__text {
+  max-width: 40ch;
+  font-size: 0.875rem;
+}
+
+.sf-lost--compact .sf-lost__actions {
+  margin-top: 0.55rem;
 }
 
 @media (min-width: 768px) {

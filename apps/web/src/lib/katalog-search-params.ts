@@ -23,6 +23,7 @@ export {
   toggleSlug,
   bouquetCountLabel,
   catalogCountLabel,
+  roseCountLabel,
 } from '@/lib/catalog-search-params';
 
 export const KATALOG_PAGE_SIZE = 24;
