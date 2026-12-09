@@ -8,7 +8,7 @@ import { readCart } from '@/lib/cart';
 import { cartCompositionCount } from '@/lib/cart-labels';
 import { BrandLogo } from './brand-logo';
 import type { PrimaryNavItem } from './primary-nav';
-import { BagIcon, ClockIcon, HeartIcon, MenuIcon, PhoneIcon, PinIcon } from './site-icons';
+import { BagIcon, ClockIcon, MenuIcon, PhoneIcon, PinIcon } from './site-icons';
 import { SiteMenu, type SiteContacts } from './site-menu';
 
 type Props = {
@@ -17,16 +17,18 @@ type Props = {
   navItems: PrimaryNavItem[];
 };
 
-function navTrackTarget(item: PrimaryNavItem): 'roses' | 'bouquets' | 'catalog' | 'cart' | null {
+/** The two categories the storefront is paid to push. */
+function navTrackTarget(item: PrimaryNavItem): 'roses' | 'bouquets' | null {
   if (item.id === 'rozy') return 'roses';
   if (item.id === 'bukety') return 'bouquets';
   return null;
 }
 
 /**
- * Compact commercial header:
- * - utility row with logo / menu / contacts / favorites / cart
- * - desktop category row for fastest paths to Roses and Bouquets
+ * One buying row, one quiet rail:
+ * - row: logo · menu · phone · cart — the cart is the only filled element
+ * - rail (≥768px): category links, then the shop's address and hours as plain text
+ * Favorites live in the menu drawer, so the row keeps a single emphasis.
  */
 export function StorefrontHeader({ addressLabel, contacts, navItems }: Props) {
   const pathname = usePathname();
@@ -71,39 +73,8 @@ export function StorefrontHeader({ addressLabel, contacts, navItems }: Props) {
             }}
           >
             <MenuIcon />
-            <span className="sf-header__menu-label">{'\u041c\u0435\u043d\u044e'}</span>
+            <span className="sf-header__menu-label">Меню</span>
           </button>
-
-          <div className="sf-header__info">
-            {addressLabel ? (
-              contacts.mapsHref ? (
-                <a
-                  href={contacts.mapsHref}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="sf-header__info-item"
-                  title={'\u041e\u0442\u043a\u0440\u044b\u0442\u044c \u0432 \u042f\u043d\u0434\u0435\u043a\u0441 \u041a\u0430\u0440\u0442\u0430\u0445'}
-                >
-                  <PinIcon />
-                  <span>{addressLabel}</span>
-                </a>
-              ) : (
-                <span className="sf-header__info-item">
-                  <PinIcon />
-                  <span>{addressLabel}</span>
-                </span>
-              )
-            ) : null}
-            {contacts.workingHours ? (
-              <span className="sf-header__info-item sf-header__hours">
-                <ClockIcon />
-                <span>
-                  <span className="sf-header__hours-label">{'\u0421\u0435\u0433\u043e\u0434\u043d\u044f:'}</span>
-                  {contacts.workingHours}
-                </span>
-              </span>
-            ) : null}
-          </div>
 
           <div className="sf-header__end">
             {contacts.telHref ? (
@@ -119,24 +90,15 @@ export function StorefrontHeader({ addressLabel, contacts, navItems }: Props) {
               </a>
             ) : null}
             <Link
-              href="/favorites"
-              className="sf-header__icon-btn sf-header__icon-btn--heart"
-              aria-label={'\u0418\u0437\u0431\u0440\u0430\u043d\u043d\u043e\u0435'}
-            >
-              <HeartIcon />
-            </Link>
-            <Link
               href="/cart"
-              className="sf-header__icon-btn sf-header__icon-btn--bag"
-              aria-label={
-                cartCount > 0
-                  ? `\u041a\u043e\u0440\u0437\u0438\u043d\u0430, \u0442\u043e\u0432\u0430\u0440\u043e\u0432: ${cartCount}`
-                  : '\u041a\u043e\u0440\u0437\u0438\u043d\u0430'
-              }
+              className="sf-header__cart"
+              aria-label={cartCount > 0 ? `Корзина, товаров: ${cartCount}` : 'Корзина'}
+              onClick={() => trackEvent('catalog_link', { target: 'cart', placement: 'header' })}
             >
               <BagIcon />
+              <span className="sf-header__cart-label">Корзина</span>
               {cartCount > 0 ? (
-                <span className="sf-header__count" aria-hidden>
+                <span className="sf-header__cart-count" aria-hidden>
                   {cartCount > 99 ? '99+' : cartCount}
                 </span>
               ) : null}
@@ -144,28 +106,64 @@ export function StorefrontHeader({ addressLabel, contacts, navItems }: Props) {
           </div>
         </div>
 
-        <nav
-          className="sf-header__nav sf-container-wide"
-          aria-label={'\u041e\u0441\u043d\u043e\u0432\u043d\u044b\u0435 \u043a\u0430\u0442\u0435\u0433\u043e\u0440\u0438\u0438'}
-        >
-          {navItems.map((item) => {
-            const target = navTrackTarget(item);
-            return (
-              <Link
-                key={item.id}
-                href={item.href}
-                className={`sf-header__nav-link${item.accent ? ' sf-header__nav-link--accent' : ''}`}
-                onClick={() => {
-                  if (target) {
-                    trackEvent('catalog_link', { target, placement: 'header_nav' });
-                  }
-                }}
-              >
-                {item.label}
-              </Link>
-            );
-          })}
-        </nav>
+        <div className="sf-header__rail sf-container-wide">
+          <nav className="sf-header__nav" aria-label={'Основные категории'}>
+            {navItems.map((item) => {
+              const target = navTrackTarget(item);
+              return (
+                <Link
+                  key={item.id}
+                  href={item.href}
+                  className={[
+                    'sf-header__nav-link',
+                    target ? 'sf-header__nav-link--primary' : null,
+                    item.accent ? 'sf-header__nav-link--accent' : null,
+                  ]
+                    .filter(Boolean)
+                    .join(' ')}
+                  onClick={() => {
+                    if (target) {
+                      trackEvent('catalog_link', { target, placement: 'header_nav' });
+                    }
+                  }}
+                >
+                  {item.label}
+                </Link>
+              );
+            })}
+          </nav>
+
+          <div className="sf-header__info">
+            {contacts.workingHours ? (
+              <span className="sf-header__info-item sf-header__hours">
+                <ClockIcon />
+                <span>
+                  <span className="sf-header__hours-label">Сегодня:</span>
+                  {contacts.workingHours}
+                </span>
+              </span>
+            ) : null}
+            {addressLabel ? (
+              contacts.mapsHref ? (
+                <a
+                  href={contacts.mapsHref}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="sf-header__info-item sf-header__address"
+                  title="Открыть в Яндекс Картах"
+                >
+                  <PinIcon />
+                  <span>{addressLabel}</span>
+                </a>
+              ) : (
+                <span className="sf-header__info-item sf-header__address">
+                  <PinIcon />
+                  <span>{addressLabel}</span>
+                </span>
+              )
+            ) : null}
+          </div>
+        </div>
       </header>
 
       <SiteMenu

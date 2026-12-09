@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useEffect, useRef, type ReactNode, type RefObject } from 'react';
 import { trackEvent } from '@/lib/analytics';
+import { useFavorites } from './favorites-provider';
 import { BrandLogo } from './brand-logo';
 import type { PrimaryNavItem } from './primary-nav';
 import {
@@ -13,6 +14,7 @@ import {
   CloseIcon,
   FlowerIcon,
   GiftIcon,
+  HeartIcon,
   HelpIcon,
   InstagramIcon,
   PhoneIcon,
@@ -76,6 +78,7 @@ function navVisual(item: PrimaryNavItem): { tone: string; icon: ReactNode } {
 export function SiteMenu({ id, open, onClose, navItems, contacts, returnFocusRef }: Props) {
   const panelRef = useRef<HTMLDivElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
+  const favoriteCount = useFavorites().state.items.length;
 
   useEffect(() => {
     if (!open) return;
@@ -178,6 +181,27 @@ export function SiteMenu({ id, open, onClose, navItems, contacts, returnFocusRef
                 </li>
               );
             })}
+            <li>
+              <Link
+                href="/favorites"
+                className="sf-menu__pill sf-menu__pill--soft"
+                data-tone="fav"
+                onClick={() => {
+                  trackEvent('favorites_open', { placement: 'menu' });
+                  onClose();
+                }}
+              >
+                <span className="sf-menu__pill-icon" aria-hidden>
+                  <HeartIcon />
+                </span>
+                <span className="sf-menu__pill-label">Избранное</span>
+                {favoriteCount > 0 ? (
+                  <span className="sf-menu__pill-count">
+                    {favoriteCount > 99 ? '99+' : favoriteCount}
+                  </span>
+                ) : null}
+              </Link>
+            </li>
           </ul>
         </nav>
 

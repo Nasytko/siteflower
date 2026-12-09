@@ -139,7 +139,9 @@ export default async function StorefrontHomePage() {
             <div className="sf-container-wide">
               <div className="sf-home-head2">
                 <div>
-                  <h2 id={ROSES_ANCHOR} className="sf-home-h2">{'\u0420\u043e\u0437\u044b'}</h2>
+                  <h2 id={ROSES_ANCHOR} className="sf-home-h2">
+                    {'\u0420\u043e\u0437\u044b'}
+                  </h2>
                   <p className="sf-home-sub">
                     {'\u041e\u0442'} {MIN_STEM_LINE_QUANTITY} {'\u0448\u0442\u0443\u043a \u00b7 '}
                     {rosePriceFrom
@@ -169,20 +171,33 @@ export default async function StorefrontHomePage() {
                     {'\u0411\u0443\u043a\u0435\u0442\u044b'}
                   </h2>
                   <p className="sf-home-sub">
-                    {'\u0413\u043e\u0442\u043e\u0432\u044b\u0435 \u0431\u0443\u043a\u0435\u0442\u044b \u043f\u043e \u0431\u044e\u0434\u0436\u0435\u0442\u0443 \u0438 \u043d\u0430\u0441\u0442\u0440\u043e\u0435\u043d\u0438\u044e'}
+                    {
+                      '\u0413\u043e\u0442\u043e\u0432\u044b\u0435 \u0431\u0443\u043a\u0435\u0442\u044b \u043f\u043e \u0431\u044e\u0434\u0436\u0435\u0442\u0443 \u0438 \u043d\u0430\u0441\u0442\u0440\u043e\u0435\u043d\u0438\u044e'
+                    }
                   </p>
                 </div>
                 <TrackedLink
                   href="/catalog/bouquets"
                   className="sf-btn sf-btn--primary sf-btn--sm"
-                  track={{ event: 'catalog_link', payload: { target: 'bouquets', placement: 'home' } }}
+                  track={{
+                    event: 'catalog_link',
+                    payload: { target: 'bouquets', placement: 'home' },
+                  }}
                 >
                   {'\u0412\u0441\u0435 \u0431\u0443\u043a\u0435\u0442\u044b'}
                 </TrackedLink>
               </div>
               <HomeBouquets
                 products={bouquets}
-                florist={<HomeFloristCard telegramUrl={telegramUrl} telHref={telHref} />}
+                florist={
+                  <HomeFloristCard
+                    telegramUrl={telegramUrl}
+                    telHref={telHref}
+                    phone={settings.phone}
+                    instagramUrl={settings.instagramUrl}
+                    workingHours={settings.workingHours}
+                  />
+                }
               />
             </div>
           </section>

@@ -24,6 +24,7 @@ export type AnalyticsEventMap = {
   menu_open: Record<string, never>;
   home_choose_bouquet: Record<string, never>;
   catalog_link: { target: 'roses' | 'bouquets' | 'catalog' | 'cart'; placement: string };
+  favorites_open: { placement: string };
   contact_click: { channel: 'telegram' | 'phone' | 'instagram' | 'route'; placement: string };
   /**
    * Rose decoration funnel (§ 13). Product/variant/shade ids only — no names, no PII, and no
