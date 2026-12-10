@@ -976,6 +976,16 @@ export function CheckoutForm() {
           </ul>
         ) : null}
 
+        {/* The server names the problem but not the place to fix it: a refused line is repaired in
+            the cart, where the decoration editor rewrites it. */}
+        {quoteStatus === 'stale' ? (
+          <p className="sf-checkout-hint">
+            <Link href="/cart" className="sf-text-link">
+              Изменить заказ в корзине
+            </Link>
+          </p>
+        ) : null}
+
         {quoteStatus === 'loading' ? (
           <p className="sf-checkout-hint" aria-live="polite">
             Считаем сумму заказа…
