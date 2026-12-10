@@ -10,16 +10,12 @@ import {
   formatPriceFromMinor,
   type ProductListItemDto,
 } from '@bouquet-one/contracts';
-import { pluralRu } from '@/lib/cart-labels';
+import { rosesLabel } from '@/lib/cart-labels';
 import { stemLengthLabel } from '@/lib/home-content';
 import { canQuickBuy, productHref, quoteQuickBuy } from '@/lib/quick-buy';
 import { FavoriteButton } from './favorite-button';
 import { CartGlyph } from './site-icons';
 import { useQuotedAddToCart } from './use-quoted-add-to-cart';
-
-function rosesLabel(n: number): string {
-  return `${n} ${pluralRu(n, 'роза', 'розы', 'роз')}`;
-}
 
 function money(minor: bigint | string): string {
   return formatPriceFromMinor(minor.toString());
@@ -136,13 +132,14 @@ function RoseCard({ product, eager }: { product: ProductListItemDto; eager: bool
                     type="button"
                     className="sf-pc__cart"
                     onClick={onBuy}
-                    aria-label={`В корзину: ${rosesLabel(quote.qty)} «${name}» за ${money(quote.lineTotalMinor)}`}
+                    aria-label={`В корзину: ${rosesLabel(quote.qty, 'accusative')} «${name}» за ${money(quote.lineTotalMinor)}`}
                   >
                     <CartGlyph />
                   </button>
                 </div>
                 <p className="sf-pc__total" aria-live="polite">
-                  Итого за {rosesLabel(quote.qty)}: <strong>{money(quote.lineTotalMinor)}</strong>
+                  Итого за {rosesLabel(quote.qty, 'accusative')}:{' '}
+                  <strong>{money(quote.lineTotalMinor)}</strong>
                 </p>
               </>
             ) : (

@@ -52,6 +52,9 @@ export function bouquetCountLabel(total: number): string {
 }
 
 const roseNoun = (n: number) => ruCountLabel(n, 'роза', 'розы', 'роз');
+// «из 21 розы», «из 2 роз» — the band line puts the second number under «из», which governs the
+// genitive; the nominative table above would print «из 21 роза» there.
+const roseGenitive = (n: number) => ruCountLabel(n, 'розы', 'роз', 'роз');
 
 /**
  * "5 роз" — the stem shelf counts roses, not «товары». A money band hides stems the quote cannot
@@ -59,7 +62,7 @@ const roseNoun = (n: number) => ruCountLabel(n, 'роза', 'розы', 'роз'
  */
 export function roseCountLabel(shown: number, returned: number = shown): string {
   const label = roseNoun(shown);
-  return returned === shown ? label : `${label} из ${roseNoun(returned)}`;
+  return returned === shown ? label : `${label} из ${roseGenitive(returned)}`;
 }
 
 /**

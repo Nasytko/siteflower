@@ -4,7 +4,7 @@ import { useCallback } from 'react';
 import { formatPriceFromMinor, type ProductListItemDto } from '@bouquet-one/contracts';
 import { trackEvent } from '@/lib/analytics';
 import { cartLineKey, type CartLine } from '@/lib/cart';
-import { pluralRu } from '@/lib/cart-labels';
+import { pluralRu, rosesLabel } from '@/lib/cart-labels';
 import { addQuoteToCart, updateQuotedLine, type QuickQuote } from '@/lib/quick-buy';
 import {
   defaultShade,
@@ -52,7 +52,7 @@ export function useQuotedAddToCart() {
           totalLabel: formatPriceFromMinor(total.toString()),
           detail: [
             product.productKind === 'STEM'
-              ? `${quote.qty} ${pluralRu(quote.qty, 'роза', 'розы', 'роз')}`
+              ? rosesLabel(quote.qty)
               : `${quote.qty} ${pluralRu(quote.qty, 'штука', 'штуки', 'штук')}`,
             ...otherNames,
             choice ? choice.option.value.name : null,

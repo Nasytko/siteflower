@@ -11,7 +11,7 @@ import {
   formatPriceFromMinor,
   type ProductListItemDto,
 } from '@bouquet-one/contracts';
-import { pluralRu } from '@/lib/cart-labels';
+import { rosesLabel } from '@/lib/cart-labels';
 import { canQuickBuy, productHref, type QuickQuote } from '@/lib/quick-buy';
 import { NoMatchState } from './catalog-empty-state';
 import { useQuotedAddToCart } from './use-quoted-add-to-cart';
@@ -30,10 +30,6 @@ type Props = {
   /** Most roses the ceiling still affords — the way out of a budget that is too tight. */
   budgetHint: number | null;
 };
-
-function rosesLabel(n: number): string {
-  return `${n} ${pluralRu(n, 'роза', 'розы', 'роз')}`;
-}
 
 function money(minor: bigint): string {
   return formatPriceFromMinor(minor.toString());
@@ -137,8 +133,8 @@ export function RoseBouquetBuilder({
         <div className="sf-rb__summary" aria-live="polite">
           <p>
             {budgetLabel
-              ? `Бюджет «${budgetLabel}» — считаем букет из ${rosesLabel(qty)}`
-              : `Цены за ${rosesLabel(qty)} — оформление уже в итоге`}
+              ? `Бюджет «${budgetLabel}» — считаем букет из ${rosesLabel(qty, 'genitive')}`
+              : `Цены за ${rosesLabel(qty, 'accusative')} — оформление уже в итоге`}
           </p>
         </div>
 
@@ -153,7 +149,7 @@ export function RoseBouquetBuilder({
                     className="sf-btn sf-btn--primary"
                     onClick={() => setQty(budgetHint)}
                   >
-                    Собрать {rosesLabel(budgetHint)}
+                    Собрать {rosesLabel(budgetHint, 'accusative')}
                   </button>
                 ) : null}
                 <Link href={clearBudgetHref} className="sf-btn sf-btn--outline" scroll={false}>

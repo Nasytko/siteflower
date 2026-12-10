@@ -44,4 +44,7 @@ test('roseCountLabel counts shown roses against the shelf', () => {
   assert.equal(roseCountLabel(2, 5), '2 розы из 5 роз');
   assert.equal(roseCountLabel(0, 5), '0 роз из 5 роз');
   assert.equal(roseCountLabel(0), '0 роз');
+  // The second number sits under «из»: «2 розы из 21 розы», never «из 21 роза».
+  assert.equal(roseCountLabel(2, 21), '2 розы из 21 розы');
+  assert.equal(roseCountLabel(1, 2), '1 роза из 2 роз');
 });

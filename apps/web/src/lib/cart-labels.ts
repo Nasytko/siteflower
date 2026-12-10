@@ -34,6 +34,28 @@ export function stemCountLabel(count: number): string {
   return `${count} ${pluralRu(count, 'ветка', 'ветки', 'веток')}`;
 }
 
+/**
+ * «71 роза» in a card label, «букет из 71 розы», «Итого за 71 розу».
+ *
+ * A money band quotes the shelf at a count the buyer never typed, so one number now sits in
+ * sentences that govern three different cases; printing the nominative everywhere reads broken
+ * exactly on the counts a band produces (21, 31, 71, 101).
+ */
+export function rosesLabel(
+  count: number,
+  kase: 'nominative' | 'genitive' | 'accusative' = 'nominative',
+): string {
+  const forms = {
+    nominative: ['роза', 'розы', 'роз'],
+    // «из одной розы», but «из двух роз».
+    genitive: ['розы', 'роз', 'роз'],
+    // «за одну розу», «за две розы».
+    accusative: ['розу', 'розы', 'роз'],
+  } as const;
+  const [one, few, many] = forms[kase];
+  return `${count} ${pluralRu(count, one, few, many)}`;
+}
+
 export function unitPriceSuffix(kind: ProductKind | undefined): string {
   if (kind === 'STEM') return 'за ветку';
   if (kind === 'GIFT') return 'за шт.';
