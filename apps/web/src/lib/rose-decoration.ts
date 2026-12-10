@@ -184,7 +184,8 @@ export function selectDecorOption(
   for (const option of options) {
     const current = next[option.group.id] ?? [];
     const kept = current.filter(
-      (id) => !decorValueIds.has(id) || (option.group.id === target.group.id && id === target.value.id),
+      (id) =>
+        !decorValueIds.has(id) || (option.group.id === target.group.id && id === target.value.id),
     );
     if (option.group.id === target.group.id && !kept.includes(target.value.id)) {
       kept.push(target.value.id);
@@ -206,7 +207,11 @@ export function withDefaultDecor(
 ): Record<string, string[]> {
   if (options.length === 0) return selectedByGroup;
   const fallback = options.find((option) => option.kind === 'ribbon') ?? options[0]!;
-  return selectDecorOption(selectedByGroup, options, activeDecorOption(selectedByGroup, options) ?? fallback);
+  return selectDecorOption(
+    selectedByGroup,
+    options,
+    activeDecorOption(selectedByGroup, options) ?? fallback,
+  );
 }
 
 function activeDecorOption(
@@ -315,4 +320,31 @@ export function decorChoiceFromLine(
   const shade =
     chosen.shades.find((row) => row.id === line.decorShade?.shadeId) ?? defaultShade(chosen);
   return { kind: chosen.kind, option: chosen, shade };
+}
+
+/** Every decoration value a product offers, across both decoration groups. */
+export function decorValueIds(groups: ProductOptionGroupDto[]): Set<string> {
+  const ids = new Set<string>();
+  for (const group of groups) {
+    for (const value of group.values) {
+      if (decorKindOfValue(group, value)) ids.add(value.id);
+    }
+  }
+  return ids;
+}
+
+/**
+ * § 3 — a line carries one decoration, so every decoration value the catalogue knows about is
+ * dropped from the stored ids except the one being kept. A cart written before the shelf stopped
+ * auto-filling the second decoration group carries both, and the order API refuses that line at
+ * checkout («Оформление можно выбрать только одно»), so the line must not leave the cart that way.
+ */
+export function singleDecorOptionIds(
+  optionValueIds: readonly string[],
+  groups: ProductOptionGroupDto[],
+  keepValueId: string,
+): string[] {
+  const decor = decorValueIds(groups);
+  const rest = optionValueIds.filter((id) => !decor.has(id));
+  return [...new Set([...rest, keepValueId])];
 }

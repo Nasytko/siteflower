@@ -14,6 +14,7 @@ import {
   decorFooterSummary,
   decorShadeKey,
   decorShadeParam,
+  decorValueIds,
   defaultShade,
   offerableShades,
   pickDefaultDecor,
@@ -21,6 +22,7 @@ import {
   roseDecorOptions,
   selectDecorOption,
   shadeLabel,
+  singleDecorOptionIds,
   withDefaultDecor,
 } from './rose-decoration';
 
@@ -80,7 +82,10 @@ function group(id: string, name: string, values: ProductOptionValueDto[]): Produ
 }
 
 const ribbonGroup = group('g-ribbon', 'Лента', [
-  value('v-ribbon-satin', 'Атласная', '300', { addonKind: 'RIBBON', shades: [florist, cream, off] }),
+  value('v-ribbon-satin', 'Атласная', '300', {
+    addonKind: 'RIBBON',
+    shades: [florist, cream, off],
+  }),
   value('v-ribbon', 'Лента', '200', { addonKind: 'RIBBON', shades: [florist, cream, off] }),
 ]);
 const wrapGroup = group('g-wrap', 'Упаковка', [
@@ -110,16 +115,18 @@ test('roseDecorOptions: TIERED packaging is compared by its resolved line price'
     }),
   ]);
   const small = roseDecorOptions([ribbonGroup, tiered], 'v1', 3000n);
-  assert.equal(small.wrap?.value.id, 'v-wrap-cheap', '150 < 200 ribbon is not the point — wrap exists');
+  assert.equal(
+    small.wrap?.value.id,
+    'v-wrap-cheap',
+    '150 < 200 ribbon is not the point — wrap exists',
+  );
   const options = roseDecorOptions([tiered], 'v1', 3000n);
   assert.equal(options.wrap?.value.id, 'v-wrap-cheap');
 });
 
 test('decor kind falls back to the name only for legacy rows without a directory link', () => {
   // Renaming a ribbon addon to «Упаковка» must not turn it into packaging (§ addonKind wins).
-  const renamed = group('g', 'Упаковка', [
-    value('v', 'Упаковка', '200', { addonKind: 'RIBBON' }),
-  ]);
+  const renamed = group('g', 'Упаковка', [value('v', 'Упаковка', '200', { addonKind: 'RIBBON' })]);
   assert.equal(roseDecorOptions([renamed], 'v1').ribbon?.value.id, 'v');
   assert.equal(roseDecorOptions([renamed], 'v1').wrap, undefined);
 
@@ -180,7 +187,11 @@ test('selectDecorOption: choosing packaging drops the ribbon even from another g
   assert.deepEqual(next['g-ribbon'], []);
   assert.deepEqual(next['g-wrap'], ['v-wrap']);
 
-  const back = selectDecorOption(next, options, options.find((option) => option.kind === 'ribbon')!);
+  const back = selectDecorOption(
+    next,
+    options,
+    options.find((option) => option.kind === 'ribbon')!,
+  );
   assert.deepEqual(back['g-wrap'], []);
   assert.deepEqual(back['g-ribbon'], ['v-ribbon']);
 });
@@ -209,7 +220,11 @@ test('decorChoiceFrom: the visible choice follows the group selection', () => {
 
 test('decorChoiceFromLine restores a stored cart line (§ 10 editing)', () => {
   const choice = decorChoiceFromLine(
-    { variantId: 'v1', optionValueIds: ['v-wrap'], decorShade: { valueId: 'v-wrap', shadeId: 'sh-cream' } },
+    {
+      variantId: 'v1',
+      optionValueIds: ['v-wrap'],
+      decorShade: { valueId: 'v-wrap', shadeId: 'sh-cream' },
+    },
     groups,
     9900n,
   );
@@ -229,6 +244,28 @@ test('decorChoiceFromLine restores a stored cart line (§ 10 editing)', () => {
   assert.equal(decorChoiceFromLine({ variantId: 'v1' }, []), null);
 });
 
+test('singleDecorOptionIds removes the decoration a stale cart stacked (§ 3)', () => {
+  assert.deepEqual(
+    [...decorValueIds(groups)].sort(),
+    ['v-ribbon', 'v-ribbon-satin', 'v-wrap'],
+    'every value of both decoration groups counts, not only the offered cheapest one',
+  );
+  // A cart written while the shelf still auto-filled the second required decoration group.
+  assert.deepEqual(singleDecorOptionIds(['v-ribbon', 'v-wrap', 'v-height'], groups, 'v-ribbon'), [
+    'v-height',
+    'v-ribbon',
+  ]);
+  // Switching to the packaging replaces the ribbon instead of adding to it.
+  assert.deepEqual(singleDecorOptionIds(['v-ribbon-satin'], groups, 'v-wrap'), ['v-wrap']);
+  // Nothing stored yet, and a value the catalogue dropped is not a decoration.
+  assert.deepEqual(singleDecorOptionIds([], groups, 'v-wrap'), ['v-wrap']);
+  assert.deepEqual(singleDecorOptionIds(['v-gone', 'v-wrap'], groups, 'v-ribbon'), [
+    'v-gone',
+    'v-ribbon',
+  ]);
+  assert.deepEqual(singleDecorOptionIds(['v-ribbon'], [], 'v-ribbon'), ['v-ribbon']);
+});
+
 test('labels and footer copy (§ 8)', () => {
   const option = roseDecorOptions(groups, 'v1').ribbon!;
   assert.equal(shadeLabel({ kind: 'ribbon', option, shade: florist }), 'на выбор флориста');
@@ -236,7 +273,10 @@ test('labels and footer copy (§ 8)', () => {
   assert.equal(shadeLabel(null), null);
   assert.equal(decorFooterSummary(1, { kind: 'wrap', option, shade: cream }), '1 ветка + упаковка');
   assert.equal(decorFooterSummary(2, null), '2 ветки');
-  assert.equal(decorFooterSummary(11, { kind: 'ribbon', option, shade: florist }), '11 веток + лента');
+  assert.equal(
+    decorFooterSummary(11, { kind: 'ribbon', option, shade: florist }),
+    '11 веток + лента',
+  );
   assert.deepEqual(ROSE_DECOR_LABELS, { ribbon: 'Лента', wrap: 'Упаковка' });
   assert.deepEqual(ROSE_DECOR_SUMMARY, { ribbon: 'лента', wrap: 'упаковка' });
 });

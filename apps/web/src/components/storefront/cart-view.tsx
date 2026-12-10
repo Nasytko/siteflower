@@ -32,6 +32,8 @@ import {
   decorChoiceFromLine,
   decorDisplayLabels,
   decorShadeParam,
+  decorValueIds,
+  singleDecorOptionIds,
 } from '@/lib/rose-decoration';
 import { resolveOptionSurchargeMinor } from '@/lib/product-options';
 import { useRoseDecoration } from './rose-decoration-dialog';
@@ -71,13 +73,8 @@ export function CartView() {
         setDecorError('Оформление для этого букета подбирает флорист — напишите нам, чтобы изменить.');
         return;
       }
-      const staleId = line.decorShade?.valueId ?? initial.option.value.id;
-      const staleValue = groups
-        .flatMap((group) => group.values)
-        .find((row) => row.id === staleId);
-      const staleMinor = staleValue
-        ? resolveOptionSurchargeMinor(staleValue, line.variantId, baseLineMinor)
-        : 0n;
+      const values = new Map(groups.flatMap((group) => group.values).map((row) => [row.id, row]));
+      const decorIds = decorValueIds(groups);
       openDecoration({
         productId: line.productId,
         productName: line.productName ?? 'Букет',
@@ -91,14 +88,28 @@ export function CartView() {
         entry: 'cart',
         ctaLabel: 'Сохранить оформление',
         onConfirm: (choice, quote) => {
-          const others = (line.optionValueIds ?? []).filter((id) => id !== staleId);
-          const rest = BigInt(line.optionsTotalMinor ?? '0') - staleMinor;
+          // § 3 — one decoration per line, so paying out the replaced decoration means dropping
+          // every decoration value the line remembered, not only the displayed one: a cart saved
+          // while the shelf still filled both decoration groups carries a ribbon AND a wrap, which
+          // the order API refuses («Оформление можно выбрать только одно»). The new price comes
+          // from `quote.decorMinor`, so none of the stored decoration surcharges may stay on it.
+          let droppedMinor = 0n;
+          for (const id of line.optionValueIds ?? []) {
+            const row = decorIds.has(id) ? values.get(id) : undefined;
+            if (row)
+              droppedMinor += resolveOptionSurchargeMinor(row, line.variantId, baseLineMinor);
+          }
+          const extras = BigInt(line.optionsTotalMinor ?? '0') - droppedMinor;
           update(
             replaceCartLine(cart, key, {
               ...line,
-              optionValueIds: [...others, choice.option.value.id],
+              optionValueIds: singleDecorOptionIds(
+                line.optionValueIds ?? [],
+                groups,
+                choice.option.value.id,
+              ),
               decorShade: decorShadeParam(choice) ?? undefined,
-              optionsTotalMinor: (quote.decorMinor + (rest > 0n ? rest : 0n)).toString(),
+              optionsTotalMinor: (quote.decorMinor + (extras > 0n ? extras : 0n)).toString(),
               ...decorDisplayLabels(choice, quote.decorMinor),
             }),
           );

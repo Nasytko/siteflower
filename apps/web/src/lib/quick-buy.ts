@@ -11,7 +11,9 @@ import type { BudgetRange } from './catalog-budget';
 import { estimateOptionsTotalMinor, resolveOptionSurchargeMinor } from './product-options';
 import {
   decorDisplayLabels,
+  decorKindOfValue,
   decorShadeParam,
+  decorValueIds,
   defaultShade,
   quoteRoseDecor,
   roseDecorOptions,
@@ -99,11 +101,16 @@ export function quoteQuickBuy(
     decorMissing = true;
   }
 
-  // Required groups must carry a value or checkout rejects the line.
+  // Required groups must carry a value or checkout rejects the line — except a second decoration.
+  // Ribbon and packaging are two answers to one question (§ 3), so the group the shelf did not pick
+  // stays empty on purpose; `resolvePricedOptions` satisfies it from the chosen decoration and
+  // refuses a line that carries both.
   for (const group of groups) {
     if (!group.required || (selectedByGroup[group.id]?.length ?? 0) > 0) continue;
     const pick = cheapestValue(
-      group.values.filter((value) => value.active).map((value) => ({ group, value })),
+      group.values
+        .filter((value) => value.active && !(decoration && decorKindOfValue(group, value)))
+        .map((value) => ({ group, value })),
       variant.id,
       flowersMinor,
     );
@@ -181,7 +188,11 @@ export function buildQuotedLine(
           shade: defaultShade(quote.decorOption),
         }
       : null);
-  const otherOptionIds = quote.optionValueIds.filter((id) => id !== quote.decorOption?.value.id);
+  // § 3 — one decoration per line. A cart saved while the shelf still stacked the two decoration
+  // groups carries both ids, and the order API refuses that line with «Оформление можно выбрать
+  // только одно», so every decoration id goes through here.
+  const decorIds = decorValueIds(product.optionGroups ?? []);
+  const otherOptionIds = quote.optionValueIds.filter((id) => !decorIds.has(id));
   const optionValueIds = picked ? [...otherOptionIds, picked.option.value.id] : otherOptionIds;
   const priced = quoteRoseDecor({
     unitMinor: quote.unitMinor,

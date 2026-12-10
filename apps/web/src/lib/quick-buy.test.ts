@@ -324,3 +324,60 @@ test('updateQuotedLine: a shade another composition already uses merges into it'
   assert.equal(cart.items[0]!.quantity, 8);
   assert.equal(cart.items[0]!.decorShade?.shadeId, 'cream');
 });
+
+/**
+ * The shape the live catalogue actually serves since the decoration directory took over: ribbon and
+ * packaging arrive as two separate groups, both required, one value each.
+ */
+function roseDirectory(): ProductListItemDto {
+  const ribbonGroup = group(
+    'packaging:a-ribbon',
+    'Лента',
+    [value('a-ribbon', 'Лента', '300', { groupId: 'packaging:a-ribbon', addonKind: 'RIBBON' })],
+    true,
+  );
+  const wrapGroup = group(
+    'packaging:a-wrap',
+    'Упаковка',
+    [value('a-wrap', 'Упаковка', '800', { groupId: 'packaging:a-wrap', addonKind: 'PACKAGING' })],
+    true,
+  );
+  return rose({ optionGroups: [ribbonGroup, wrapGroup] });
+}
+
+test('quote: two required decoration groups still price one decoration', () => {
+  const quote = quoteQuickBuy(roseDirectory(), 15);
+  assert.ok(quote);
+  assert.deepEqual(quote.optionValueIds, ['a-ribbon']);
+  assert.deepEqual(quote.decorNames, ['Лента']);
+  assert.equal(quote.optionsTotalMinor, 300n);
+  assert.equal(quote.lineTotalMinor, 7050n);
+});
+
+test('quote: choosing packaging leaves the required ribbon group unanswered', () => {
+  const quote = quoteQuickBuy(roseDirectory(), 15, 'wrap');
+  assert.ok(quote);
+  assert.deepEqual(quote.optionValueIds, ['a-wrap']);
+  assert.equal(quote.optionsTotalMinor, 800n);
+});
+
+test('quote: a required non-decoration group is still answered', () => {
+  const product = roseDirectory();
+  product.optionGroups!.push(
+    group('g-height', 'Высота', [value('h-50', '50 см', '150', { groupId: 'g-height' })], true),
+  );
+  const quote = quoteQuickBuy(product, 15);
+  assert.ok(quote);
+  assert.deepEqual([...quote.optionValueIds].sort(), ['a-ribbon', 'h-50']);
+  assert.equal(quote.optionsTotalMinor, 450n);
+});
+
+test('line: a stale second decoration id never reaches the cart', () => {
+  const product = roseDirectory();
+  const quoted = quoteQuickBuy(product, 15);
+  assert.ok(quoted);
+  // A cart written before the shelf stopped stacking still carries both ids.
+  const legacy = { ...quoted, optionValueIds: ['a-ribbon', 'a-wrap'] };
+  const line = buildQuotedLine(product, legacy);
+  assert.deepEqual(line.optionValueIds, ['a-ribbon']);
+});
