@@ -56,6 +56,22 @@ function catalogListParams(slug: string, state: KatalogSearchState): CatalogList
   };
 }
 
+/**
+ * The API answers a few seconds late after a deploy, and one refused connection used to land as a
+ * shelf of zero products behind a 200. A rejected parameter will not fix itself on the second try,
+ * so only a transport failure or a 5xx/429 is retried; a real outage still reaches «Обновить».
+ */
+async function listShelf(params: CatalogListParams) {
+  try {
+    return await listProducts(params);
+  } catch (error) {
+    const status = error instanceof PublicApiError ? error.status : 0;
+    if (status >= 400 && status < 500 && status !== 429) throw error;
+    await new Promise((resolve) => setTimeout(resolve, 250));
+    return listProducts(params);
+  }
+}
+
 type Params = Promise<{ slug: string }>;
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
@@ -155,7 +171,7 @@ export default async function KatalogCategoryPage({
   let products = EMPTY_PRODUCT_PAGE;
   let loadFailed = false;
   try {
-    products = await listProducts(catalogListParams(slug, state));
+    products = await listShelf(catalogListParams(slug, state));
   } catch {
     // A cold-cache API hiccup used to land here as an empty page with a 200 and no message.
     loadFailed = true;
