@@ -9,7 +9,7 @@ import {
 } from '@bouquet-one/contracts';
 import { budgetRangeLabel, quoteInBudgetRange, type BudgetRange } from '@/lib/catalog-budget';
 import { katalogHref, roseCountLabel, type KatalogSearchState } from '@/lib/katalog-search-params';
-import { maxQtyUnderBudget, quoteQuickBuy } from '@/lib/quick-buy';
+import { bandQuantityForStems, maxQtyUnderBudget, quoteQuickBuy } from '@/lib/quick-buy';
 import { KatalogFiltersPanel } from './katalog-filters-panel';
 import { RoseBouquetBuilder, type QuotedStem } from './rose-bouquet-builder';
 
@@ -31,7 +31,19 @@ type Props = {
  * band can never leave «5 роз» standing over an empty grid.
  */
 export function RoseCatalog({ categorySlug, state, filters, listingKind, stems, budget }: Props) {
-  const [qty, setQtyState] = useState(DEFAULT_QTY);
+  // A visitor's own count is never talked over; `null` means they have not chosen yet, which is
+  // when the band gets to price the shelf at a count the budget can actually be met at.
+  const [pickedQty, setPickedQty] = useState<number | null>(null);
+  const bandKey = budget ? `${budget.minMinor}:${budget.maxMinor ?? ''}` : '';
+  const [pricedBand, setPricedBand] = useState(bandKey);
+  if (pricedBand !== bandKey) {
+    setPricedBand(bandKey);
+    setPickedQty(null);
+  }
+  const qty = useMemo(
+    () => pickedQty ?? bandQuantityForStems(stems, budget, DEFAULT_QTY),
+    [stems, budget, pickedQty],
+  );
 
   const quoted: QuotedStem[] = useMemo(
     () => stems.map((product) => ({ product, quote: quoteQuickBuy(product, qty) })),
@@ -69,7 +81,7 @@ export function RoseCatalog({ categorySlug, state, filters, listingKind, stems, 
       <RoseBouquetBuilder
         items={visible}
         qty={qty}
-        onQty={(next) => setQtyState(clampLineQuantity('STEM', next))}
+        onQty={(next) => setPickedQty(clampLineQuantity('STEM', next))}
         budgetLabel={budgetRangeLabel(budget)}
         clearBudgetHref={katalogHref(categorySlug, state, {
           minPriceMinor: undefined,

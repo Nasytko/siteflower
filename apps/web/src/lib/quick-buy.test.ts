@@ -7,10 +7,12 @@ import type {
 } from '@bouquet-one/contracts';
 import {
   addQuoteToCart,
+  bandQuantityForStems,
   buildQuotedLine,
   canQuickBuy,
   canQuickBuyBouquet,
   maxQtyUnderBudget,
+  minQtyOverBudget,
   productHref,
   quoteQuickBuy,
   updateQuotedLine,
@@ -144,6 +146,54 @@ test('budget hint finds the largest stem count under the ceiling', () => {
   assert.equal(maxQtyUnderBudget(rose(), 5000n, 'ribbon'), 10);
 });
 
+test('budget floor finds the smallest stem count reaching it', () => {
+  // 450 × n + 200 ≥ 5000  →  n ≥ 11.
+  assert.equal(minQtyOverBudget(rose(), 5000n), 11);
+  // The legal minimum already clears the floor, so the count is not inflated.
+  assert.equal(minQtyOverBudget(rose(), 200n), 3);
+  // 101 stems of 450 + decoration cannot reach 500 BYN: the variety is not sold at that budget.
+  assert.equal(minQtyOverBudget(rose(), 50000n), 0);
+});
+
+function roseAt(priceMinor: string, id: string): ProductListItemDto {
+  return rose({ id, defaultVariant: { id: `v-${id}`, name: '60 см', priceMinor } });
+}
+
+test('band keeps a stem count that already shows a card', () => {
+  assert.equal(bandQuantityForStems([rose()], null, 15), 15);
+  // «До 100 BYN»: 15 stems of 450 + 200 = 6950 — inside the band, so the classic count stays.
+  assert.equal(bandQuantityForStems([rose()], { minMinor: 0, maxMinor: 10000 }, 15), 15);
+});
+
+test('band raises the count to what the budget floor asks for', () => {
+  // 15 stems of 450 is 69.50 — it never reaches «От 250 BYN», which is the shelf-emptying case.
+  const qty = bandQuantityForStems([rose()], { minMinor: 25000, maxMinor: null }, 15);
+  assert.equal(qty, 57);
+  const quote = quoteQuickBuy(rose(), qty);
+  assert.ok(quote && quote.lineTotalMinor >= 25000n && quote.lineTotalMinor < 30000n);
+});
+
+test('band picks the count that keeps the most varieties quotable', () => {
+  const stems = [roseAt('450', 'a'), roseAt('600', 'b'), roseAt('2000', 'c')];
+  const qty = bandQuantityForStems(stems, { minMinor: 20000, maxMinor: 30000 }, 15);
+  assert.equal(qty, 45);
+  const inside = stems.filter((product) => {
+    const total = quoteQuickBuy(product, qty)?.lineTotalMinor ?? null;
+    return total != null && total >= 20000n && total < 30000n;
+  });
+  assert.equal(inside.length, 2);
+});
+
+test('band steps a count that cannot fit down to the nearest edge', () => {
+  // 101 stems of 450 overflow «До 100 BYN»; 21 is the most that fits and the closest to it.
+  assert.equal(bandQuantityForStems([rose()], { minMinor: 0, maxMinor: 10000 }, 500), 21);
+});
+
+test('band leaves the count alone when no quantity can fit it', () => {
+  // 3 stems of 450 already cost 1550, so a tighter ceiling has no card at all — the hint speaks.
+  assert.equal(bandQuantityForStems([rose()], { minMinor: 0, maxMinor: 1550 }, 15), 15);
+});
+
 test('product link carries qty and decor for STEM', () => {
   const product = rose();
   const quote = quoteQuickBuy(product, 15, 'ribbon');
@@ -201,8 +251,11 @@ test('buildQuotedLine: the decoration it prices is the one written into the line
   const product = rose();
   const quote = quoteQuickBuy(product, 15, 'ribbon');
   assert.ok(quote);
-  const wrap = roseDecorOptions(product.optionGroups ?? [], quote.variantId, quote.flowersMinor)
-    .wrap;
+  const wrap = roseDecorOptions(
+    product.optionGroups ?? [],
+    quote.variantId,
+    quote.flowersMinor,
+  ).wrap;
   assert.ok(wrap);
 
   const line = buildQuotedLine(product, quote, { kind: 'wrap', option: wrap, shade: null });
@@ -222,10 +275,17 @@ test('updateQuotedLine: switching kind rewrites the added line instead of adding
   const added = addQuoteToCart(product, quote);
   const ribbonKey = cartLineKey(added);
 
-  const wrap = roseDecorOptions(product.optionGroups ?? [], quote.variantId, quote.flowersMinor)
-    .wrap;
+  const wrap = roseDecorOptions(
+    product.optionGroups ?? [],
+    quote.variantId,
+    quote.flowersMinor,
+  ).wrap;
   assert.ok(wrap);
-  const moved = updateQuotedLine(product, quote, ribbonKey, { kind: 'wrap', option: wrap, shade: null });
+  const moved = updateQuotedLine(product, quote, ribbonKey, {
+    kind: 'wrap',
+    option: wrap,
+    shade: null,
+  });
 
   const cart = readCart();
   assert.equal(cart.items.length, 1);
@@ -239,8 +299,11 @@ test('updateQuotedLine: a shade another composition already uses merges into it'
   const product = decoratedRose();
   const quote = quoteQuickBuy(product, 4);
   assert.ok(quote);
-  const ribbon = roseDecorOptions(product.optionGroups ?? [], quote.variantId, quote.flowersMinor)
-    .ribbon;
+  const ribbon = roseDecorOptions(
+    product.optionGroups ?? [],
+    quote.variantId,
+    quote.flowersMinor,
+  ).ribbon;
   assert.ok(ribbon);
   const cream = ribbon.shades.find((row) => row.id === 'cream');
   assert.ok(cream);

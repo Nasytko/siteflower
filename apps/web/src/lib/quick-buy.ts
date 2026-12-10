@@ -1,11 +1,13 @@
 import {
   clampLineQuantity,
   maxLineQuantity,
+  minLineQuantity,
   type ProductListItemDto,
   type ProductOptionGroupDto,
   type ProductOptionValueDto,
 } from '@bouquet-one/contracts';
 import { addToCart, cartLineKey, readCart, writeCart, type CartLine } from './cart';
+import type { BudgetRange } from './catalog-budget';
 import { estimateOptionsTotalMinor, resolveOptionSurchargeMinor } from './product-options';
 import {
   decorDisplayLabels,
@@ -89,8 +91,7 @@ export function quoteQuickBuy(
 
   const byKind =
     product.productKind === 'STEM' ? roseDecorOptions(groups, variant.id, flowersMinor) : {};
-  const decoration =
-    (decor ? byKind[decor] : undefined) ?? byKind.ribbon ?? byKind.wrap ?? null;
+  const decoration = (decor ? byKind[decor] : undefined) ?? byKind.ribbon ?? byKind.wrap ?? null;
   let decorMissing = false;
   if (decoration) {
     selectedByGroup[decoration.group.id] = [decoration.value.id];
@@ -172,10 +173,15 @@ export function buildQuotedLine(
   choice?: RoseDecorChoice | null,
 ): CartLine {
   const picked: RoseDecorChoice | null =
-    choice ?? (quote.decorOption ? { kind: quote.decorOption.kind, option: quote.decorOption, shade: defaultShade(quote.decorOption) } : null);
-  const otherOptionIds = quote.optionValueIds.filter(
-    (id) => id !== quote.decorOption?.value.id,
-  );
+    choice ??
+    (quote.decorOption
+      ? {
+          kind: quote.decorOption.kind,
+          option: quote.decorOption,
+          shade: defaultShade(quote.decorOption),
+        }
+      : null);
+  const otherOptionIds = quote.optionValueIds.filter((id) => id !== quote.decorOption?.value.id);
   const optionValueIds = picked ? [...otherOptionIds, picked.option.value.id] : otherOptionIds;
   const priced = quoteRoseDecor({
     unitMinor: quote.unitMinor,
@@ -195,7 +201,10 @@ export function buildQuotedLine(
     variantName: quote.variantName,
     unitPriceMinor: quote.unitMinor.toString(),
     // Non-decoration options from the shelf quote stay charged; the decoration is re-priced here.
-    optionsTotalMinor: (priced.decorMinor + (quote.optionsTotalMinor - quote.decorMinor)).toString(),
+    optionsTotalMinor: (
+      priced.decorMinor +
+      (quote.optionsTotalMinor - quote.decorMinor)
+    ).toString(),
     primaryImageUrl: product.primaryImageUrl,
     ...decorDisplayLabels(picked, priced.decorMinor),
   };
@@ -257,6 +266,96 @@ export function maxQtyUnderBudget(
     else hi = mid - 1;
   }
   return lo;
+}
+
+/**
+ * Smallest stem count whose total (with decor) reaches a budget floor, mirroring
+ * maxQtyUnderBudget on the other side of the band. Returns 0 when even the cap cannot reach it,
+ * which is how the shelf learns a variety is simply not sold at that budget.
+ */
+export function minQtyOverBudget(
+  product: ProductListItemDto,
+  minMinorInclusive: bigint,
+  decor?: DecorKind,
+): number {
+  const floor = minLineQuantity(product.productKind);
+  const cap = maxLineQuantity(product.productKind);
+  const top = quoteQuickBuy(product, cap, decor);
+  if (!top || top.lineTotalMinor < minMinorInclusive) return 0;
+  const bottom = quoteQuickBuy(product, floor, decor);
+  if (bottom && bottom.lineTotalMinor >= minMinorInclusive) return floor;
+  let lo = floor;
+  let hi = cap;
+  while (lo < hi) {
+    const mid = Math.floor((lo + hi) / 2);
+    const quote = quoteQuickBuy(product, mid, decor);
+    if (quote && quote.lineTotalMinor >= minMinorInclusive) hi = mid;
+    else lo = mid + 1;
+  }
+  return lo;
+}
+
+/**
+ * The stem count the whole shelf is quoted at for one money band.
+ *
+ * A band is a bouquet budget (§ money standard) while a stem card only carries a branch price, so
+ * one fixed count breaks the page from both sides: 15 branches never reach «От 250 BYN» and they
+ * overflow «До 100 BYN», which leaves the results line counting a grid of zero cards. The count
+ * follows the band instead, so the widest set of varieties stays quotable inside it.
+ *
+ * `preferred` — the buyer's own pick, or the classic 15 — always wins when it already shows a card:
+ * a band may not talk over a number the visitor just typed.
+ */
+export function bandQuantityForStems(
+  products: ProductListItemDto[],
+  budget: BudgetRange | null,
+  preferred: number,
+): number {
+  const wanted = clampLineQuantity('STEM', preferred);
+  if (!budget || products.length === 0) return wanted;
+
+  // One window per variety: [first count reaching the floor, last count fitting the ceiling].
+  const windows: Array<{ lo: number; hi: number }> = [];
+  for (const product of products) {
+    let lo = minLineQuantity(product.productKind);
+    let hi = maxLineQuantity(product.productKind);
+    if (budget.minMinor > 0) {
+      const reach = minQtyOverBudget(product, BigInt(budget.minMinor));
+      if (reach === 0) continue;
+      lo = Math.max(lo, reach);
+    }
+    if (budget.maxMinor != null) {
+      hi = Math.min(hi, maxQtyUnderBudget(product, BigInt(budget.maxMinor)));
+    }
+    if (hi >= lo) windows.push({ lo, hi });
+  }
+  if (windows.length === 0) return wanted;
+
+  const covers = (qty: number) => windows.filter((w) => qty >= w.lo && qty <= w.hi).length;
+  if (covers(wanted) > 0) return wanted;
+
+  // How many varieties a count covers only changes at a window edge, so an edge is an optimum.
+  // Widest coverage first; on a tie the count nearest what the buyer came with, then the bigger.
+  const candidates = windows.flatMap((w) => [w.lo, w.hi]);
+  const rank = (qty: number) => ({
+    covers: covers(qty),
+    near: -Math.abs(qty - wanted),
+    qty,
+  });
+  let best = rank(candidates[0] ?? wanted);
+  for (const candidate of candidates) {
+    const next = rank(candidate);
+    if (
+      next.covers > best.covers ||
+      (next.covers === best.covers &&
+        (next.near > best.near || (next.near === best.near && next.qty > best.qty)))
+    ) {
+      best = next;
+    }
+  }
+  // Gifts take an odd count (§ roses); stepping up keeps every window the count already fit.
+  if (best.qty % 2 === 0 && covers(best.qty + 1) > 0) best = rank(best.qty + 1);
+  return clampLineQuantity('STEM', best.qty);
 }
 
 /** The decoration value id of a quote, when the product offers one. */

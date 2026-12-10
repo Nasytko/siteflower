@@ -54,6 +54,13 @@ export function RoseBouquetBuilder({
   budgetHint,
 }: Props) {
   const [qtyDraft, setQtyDraft] = useState(String(qty));
+  // A money band can re-price the shelf at another count (§ budget-as-bouquet-total), so the field
+  // follows a count it did not type instead of quoting one number and showing another.
+  const [draftedFor, setDraftedFor] = useState(qty);
+  if (qty !== draftedFor) {
+    setDraftedFor(qty);
+    setQtyDraft(String(qty));
+  }
 
   function setQty(next: number) {
     const value = clampQty(next, qty);
