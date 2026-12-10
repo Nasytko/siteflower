@@ -5922,6 +5922,11 @@ textarea.sf-pe-input {
   scroll-snap-type: x mandatory;
   scrollbar-width: none;
   -webkit-overflow-scrolling: touch;
+  /* A phone expands the layout viewport to fit content it can scroll to, and the whole page —
+     including the fixed dock and the sticky buy bar — is then measured against that wider
+     viewport, which pushes the dock off the right edge. The cards inside this row may scroll,
+     they may not resize the page. */
+  contain: layout;
 }
 
 .sf-product-row--scroll > li {
